@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ByteNova · Servicios</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --bg:#080c1a; --panel:#141c3c; --panel2:#0f1633; --text:#eef1ff;
+    --dim:#9aa3cc; --line:#26305a;
+    --cyan:#5af2ff; --violet:#9b7bff; --green:#4ade80; --amber:#fbbf24;
+    --pink:#fb7ec0;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  .page { width:794px; margin:0 auto;
+    background:
+      radial-gradient(620px 380px at 86% -6%, rgba(155,123,255,.26), transparent 62%),
+      radial-gradient(560px 360px at -10% 4%, rgba(90,242,255,.16), transparent 58%),
+      radial-gradient(520px 360px at 50% 108%, rgba(74,222,128,.14), transparent 60%),
+      var(--bg); }
+  section { page-break-inside:avoid; }
+
+  /* Top bar */
+  .top { display:flex; justify-content:space-between; align-items:center;
+    padding:22px 48px; }
+  .logo { font-size:22px; font-weight:900; letter-spacing:3px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .top .chip { font-size:10px; color:var(--dim); border:1px solid var(--line);
+    border-radius:999px; padding:6px 13px; letter-spacing:1px; }
+
+  /* Hero */
+  .hero { padding:18px 48px 34px; }
+  .hello { display:inline-flex; align-items:center; gap:9px; font-size:13px;
+    color:var(--cyan); font-weight:700; margin-bottom:14px; }
+  .hello .av { width:30px; height:30px; border-radius:50%; font-size:12px;
+    font-weight:900; color:var(--bg); display:flex; align-items:center;
+    justify-content:center; background:linear-gradient(135deg,var(--cyan),var(--violet)); }
+  .hero h1 { font-size:38px; line-height:1.16; font-weight:900; letter-spacing:-.5px; }
+  .hero h1 .hl {
+    background:linear-gradient(90deg,var(--cyan),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero .lead { font-size:14.5px; color:var(--dim); line-height:1.65;
+    margin-top:15px; max-width:600px; }
+
+  /* Billboard statement */
+  .billboard { margin:0 48px 30px; padding:28px 30px; border-radius:18px;
+    background:linear-gradient(135deg, rgba(155,123,255,.22), rgba(90,242,255,.12));
+    border:1px solid var(--line); }
+  .billboard .q { font-size:21px; font-weight:800; line-height:1.4; }
+  .billboard .q span { color:var(--amber); }
+
+  .block { padding:8px 48px 30px; }
+  .eyebrow { font-size:11px; letter-spacing:2.5px; font-weight:800; color:var(--violet);
+    text-transform:uppercase; margin-bottom:6px; }
+  .htitle { font-size:21px; font-weight:800; margin-bottom:15px; letter-spacing:-.3px; }
+
+  /* Pains */
+  .pains { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pain { background:var(--panel2); border:1px solid var(--line); border-radius:11px;
+    padding:13px 14px 13px 40px; font-size:13px; line-height:1.45; position:relative; }
+  .pain::before { content:''; position:absolute; left:14px; top:14px; width:15px;
+    height:15px; border-radius:5px; border:2px solid var(--amber);
+    background:rgba(251,191,36,.18); }
+  .micro { margin-top:14px; font-size:13px; color:var(--cyan); line-height:1.6;
+    background:rgba(90,242,255,.08); border-radius:10px; padding:12px 14px; }
+
+  /* Stats band */
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:13px;
+    padding:0 48px 30px; }
+  .stat { border-radius:15px; padding:20px 16px; text-align:center;
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); }
+  .stat .sv { font-size:30px; font-weight:900; line-height:1;
+    background:linear-gradient(90deg,var(--cyan),var(--green));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .stat .sl { font-size:11px; color:var(--dim); margin-top:8px; line-height:1.45; }
+
+  /* Services */
+  .svcs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .svc { background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+    padding:16px; }
+  .svc .ic { width:40px; height:40px; border-radius:11px; font-size:20px;
+    display:flex; align-items:center; justify-content:center; margin-bottom:9px; }
+  .svc.c1 .ic { background:rgba(90,242,255,.16); }
+  .svc.c2 .ic { background:rgba(251,126,192,.16); }
+  .svc.c3 .ic { background:rgba(74,222,128,.16); }
+  .svc.c4 .ic { background:rgba(155,123,255,.16); }
+  .svc .st { font-size:15px; font-weight:800; }
+  .svc .sd { font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:5px; }
+
+  /* Examples */
+  .ex { background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+    padding:6px 16px; }
+  .exrow { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--line);
+    align-items:baseline; }
+  .exrow:last-child { border-bottom:none; }
+  .extag { flex:0 0 128px; font-size:12px; font-weight:800; color:var(--bg);
+    background:var(--violet); border-radius:999px; padding:4px 0; text-align:center; }
+  .exlist { font-size:12.5px; color:var(--dim); line-height:1.6; }
+
+  /* Steps timeline */
+  .steps { display:flex; flex-direction:column; gap:0; }
+  .step { display:flex; gap:16px; }
+  .step .rail { display:flex; flex-direction:column; align-items:center; }
+  .step .sn { width:34px; height:34px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(135deg,var(--cyan),var(--violet)); color:var(--bg);
+    font-weight:900; display:flex; align-items:center; justify-content:center;
+    font-size:15px; }
+  .step .ln { width:2px; flex:1; background:var(--line); margin:4px 0; }
+  .step:last-child .ln { display:none; }
+  .step .sc { padding-bottom:18px; }
+  .step .sc b { font-size:14px; }
+  .step .sc p { font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:3px; }
+
+  /* Personal */
+  .who { display:flex; gap:18px; align-items:flex-start;
+    background:linear-gradient(135deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .who .face { width:62px; height:62px; border-radius:16px; flex-shrink:0;
+    font-size:22px; font-weight:900; color:var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,var(--cyan),var(--pink)); }
+  .who .wt { font-size:13px; color:var(--dim); line-height:1.65; }
+  .who .wt b { color:var(--text); }
+
+  /* CTA */
+  .cta { margin:8px 48px 0; padding:34px 30px 38px; text-align:center;
+    border-radius:20px 20px 0 0;
+    background:linear-gradient(180deg, rgba(74,222,128,.14), rgba(90,242,255,.06)); }
+  .cta h3 { font-size:25px; font-weight:900; }
+  .cta p { font-size:13.5px; color:var(--dim); line-height:1.6; margin:11px auto 20px;
+    max-width:540px; }
+  .ctabtn { display:inline-block; font-size:15px; font-weight:900; color:var(--bg);
+    background:linear-gradient(90deg,var(--cyan),var(--violet)); padding:15px 34px;
+    border-radius:13px; }
+  .contact { margin-top:20px; display:flex; justify-content:center; gap:26px;
+    font-size:12.5px; color:var(--dim); }
+  .contact b { color:var(--text); }
+  .foot { text-align:center; font-size:10px; color:var(--dim); letter-spacing:2.5px;
+    padding:16px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top">
+    <div class="logo">BYTENOVA</div>
+    <div class="chip">Automatización · Datos · Detección de fraude</div>
+  </div>
+
+  <div class="hero">
+    <div class="hello"><span class="av">D</span> Hola, soy Duvan — esto es lo que hago.</div>
+    <h1>Le devuelvo a tu equipo<br>el <span class="hl">tiempo</span> que pierde<br>en lo repetitivo.</h1>
+    <div class="lead">Convierto procesos manuales y tareas que se hacen "a mano" en
+      sistemas que trabajan solos. Menos horas en lo aburrido, más foco en lo que de
+      verdad mueve tu negocio.</div>
+  </div>
+
+  <div class="billboard">
+    <div class="q">Tu equipo no necesita trabajar más horas.<br>
+      Necesita dejar de hacer <span>lo que una máquina haría en segundos.</span></div>
+  </div>
+
+  <section class="block">
+    <div class="eyebrow">El punto de partida</div>
+    <div class="htitle">¿Te pasa alguno de estos?</div>
+    <div class="pains">
+      <div class="pain">Tu equipo revisa documentos uno por uno, a mano</div>
+      <div class="pain">Concilian datos en hojas de cálculo cada semana</div>
+      <div class="pain">Los reportes se arman copiando y pegando</div>
+      <div class="pain">El fraude se descubre tarde, cuando ya pasó</div>
+      <div class="pain">Hay un proceso que solo una persona sabe hacer</div>
+      <div class="pain">"Siempre lo hemos hecho así" — y nadie lo ha cambiado</div>
+    </div>
+    <div class="micro">Si te identificaste aunque sea con uno, hay tiempo —y dinero—
+      yéndose cada semana. Eso es justo lo que vengo a recuperar contigo.</div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><div class="sv">87–95%</div>
+      <div class="sl">menos incidentes de fraude en un sistema en producción</div></div>
+    <div class="stat"><div class="sv">160h+</div>
+      <div class="sl">de trabajo manual eliminadas al mes con automatización</div></div>
+    <div class="stat"><div class="sv">48h→10min</div>
+      <div class="sl">en tiempo de detección de operaciones sospechosas</div></div>
+  </div>
+
+  <section class="block">
+    <div class="eyebrow">Lo que hago</div>
+    <div class="htitle">Cuatro formas de quitarte trabajo de encima</div>
+    <div class="svcs">
+      <div class="svc c1"><div class="ic">⚙️</div><div class="st">Automatización de procesos</div>
+        <div class="sd">Validaciones, conciliaciones, reportes y pipelines de datos.
+          Lo repetitivo deja de depender de personas.</div></div>
+      <div class="svc c2"><div class="ic">🛡️</div><div class="st">Detección de fraude</div>
+        <div class="sd">Alertas en tiempo real, reconocimiento facial, patrones y
+          redes. Detectar antes, no después.</div></div>
+      <div class="svc c3"><div class="ic">📊</div><div class="st">Dashboards ejecutivos</div>
+        <div class="sd">Que el dato deje de vivir en hojas sueltas y se vuelva una
+          decisión clara y al día.</div></div>
+      <div class="svc c4"><div class="ic">🧩</div><div class="st">Microaplicaciones a medida</div>
+        <div class="sd">Herramientas internas en Python, Flask o Streamlit, hechas
+          para tu proceso exacto.</div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="eyebrow">En concreto</div>
+    <div class="htitle">Lo que se puede automatizar</div>
+    <div class="ex">
+      <div class="exrow"><div class="extag">Operaciones</div>
+        <div class="exlist">Validación de documentos · conciliación de datos ·
+          alertas automáticas · seguimiento de procesos</div></div>
+      <div class="exrow"><div class="extag">Riesgo y Fraude</div>
+        <div class="exlist">Detección de patrones sospechosos · reconocimiento facial ·
+          identificación de redes de fraude · scoring de riesgo</div></div>
+      <div class="exrow"><div class="extag">Comercial</div>
+        <div class="exlist">Validación de tarifas y medios de pago · detección de
+          cobros erróneos · reportes de ventas automáticos</div></div>
+      <div class="exrow"><div class="extag">Datos y BI</div>
+        <div class="exlist">Pipelines ETL automatizados · dashboards en vivo ·
+          migración y limpieza de datos</div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="eyebrow">Sin riesgo</div>
+    <div class="htitle">Cómo trabajamos juntos</div>
+    <div class="steps">
+      <div class="step"><div class="rail"><div class="sn">1</div><div class="ln"></div></div>
+        <div class="sc"><b>Diagnóstico — gratis, 30 minutos</b>
+        <p>Mapeamos un proceso tuyo. Si no se puede automatizar, te lo digo de una.
+           Sin costo, sin compromiso.</p></div></div>
+      <div class="step"><div class="rail"><div class="sn">2</div><div class="ln"></div></div>
+        <div class="sc"><b>Propuesta de 1 página</b>
+        <p>Alcance, tiempo y costo claros. Decides con calma, a tu ritmo.</p></div></div>
+      <div class="step"><div class="rail"><div class="sn">3</div><div class="ln"></div></div>
+        <div class="sc"><b>Desarrollo en 2 semanas</b>
+        <p>Entrego el automatizador funcionando, documentado y en producción.</p></div></div>
+      <div class="step"><div class="rail"><div class="sn">4</div></div>
+        <div class="sc"><b>30 días de soporte</b>
+        <p>Ajustes incluidos. Que quede funcionando de verdad, no solo en el papel.</p></div></div>
+    </div>
+    <div class="micro">Sin contratos largos ni mensualidades obligatorias. Un sprint,
+      un resultado. Si funciona, hablamos del siguiente.</div>
+  </section>
+
+  <section class="block">
+    <div class="eyebrow">Quién está detrás</div>
+    <div class="htitle">Una persona, no una agencia</div>
+    <div class="who">
+      <div class="face">D</div>
+      <div class="wt">Soy <b>Duvan</b>, analista de datos y detección de fraude.
+        Llevo <b>más de 4 años</b> resolviendo estos problemas dentro de una empresa
+        real de movilidad y logística: sistemas de fraude con IA, automatización de
+        procesos y dashboards que la operación usa a diario.<br><br>
+        Cuando trabajas con ByteNova hablas directo conmigo — quien diagnostica es
+        quien desarrolla. Nada se subcontrata, nada se diluye.</div>
+    </div>
+  </section>
+
+  <div class="cta">
+    <h3>El primer paso es cómodo</h3>
+    <p>No tienes que decidir nada hoy. Agenda un diagnóstico de 30 minutos, gratis:
+       revisamos un proceso tuyo y te digo con honestidad si vale la pena automatizarlo.</p>
+    <a class="ctabtn" href="https://calendly.com/bytenova38/30min">Agendar diagnóstico gratuito →</a>
+    <div class="contact">
+      <span>📅 <b>calendly.com/bytenova38/30min</b></span>
+      <span>✉️ <b>bytenova38@gmail.com</b></span>
+    </div>
+  </div>
+  <div class="foot">BYTENOVA · AUTOMATIZACIÓN, DATOS Y DETECCIÓN DE FRAUDE</div>
+
+</div>
+</body>
+</html>

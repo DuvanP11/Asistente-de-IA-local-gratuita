@@ -1,3 +1,6 @@
+﻿from jarvis_logging import install_safe_stdio
+install_safe_stdio()
+
 import asyncio
 import re
 import threading
@@ -31,6 +34,13 @@ from actions.dev_agent         import dev_agent
 from actions.web_search        import web_search as web_search_action
 from actions.computer_control  import computer_control
 from actions.game_updater      import game_updater
+from actions.calendar_tool     import calendar_query
+from actions.plan_progress     import plan_progress
+from actions.news_headlines    import news_headlines
+from actions.play_music        import play_music
+from actions.daily_actions     import daily_actions
+from actions.current_time      import current_time
+from actions.system_concerns   import system_concerns
 
 
 def get_base_dir():
@@ -42,6 +52,7 @@ def get_base_dir():
 BASE_DIR        = get_base_dir()
 API_CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 PROMPT_PATH     = BASE_DIR / "core" / "prompt.txt"
+LAST_WAKE_PATH  = BASE_DIR / "config" / "last_wake.json"
 LIVE_MODEL          = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 CHANNELS            = 1
 SEND_SAMPLE_RATE    = 16000
@@ -51,6 +62,29 @@ CHUNK_SIZE          = 1024
 def _get_api_key() -> str:
     with open(API_CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)["gemini_api_key"]
+
+
+def _check_and_update_first_wake() -> bool:
+    """Return True if this is JARVIS's first launch today (in local time).
+    Always updates the marker file so subsequent launches in the same day return False.
+    """
+    import datetime as _dt
+    today_iso = _dt.date.today().isoformat()
+    is_first = True
+    try:
+        if LAST_WAKE_PATH.exists():
+            data = json.loads(LAST_WAKE_PATH.read_text(encoding="utf-8"))
+            is_first = (data.get("date") != today_iso)
+    except Exception:
+        is_first = True
+    try:
+        LAST_WAKE_PATH.write_text(
+            json.dumps({"date": today_iso}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+    return is_first
 
 
 def _load_system_prompt() -> str:
@@ -478,7 +512,159 @@ TOOL_DECLARATIONS = [
             "required": ["category", "key", "value"]
         }
     },
+    {
+        "name": "plan_progress",
+        "description": (
+            "Returns the señor's progress on his personal 90-day plan: current day, "
+            "current week, weekly focus and measurable goal, daily ritual, and any "
+            "specific tasks for today. Use this in the MORNING ROUTINE and whenever "
+            "he asks '¿qué día va?', '¿en qué semana estoy?', '¿qué toca hoy del plan?', "
+            "'¿cómo voy?', etc. Read the result in a butler tone — short and direct."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "mode": {
+                    "type": "STRING",
+                    "description": "'full' for complete brief (default, for the morning routine). 'short' for a one-line summary when the señor just wants the day/week."
+                }
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "current_time",
+        "description": (
+            "Returns the REAL current local time and the exact greeting to use "
+            "(Buenos días / Buenas tardes / Buenas noches). ALWAYS call this at "
+            "the start of the wake protocol before greeting — the time in the "
+            "system context can be stale if the session has been alive a while. "
+            "Also use it whenever the señor asks the time."
+        ),
+        "parameters": {"type": "OBJECT", "properties": {}, "required": []},
+    },
+    {
+        "name": "daily_actions",
+        "description": (
+            "Returns the señor's proactive ByteNova action list for today: "
+            "pending follow-ups, deals to close, ritual gaps, inactivity alerts. "
+            "Use it in the MORNING ROUTINE right after the plan, and whenever he "
+            "asks '¿qué tengo que hacer hoy?', '¿qué acciones tengo?', "
+            "'¿cómo voy con ByteNova?'. Read it concisely in butler tone, "
+            "emphasizing the PRIORITARIO items first."
+        ),
+        "parameters": {"type": "OBJECT", "properties": {}, "required": []},
+    },
+    {
+        "name": "system_concerns",
+        "description": (
+            "Runs a full situation check and returns what is wrong or worth "
+            "worrying about: ByteNova publishing (LinkedIn token, post queue, "
+            "failed posts), the 90-day plan (inactivity), the system (scheduled "
+            "task, disk space, recent errors), and mail/calendar (unread "
+            "opportunity emails, imminent meetings). Call this WHENEVER the "
+            "señor asks how things are or if something is wrong — '¿todo bien?', "
+            "'¿alguna novedad?', '¿algo que le preocupe?', '¿cómo está todo?', "
+            "'¿hay algo que deba saber?'. Read the result in a concerned but "
+            "composed butler tone, leading with the most serious item. Do NOT "
+            "call it on your own initiative — only when the señor asks."
+        ),
+        "parameters": {"type": "OBJECT", "properties": {}, "required": []},
+    },
+    {
+        "name": "news_headlines",
+        "description": (
+            "Fetches today's news headlines from BBC (world) and El Tiempo / Semana "
+            "(Colombia). Use in the MORNING ROUTINE and whenever the señor asks "
+            "'¿qué hay de noticias?', '¿qué pasa en el mundo?', '¿qué hay en Colombia?'. "
+            "Read the result naturally — DO NOT enumerate every word. Pick 2 or 3 "
+            "world + 1 or 2 Colombia and read them as headlines with a brief tone shift."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "world_count":    {"type": "NUMBER", "description": "How many world headlines. Default 5."},
+                "colombia_count": {"type": "NUMBER", "description": "How many Colombia headlines. Default 3."},
+                "include_colombia": {"type": "BOOLEAN", "description": "Whether to include Colombia. Default true."}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "play_music",
+        "description": (
+            "Opens YouTube and plays the requested song or query in the browser. "
+            "Use for any music request: 'pon Billie Jean', 'pon la canción X', "
+            "'pon música de Pink Floyd', etc. ALSO call this at the end of the morning "
+            "routine to play Billie Jean (Michael Jackson) — that is the señor's "
+            "kickoff song. Confirm briefly after calling: 'Billie Jean, señor.'"
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "query": {
+                    "type": "STRING",
+                    "description": "What to play. Free text. Defaults to 'Billie Jean Michael Jackson' if empty."
+                }
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "calendar_query",
+        "description": (
+            "Reads the señor's Google Calendar. Use this WHENEVER he asks about his "
+            "schedule, meetings, events, or appointments — for any time horizon. "
+            "ALWAYS call this tool — never invent events. Pick the scope that "
+            "matches what the señor asked: if he asks about a far date or 'la otra "
+            "semana' / 'la semana próxima', use scope='next_week'. If unsure how far "
+            "out, prefer a wider scope ('month' or 'range') rather than a narrow one. "
+            "If he names an exact date, use scope='range' with start_date and end_date."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "scope": {
+                    "type": "STRING",
+                    "description": (
+                        "Time window to query. Options:\n"
+                        " - 'today': today only (default)\n"
+                        " - 'tomorrow': tomorrow only\n"
+                        " - 'this_week': Monday→Sunday of the CURRENT calendar week\n"
+                        " - 'next_week': Monday→Sunday of NEXT calendar week (use for 'la otra semana' / 'la semana próxima' / 'la semana que viene')\n"
+                        " - 'two_weeks': next 14 days\n"
+                        " - 'month': next 30 days\n"
+                        " - 'week': next 7 rolling days from now\n"
+                        " - 'next': next N hours (set N via `hours`, default 4)\n"
+                        " - 'range': custom dates via `start_date` and `end_date` (YYYY-MM-DD)"
+                    )
+                },
+                "hours": {
+                    "type": "NUMBER",
+                    "description": "Only used when scope='next'. Window size in hours. Default 4."
+                },
+                "start_date": {
+                    "type": "STRING",
+                    "description": "Only used when scope='range'. Inclusive start date in YYYY-MM-DD format."
+                },
+                "end_date": {
+                    "type": "STRING",
+                    "description": "Only used when scope='range'. Inclusive end date in YYYY-MM-DD format."
+                }
+            },
+            "required": []
+        }
+    },
 ]
+
+from actions.jarvis_state import set_instance as _set_jarvis_instance
+
+
+def get_jarvis_instance():
+    """Back-compat accessor. Prefer `actions.jarvis_state.get_instance()`."""
+    from actions.jarvis_state import get_instance
+    return get_instance()
+
 
 class JarvisLive:
 
@@ -492,6 +678,15 @@ class JarvisLive:
         self._speaking_lock = threading.Lock()
         self.ui.on_text_command = self._on_text_command
         self._turn_done_event: asyncio.Event | None = None
+        # Subscribers receive every audio chunk Gemini sends back. Used by the
+        # phone bridge to relay JARVIS's voice over HTTP.
+        self._response_subscribers: list["asyncio.Queue[bytes]"] = []
+        self._response_subs_lock = threading.Lock()
+        # When set, JARVIS is in a "remote session": local mic is ignored and
+        # local speakers don't play the response. Only the phone bridge sees
+        # the conversation. Cleared as soon as the phone request finishes.
+        self.remote_session_active = threading.Event()
+        _set_jarvis_instance(self)
 
     def _on_text_command(self, text: str):
         if not self._loop or not self.session:
@@ -503,6 +698,77 @@ class JarvisLive:
             ),
             self._loop
         )
+
+    # ----- Remote-audio bridge (used by web/dashboard.py phone PTT) ---------
+
+    def ingest_remote_audio_burst(self, pcm_bytes: bytes) -> bool:
+        """Inject a chunk of 16-bit PCM 16 kHz mono audio into Gemini Live, as
+        if the local mic had captured it. After the user's audio we append a
+        ~1.5 s trailing silence so Gemini's VAD (configured with 1200 ms silence
+        threshold) reliably detects end-of-speech and generates a response.
+
+        Without that trailing silence, a burst like "hola JARVIS" arrives at
+        Gemini followed by an abrupt stop — VAD keeps waiting for "more
+        audio or silence", never finalizes the turn.
+
+        Thread-safe: callable from the dashboard worker thread.
+        """
+        if not self._loop or not self.out_queue:
+            return False
+        bytes_per_chunk = CHUNK_SIZE * 2  # int16 → 2 bytes/sample
+        # 1.5 s of silence at 16 kHz int16 mono = 16000 * 1.5 * 2 = 48000 bytes
+        trailing_silence = b"\x00\x00" * (16000 * 3 // 2)
+        payload = pcm_bytes + trailing_silence
+        for i in range(0, len(payload), bytes_per_chunk):
+            chunk = payload[i : i + bytes_per_chunk]
+            if not chunk:
+                continue
+            msg = {"data": chunk, "mime_type": "audio/pcm"}
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self.out_queue.put(msg), self._loop
+                )
+            except Exception as exc:
+                print(f"[JARVIS] ingest_remote_audio_burst: {exc!r}")
+                return False
+        return True
+
+    def subscribe_response_audio(self) -> "asyncio.Queue[bytes]":
+        """Register a fresh queue that will receive every audio chunk Gemini
+        sends back to JARVIS while the subscription is active. The queue is
+        bound to the calling loop — usually the dashboard's uvicorn loop —
+        which is DIFFERENT from JARVIS's loop, so we capture the caller's
+        loop and schedule puts onto it from the broadcast hook.
+
+        Caller must invoke `unsubscribe_response_audio` when done.
+        """
+        loop = asyncio.get_running_loop()
+        q: asyncio.Queue[bytes] = asyncio.Queue()
+        with self._response_subs_lock:
+            self._response_subscribers.append((q, loop))
+        return q
+
+    def unsubscribe_response_audio(self, q: "asyncio.Queue[bytes]") -> None:
+        with self._response_subs_lock:
+            self._response_subscribers = [
+                (qq, lp) for (qq, lp) in self._response_subscribers if qq is not q
+            ]
+
+    def _broadcast_response_chunk(self, chunk: bytes) -> None:
+        """Called from _receive_audio (JARVIS loop) for every Gemini audio
+        chunk. Forwards a copy to each subscriber's queue using the
+        subscriber's own loop, so the awaiter in that loop actually wakes up."""
+        if not chunk:
+            return
+        with self._response_subs_lock:
+            subs = list(self._response_subscribers)
+        if not subs:
+            return
+        for q, loop in subs:
+            try:
+                asyncio.run_coroutine_threadsafe(q.put(chunk), loop)
+            except Exception as exc:
+                print(f"[JARVIS] broadcast schedule failed: {exc!r}")
 
     def set_speaking(self, value: bool):
         with self._speaking_lock:
@@ -536,11 +802,30 @@ class JarvisLive:
         sys_prompt = _load_system_prompt()
 
         now      = datetime.now()
-        time_str = now.strftime("%A, %B %d, %Y — %I:%M %p")
+        hour_24  = now.hour
+        if 5 <= hour_24 < 12:
+            period_of_day = "MAÑANA"
+            greeting_to_use = "Buenos días, señor."
+        elif 12 <= hour_24 < 19:
+            period_of_day = "TARDE"
+            greeting_to_use = "Buenas tardes, señor."
+        else:
+            period_of_day = "NOCHE"
+            greeting_to_use = "Buenas noches, señor."
+        time_str = now.strftime("%A %d %B %Y — %H:%M")  # 24-hour format
+        is_first_wake_today = _check_and_update_first_wake()
+        first_wake_str = "YES" if is_first_wake_today else "NO"
         time_ctx = (
             f"[CURRENT DATE & TIME]\n"
-            f"Right now it is: {time_str}\n"
-            f"Use this to calculate exact times for reminders.\n\n"
+            f"Right now it is: {time_str} (24-hour clock).\n"
+            f"Current hour (24h): {hour_24:02d}.\n"
+            f"Period of day: {period_of_day}.\n"
+            f"NOTE: this timestamp is frozen at connection time. For the wake "
+            f"greeting, ALWAYS call the current_time tool — do NOT greet from this block.\n"
+            f"First wake of today: {first_wake_str}.\n"
+            f"  - If YES → run the FULL MORNING ROUTINE described in the prompt (greet + weather + plan + calendar + news + Billie Jean).\n"
+            f"  - If NO  → just greet briefly and ask how you can help. Do NOT repeat the morning routine.\n"
+            f"Use the time above only as a rough reference for reminders; call current_time for anything time-sensitive.\n\n"
         )
 
         parts = [time_ctx]
@@ -555,6 +840,16 @@ class JarvisLive:
             system_instruction="\n".join(parts),
             tools=[{"function_declarations": TOOL_DECLARATIONS}],
             session_resumption=types.SessionResumptionConfig(),
+            realtime_input_config=types.RealtimeInputConfig(
+                automatic_activity_detection=types.AutomaticActivityDetection(
+                    # HIGH = easier to detect the user STARTED talking (better hearing)
+                    start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+                    # LOW = harder to decide the user FINISHED talking (no cutting off)
+                    end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
+                    prefix_padding_ms=200,
+                    silence_duration_ms=1200,
+                ),
+            ),
             speech_config=types.SpeechConfig(
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(
@@ -673,6 +968,34 @@ class JarvisLive:
                 r = await loop.run_in_executor(None, lambda: flight_finder(parameters=args, player=self.ui))
                 result = r or "Done."
 
+            elif name == "calendar_query":
+                r = await loop.run_in_executor(None, lambda: calendar_query(parameters=args))
+                result = r or "Sin eventos."
+
+            elif name == "plan_progress":
+                r = await loop.run_in_executor(None, lambda: plan_progress(parameters=args))
+                result = r or "Sin datos del plan."
+
+            elif name == "daily_actions":
+                r = await loop.run_in_executor(None, lambda: daily_actions(parameters=args))
+                result = r or "Sin acciones."
+
+            elif name == "system_concerns":
+                r = await loop.run_in_executor(None, lambda: system_concerns(parameters=args))
+                result = r or "Sin novedades en el chequeo, señor."
+
+            elif name == "current_time":
+                r = await loop.run_in_executor(None, lambda: current_time(parameters=args))
+                result = r or "Hora no disponible."
+
+            elif name == "news_headlines":
+                r = await loop.run_in_executor(None, lambda: news_headlines(parameters=args))
+                result = r or "Sin titulares."
+
+            elif name == "play_music":
+                r = await loop.run_in_executor(None, lambda: play_music(parameters=args))
+                result = r or "Done."
+
             elif name == "shutdown_jarvis":
                 self.ui.write_log("SYS: Shutdown requested.")
                 self.speak("Goodbye, sir.")
@@ -709,6 +1032,11 @@ class JarvisLive:
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
+            # While a phone session is active, ignore the laptop mic so the
+            # remote conversation isn't contaminated by whatever the room is
+            # picking up here.
+            if self.remote_session_active.is_set():
+                return
             with self._speaking_lock:
                 jarvis_speaking = self._is_speaking
             if not jarvis_speaking and not self.ui.muted:
@@ -744,7 +1072,14 @@ class JarvisLive:
                     if response.data:
                         if self._turn_done_event and self._turn_done_event.is_set():
                             self._turn_done_event.clear()
-                        self.audio_in_queue.put_nowait(response.data)
+                        # Local speakers receive the chunk ONLY if no phone
+                        # session is currently driving the conversation.
+                        if not self.remote_session_active.is_set():
+                            self.audio_in_queue.put_nowait(response.data)
+                        # Phone subscribers always get a copy (they only exist
+                        # when /api/speak is active, so this is a no-op in pure
+                        # laptop mode).
+                        self._broadcast_response_chunk(response.data)
 
                     if response.server_content:
                         sc = response.server_content
@@ -855,6 +1190,20 @@ class JarvisLive:
                     tg.create_task(self._receive_audio())
                     tg.create_task(self._play_audio())
 
+                    async def _auto_wake_trigger():
+                        # Give the audio pipeline a moment to settle so the
+                        # synthetic "Despierta" doesn't race the input stream.
+                        await asyncio.sleep(1.5)
+                        try:
+                            await session.send_client_content(
+                                turns={"parts": [{"text": "Despierta"}]},
+                                turn_complete=True,
+                            )
+                            print("[JARVIS] auto-Despierta sent.")
+                        except Exception as e:
+                            print(f"[JARVIS] auto-Despierta failed: {e}")
+                    tg.create_task(_auto_wake_trigger())
+
             except Exception as e:
                 print(f"[JARVIS] ⚠️ {e}")
                 traceback.print_exc()
@@ -865,6 +1214,19 @@ class JarvisLive:
 
 def main():
     ui = JarvisUI("face.png")
+
+    # ---- Mobile dashboard server (FastAPI in a daemon thread) -------------
+    # Best-effort: if anything goes wrong here, JARVIS itself still boots.
+    try:
+        from web.dashboard import start_dashboard_in_background
+        scheme, host, port, token = start_dashboard_in_background()
+        print(f"[Dashboard] {scheme}://localhost:{port}/?token={token}")
+        if scheme == "http":
+            print("[Dashboard] WARNING: HTTP only — phone mic will be blocked.")
+            print("[Dashboard] Generate TLS certs: tailscale cert <fqdn>; put as config/tls.{crt,key}")
+        print(f"[Dashboard] token cached at config/dashboard_token.json")
+    except Exception as _exc:
+        print(f"[Dashboard] no se pudo iniciar: {_exc!r}")
 
     def runner():
         ui.wait_for_api_key()

@@ -175,9 +175,67 @@ def close_window():
     if _OS == "Darwin": pyautogui.hotkey("command", "w")
     else:               pyautogui.hotkey("ctrl", "w")
 
+def _focus_jarvis_window() -> bool:
+    """Best-effort: bring the JARVIS Qt window to the foreground.
+    Returns True if it was focused, False otherwise. Windows-only."""
+    if _OS != "Windows":
+        return False
+    try:
+        import win32con
+        import win32gui
+    except Exception:
+        return False
+    found: list[int] = []
+    def _cb(hwnd, _):
+        try:
+            if not win32gui.IsWindowVisible(hwnd):
+                return True
+            title = win32gui.GetWindowText(hwnd) or ""
+            up = title.upper()
+            if "JARVIS" in up or "MARK XXXIX" in up:
+                found.append(hwnd)
+        except Exception:
+            pass
+        return True
+    try:
+        win32gui.EnumWindows(_cb, None)
+    except Exception:
+        return False
+    if not found:
+        return False
+    hwnd = found[0]
+    try:
+        if win32gui.IsIconic(hwnd):
+            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+        else:
+            win32gui.ShowWindow(hwnd, win32con.SW_SHOW)
+        win32gui.SetWindowPos(
+            hwnd, win32con.HWND_TOPMOST, 0, 0, 0, 0,
+            win32con.SWP_NOMOVE | win32con.SWP_NOSIZE,
+        )
+        win32gui.SetWindowPos(
+            hwnd, win32con.HWND_NOTOPMOST, 0, 0, 0, 0,
+            win32con.SWP_NOMOVE | win32con.SWP_NOSIZE,
+        )
+        try:
+            win32gui.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+        time.sleep(0.18)
+        return True
+    except Exception:
+        return False
+
+
 def full_screen():
-    if _OS == "Darwin": pyautogui.hotkey("ctrl", "command", "f")
-    else:               pyautogui.press("f11")
+    """Toggle fullscreen. On Windows we explicitly focus the JARVIS window first
+    so the F11 hotkey reliably hits its own QShortcut, instead of leaking to
+    whichever app happened to hold focus."""
+    if _OS == "Darwin":
+        pyautogui.hotkey("ctrl", "command", "f")
+        return
+    _focus_jarvis_window()
+    pyautogui.press("f11")
 
 def minimize_window():
     if _OS == "Darwin": pyautogui.hotkey("command", "m")
