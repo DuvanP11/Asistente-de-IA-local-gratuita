@@ -1,24 +1,44 @@
-﻿sounddevice
+# ── Núcleo / IA (Gemini) ──
 google-genai
 google-generativeai
-pillow
+
+# ── Voz y audio ──
+sounddevice
+vosk
+
+# ── Interfaz gráfica ──
+pyqt6
+
+# ── Portal web ByteNova ──
+fastapi
+uvicorn
+
+# ── APIs de Google (Gmail y Calendar) ──
+google-api-python-client
+google-auth
+google-auth-oauthlib
+
+# ── Automatización de Windows ──
+pyautogui
+pygetwindow
+pywinauto
+pyperclip
+pywin32
+psutil
+comtypes
+pycaw
+win10toast
+plyer
+send2trash
+
+# ── Web, scraping y multimedia ──
 requests
 beautifulsoup4
 duckduckgo-search
-playwright          
-pyautogui
-pyperclip
-pygetwindow       
+playwright
 opencv-python
 numpy
 mss
-Pillow
-psutil
-comtypes
-pycaw               
-win10toast          
-send2trash
+pillow
 youtube-transcript-api
-pywinauto
 python-pptx
-pyqt6
