@@ -1453,6 +1453,21 @@ async def api_portal_update_post(post_id: str, request: Request):
     return {"ok": True, "post": p}
 
 
+@app.get("/api/portal/precios")
+async def api_portal_precios(request: Request):
+    """Listado de precios interno de ByteNova. Privado: vive en config/
+    (fuera de git) y el portal ya exige token."""
+    _check_token(request)
+    path = BASE_DIR / "config" / "bytenova_precios.json"
+    if not path.exists():
+        return {"moneda": "COP", "nota": "", "servicios": []}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return JSONResponse({"error": f"No pude leer los precios: {exc}"},
+                            status_code=500)
+
+
 @app.get("/api/portal/inbox")
 async def api_portal_inbox(request: Request):
     """Recent ByteNova Gmail inbox, classified (Calendly bookings highlighted)."""

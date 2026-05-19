@@ -283,6 +283,19 @@
   #pe-text { background:var(--panel2); color:var(--text); border:1px solid var(--line);
     border-radius:8px; padding:10px; font-size:12px; font-family:inherit;
     line-height:1.5; resize:vertical; }
+
+  .aviso-interno { background:rgba(251,126,192,.12); border:1px solid rgba(251,126,192,.4);
+    color:var(--text); border-radius:8px; padding:9px 12px; font-size:11px;
+    margin-bottom:12px; }
+  .precio-row { border-top:1px solid var(--line); padding:11px 0; }
+  .precio-row:first-child { border-top:none; }
+  .precio-top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .precio-nombre { font-weight:700; font-size:13px; }
+  .precio-monto { font-weight:800; font-size:13px; color:var(--cyan); white-space:nowrap; }
+  .precio-desc { color:var(--dim); font-size:11px; margin:4px 0 0; line-height:1.45; }
+  .precio-tag { display:inline-block; margin-top:6px; font-size:9px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.5px; padding:2px 8px; border-radius:999px;
+    background:rgba(90,242,255,.12); color:var(--cyan); }
 </style>
 </head>
 <body>
@@ -301,6 +314,7 @@
     <button data-tab="servicios">💼 Servicios</button>
     <button data-tab="redes">📣 Redes</button>
     <button data-tab="ventas">💰 Ventas</button>
+    <button data-tab="precios">💲 Precios</button>
     <button data-tab="trabajo">⚡ Modo Trabajo</button>
   </nav>
 
@@ -520,6 +534,16 @@
     <div class="card">
       <h2>Tasas de conversión</h2>
       <div class="convgrid" id="conv"><div class="empty">Cargando…</div></div>
+    </div>
+  </section>
+
+  <!-- · PRECIOS (uso interno) -->
+  <section class="tab" data-tab="precios">
+    <div class="card">
+      <h2>Precios por proyecto <span class="sub">uso interno</span></h2>
+      <div class="aviso-interno">🔒 Privado — referencia para cotizar. No compartas esta vista con clientes.</div>
+      <div class="svc-cta-text" id="precios-nota" style="margin:0 0 10px;"></div>
+      <div id="precios-list"><div class="empty">Cargando…</div></div>
     </div>
   </section>
 
@@ -1025,13 +1049,41 @@ function editPost(id){
   };
 }
 
+/* ================= PRECIOS (uso interno) ================= */
+async function loadPrecios(){
+  try {
+    const r = await api('/api/portal/precios');
+    const d = await r.json();
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    if(d.nota) $('precios-nota').textContent = d.nota;
+    const servicios = d.servicios || [];
+    if(!servicios.length){ $('precios-list').innerHTML='<div class="empty">Sin precios cargados.</div>'; return; }
+    $('precios-list').innerHTML = servicios.map(s=>{
+      let monto;
+      if(!s.desde && !s.hasta) monto = 'Gratis';
+      else if(s.desde===s.hasta) monto = fmtCOP(s.desde);
+      else monto = fmtCOP(s.desde)+' – '+fmtCOP(s.hasta);
+      if(s.unidad==='mes') monto += ' / mes';
+      const tag = s.etiqueta ? '<span class="precio-tag">'+esc(s.etiqueta)+'</span>' : '';
+      const star = s.estrella ? ' ⭐' : '';
+      return '<div class="precio-row">'+
+        '<div class="precio-top"><span class="precio-nombre">'+esc(s.nombre)+star+'</span>'+
+        '<span class="precio-monto">'+monto+'</span></div>'+
+        '<div class="precio-desc">'+esc(s.desc||'')+'</div>'+tag+'</div>';
+    }).join('');
+  } catch(e){
+    $('precios-list').innerHTML = '<div class="err">Error: '+(e.message||e)+'</div>';
+  }
+}
+
 document.querySelector('#tabs button[data-tab="trabajo"]').addEventListener('click', loadWork);
 document.querySelector('#tabs button[data-tab="ventas"]').addEventListener('click', loadSales);
+document.querySelector('#tabs button[data-tab="precios"]').addEventListener('click', loadPrecios);
 document.querySelector('#tabs button[data-tab="plantillas"]').addEventListener('click', loadTemplates);
 document.querySelector('#tabs button[data-tab="redes"]').addEventListener('click', loadPosts);
 
 function refreshAll(){ loadCore(); loadInbox(); loadActions(); loadSales(); }
-loadCore(); loadInbox(); loadActions(); loadFilters(); loadSales(); loadTemplates(); loadPosts();
+loadCore(); loadInbox(); loadActions(); loadFilters(); loadSales(); loadTemplates(); loadPosts(); loadPrecios();
 setInterval(()=>{ loadCore(); loadInbox(); loadActions(); }, 90000);
 </script>
 </body>
