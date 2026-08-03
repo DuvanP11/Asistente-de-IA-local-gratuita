@@ -34,7 +34,7 @@ from nova.logging_setup import get_logger
 
 _log = get_logger("app")
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # ──────────────────────────────────────────────────────────────────────
 #  Migraciones. La posición en la lista es el número de versión (1-based).
@@ -125,6 +125,47 @@ MIGRATIONS: list[str] = [
 
     CREATE VIRTUAL TABLE IF NOT EXISTS semantic_fts
         USING fts5(id UNINDEXED, text, tokenize='unicode61');
+    """,
+
+    # ── v4: reconocimiento facial ─────────────────────────────────────
+    # Los embeddings se guardan en SQLite y no se recalculan en cada
+    # arranque: extraer el vector de una cara cuesta ~50 ms, y con una
+    # base de 200 fotos eso serían 10 s de espera en cada inicio.
+    """
+    CREATE TABLE IF NOT EXISTS face_people (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT NOT NULL UNIQUE,
+        created_at  REAL NOT NULL,
+        metadata    TEXT DEFAULT '{}'
+    );
+
+    CREATE TABLE IF NOT EXISTS face_embeddings (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        person_id    INTEGER NOT NULL,
+        source_image TEXT NOT NULL,
+        image_hash   TEXT NOT NULL,
+        embedding    BLOB NOT NULL,
+        dim          INTEGER NOT NULL,
+        model        TEXT NOT NULL,
+        created_at   REAL NOT NULL,
+        UNIQUE (person_id, image_hash, model),
+        FOREIGN KEY (person_id) REFERENCES face_people(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_face_emb_person
+        ON face_embeddings(person_id);
+
+    -- Solo eventos y, si se pide, una captura. Nunca vídeo continuo.
+    CREATE TABLE IF NOT EXISTS face_events (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind         TEXT NOT NULL,
+        person       TEXT DEFAULT '',
+        confidence   REAL DEFAULT 0.0,
+        snapshot     TEXT DEFAULT '',
+        session_id   TEXT DEFAULT '',
+        created_at   REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_face_events_time
+        ON face_events(created_at DESC);
     """,
 ]
 

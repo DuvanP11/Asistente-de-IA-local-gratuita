@@ -147,6 +147,29 @@ class Settings:
     log_max_bytes: int = 5 * 1024 * 1024
     log_backup_count: int = 5
 
+    # ── Visión y reconocimiento facial ─────────────────────────────────
+    enable_vision: bool = True
+    vision_engine: str = "auto"           # auto | insightface | deepface
+    vision_model_pack: str = "buffalo_l"
+    # 0.40 de similitud coseno: medido en este equipo, la misma persona da
+    # 0.93–0.98 y personas distintas −0.10–0.15. El umbral cae en mitad del
+    # hueco, no es un número copiado de un tutorial.
+    face_threshold: float = 0.40
+    camera_index: int = 0
+    camera_fps: float = 2.0               # análisis por segundo, no captura
+    camera_width: int = 1280
+    camera_height: int = 720
+    camera_reconnect_delay: float = 3.0
+    camera_max_retries: int = 5
+    save_snapshots: bool = False          # privacidad: apagado por defecto
+    unknown_person_cooldown: float = 60.0
+
+    # ── API local ──────────────────────────────────────────────────────
+    enable_api: bool = False              # opt-in: abre un puerto
+    api_host: str = "127.0.0.1"           # solo local, nunca 0.0.0.0 por defecto
+    api_port: int = 8756
+    api_token: str = ""                   # vacío → se genera uno al arrancar
+
     # ── Credenciales ───────────────────────────────────────────────────
     bitwarden_session_env: str = "BW_SESSION"
     credential_cache_ttl: int = 900       # 15 min en RAM, nunca en disco
@@ -176,6 +199,14 @@ class Settings:
         return self.data_dir / "chroma"
 
     @property
+    def faces_dir(self) -> Path:
+        return self.data_dir / "faces"
+
+    @property
+    def snapshots_dir(self) -> Path:
+        return self.data_dir / "snapshots"
+
+    @property
     def browser_profile_path(self) -> Path:
         if self.browser_profile_dir:
             return Path(self.browser_profile_dir).expanduser()
@@ -184,7 +215,7 @@ class Settings:
     def ensure_dirs(self) -> None:
         """Crea las carpetas de trabajo. Silencioso ante errores de permisos."""
         for path in (self.data_dir, self.logs_dir, self.workspace_dir,
-                     self.browser_profile_path.parent):
+                     self.faces_dir, self.browser_profile_path.parent):
             try:
                 path.mkdir(parents=True, exist_ok=True)
             except Exception as exc:
@@ -279,6 +310,26 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.log_level = str(get("LOG_LEVEL", s.log_level)).upper().strip()
     s.log_max_bytes = _as_int(get("LOG_MAX_BYTES"), s.log_max_bytes)
     s.log_backup_count = _as_int(get("LOG_BACKUP_COUNT"), s.log_backup_count)
+
+    s.enable_vision = _as_bool(get("ENABLE_VISION"), s.enable_vision)
+    s.vision_engine = str(get("VISION_ENGINE", s.vision_engine)).lower().strip()
+    s.vision_model_pack = str(get("VISION_MODEL_PACK", s.vision_model_pack))
+    s.face_threshold = _as_float(get("FACE_THRESHOLD"), s.face_threshold)
+    s.camera_index = _as_int(get("CAMERA_INDEX"), s.camera_index)
+    s.camera_fps = _as_float(get("CAMERA_FPS"), s.camera_fps)
+    s.camera_width = _as_int(get("CAMERA_WIDTH"), s.camera_width)
+    s.camera_height = _as_int(get("CAMERA_HEIGHT"), s.camera_height)
+    s.camera_reconnect_delay = _as_float(get("CAMERA_RECONNECT_DELAY"),
+                                         s.camera_reconnect_delay)
+    s.camera_max_retries = _as_int(get("CAMERA_MAX_RETRIES"), s.camera_max_retries)
+    s.save_snapshots = _as_bool(get("SAVE_SNAPSHOTS"), s.save_snapshots)
+    s.unknown_person_cooldown = _as_float(get("UNKNOWN_PERSON_COOLDOWN"),
+                                          s.unknown_person_cooldown)
+
+    s.enable_api = _as_bool(get("ENABLE_API"), s.enable_api)
+    s.api_host = str(get("API_HOST", s.api_host)).strip()
+    s.api_port = _as_int(get("API_PORT"), s.api_port)
+    s.api_token = str(get("API_TOKEN", s.api_token)).strip()
 
     s.bitwarden_session_env = str(get("BITWARDEN_SESSION_ENV", s.bitwarden_session_env))
     s.credential_cache_ttl = _as_int(get("CREDENTIAL_CACHE_TTL"), s.credential_cache_ttl)

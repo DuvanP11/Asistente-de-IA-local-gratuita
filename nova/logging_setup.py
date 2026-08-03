@@ -31,7 +31,12 @@ CHANNELS = {
     "app": "app.log",
     "browser": "browser.log",
     "interpreter": "interpreter.log",
+    # El pliego pedía computer.log; es el mismo canal que interpreter.log, así
+    # que se registra con los dos nombres apuntando al mismo archivo en vez de
+    # duplicar la escritura. `get_logger("computer")` funciona igual.
+    "computer": "interpreter.log",
     "memory": "memory.log",
+    "vision": "vision.log",
 }
 
 _FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(threadName)s | %(message)s"
