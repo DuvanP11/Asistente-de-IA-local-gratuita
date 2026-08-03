@@ -41,6 +41,10 @@ from actions.play_music        import play_music
 from actions.daily_actions     import daily_actions
 from actions.current_time      import current_time
 from actions.system_concerns   import system_concerns
+from actions.mac_context       import mac_context
+from actions.mac_control       import mac_control
+import actions.proactive       as proactive
+import time as _time
 
 
 def get_base_dir():
@@ -92,17 +96,31 @@ def _load_system_prompt() -> str:
         return PROMPT_PATH.read_text(encoding="utf-8")
     except Exception:
         return (
-            "You are JARVIS, Tony Stark's AI assistant. "
+            "You are Nova, a female personal AI assistant. "
             "Be concise, direct, and always use the provided tools to complete tasks. "
             "Never simulate or guess results — always call the appropriate tool."
         )
 
 _CTRL_RE = re.compile(r"<ctrl\d+>", re.IGNORECASE)
 
-def _clean_transcript(text: str) -> str:    
+def _clean_transcript(text: str) -> str:
+    """Limpia un FRAGMENTO de transcripción sin tocar sus espacios.
+
+    Gemini Live no manda la frase entera: manda trozos parciales que a veces
+    parten una palabra por la mitad ("re", "cono", "cimien", "to"). Esos
+    trozos ya traen los espacios donde corresponde.
+
+    Antes esta función hacía `.strip()` a cada trozo y el llamador los unía
+    con " ", así que una frase salía como "ac tualiza ción de re cono cimie
+    nto". Se veía en el log de la ventana y, desde que hay memoria semántica,
+    se guardaba así: buscar "reconocimiento" no encontraba nada porque en la
+    memoria estaba partido en pedazos.
+
+    Ahora se conservan los espacios del fragmento y el recorte se hace una
+    sola vez, sobre la frase ya montada.
+    """
     text = _CTRL_RE.sub("", text)
-    text = re.sub(r"[\x00-\x08\x0b-\x1f]", "", text)
-    return text.strip()
+    return re.sub(r"[\x00-\x08\x0b-\x1f]", "", text)
 
 TOOL_DECLARATIONS = [
     {
@@ -408,7 +426,7 @@ TOOL_DECLARATIONS = [
         "description": (
             "Shuts down the assistant completely. "
             "Call this when the user expresses intent to end the conversation, "
-            "close the assistant, say goodbye, or stop Jarvis. "
+            "close the assistant, say goodbye, or stop Nova. "
             "The user can say this in ANY language."
         ),
         "parameters": {
@@ -531,6 +549,55 @@ TOOL_DECLARATIONS = [
             },
             "required": []
         }
+    },
+    {
+        "name": "mac_context",
+        "description": (
+            "Reads EXACTLY what is on the señor's screen right now: the active "
+            "application, the front window title, and the open browser tabs with "
+            "their URLs. Call this — NOT screen_process — whenever he asks "
+            "'¿dónde estoy?', '¿qué app estoy usando?', '¿qué pestaña tengo "
+            "abierta?', '¿qué estoy haciendo?'. It is instant, exact and costs "
+            "no vision tokens, because it asks macOS instead of guessing from a "
+            "picture. Use screen_process only when he asks about VISUAL content "
+            "(what a chart shows, what an image looks like, reading text inside "
+            "a screenshot)."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "detalle": {
+                    "type": "STRING",
+                    "description": "resumen (default) | navegador (todas las pestañas) | apps | completo",
+                }
+            },
+            "required": [],
+        },
+    },
+    {
+        "name": "mac_control",
+        "description": (
+            "Controls the Mac. Use for ANY request to operate the computer. "
+            "Actions: abrir_app, cerrar_app, enfocar, minimizar, restaurar, "
+            "abrir_url, nueva_pestana, cerrar_pestana, copiar, pegar_leer, "
+            "teclas (keyboard shortcut like 'cmd+t'), escribir (type text), "
+            "volumen, silencio, sonido, dormir, bloquear, listar, leer, "
+            "revelar, mover, papelera, shell (run a terminal command). "
+            "Prefer a specific action over 'shell' when one exists. "
+            "Destructive commands (disk formatting, deleting the whole home "
+            "folder, sudo) are refused by the tool itself — if that happens, "
+            "tell the señor plainly instead of trying to work around it."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "accion":  {"type": "STRING", "description": "Una de las acciones listadas"},
+                "objetivo": {"type": "STRING", "description": "App, ruta, URL, comando o combinación de teclas"},
+                "valor":   {"type": "STRING", "description": "Texto a escribir/copiar, o número de volumen"},
+                "destino": {"type": "STRING", "description": "Ruta destino para 'mover'"},
+            },
+            "required": ["accion"],
+        },
     },
     {
         "name": "current_time",
@@ -657,6 +724,16 @@ TOOL_DECLARATIONS = [
     },
 ]
 
+# ── Integración modular de Nova (nova/) ────────────────────────────────
+# Se importa con red de seguridad: si el paquete nova/ no está o falla,
+# `_nova` queda a None y Nova arranca exactamente como antes, con sus
+# TOOL_DECLARATIONS de siempre. Ninguna función de abajo asume que existe.
+try:
+    import nova.integration as _nova
+except Exception as _nova_exc:      # noqa: BLE001 — arrancar importa más
+    print(f"[Nova] paquete modular no disponible: {_nova_exc!r}")
+    _nova = None
+
 from actions.jarvis_state import set_instance as _set_jarvis_instance
 
 
@@ -678,6 +755,9 @@ class JarvisLive:
         self._speaking_lock = threading.Lock()
         self.ui.on_text_command = self._on_text_command
         self._turn_done_event: asyncio.Event | None = None
+        # Marca del último turno REAL de Duvan. La usa la iniciativa
+        # para no abrir conversación justo cuando acaban de hablar.
+        self._ultimo_turno_ts = 0.0
         # Subscribers receive every audio chunk Gemini sends back. Used by the
         # phone bridge to relay JARVIS's voice over HTTP.
         self._response_subscribers: list["asyncio.Queue[bytes]"] = []
@@ -686,6 +766,9 @@ class JarvisLive:
         # local speakers don't play the response. Only the phone bridge sees
         # the conversation. Cleared as soon as the phone request finishes.
         self.remote_session_active = threading.Event()
+        # Reconexiones seguidas: alimenta la espera progresiva y se pone a cero
+        # en cuanto una conexión aguanta lo suficiente para ser real.
+        self._reconnect_count = 0
         _set_jarvis_instance(self)
 
     def _on_text_command(self, text: str):
@@ -729,7 +812,7 @@ class JarvisLive:
                     self.out_queue.put(msg), self._loop
                 )
             except Exception as exc:
-                print(f"[JARVIS] ingest_remote_audio_burst: {exc!r}")
+                print(f"[Nova] ingest_remote_audio_burst: {exc!r}")
                 return False
         return True
 
@@ -768,7 +851,7 @@ class JarvisLive:
             try:
                 asyncio.run_coroutine_threadsafe(q.put(chunk), loop)
             except Exception as exc:
-                print(f"[JARVIS] broadcast schedule failed: {exc!r}")
+                print(f"[Nova] broadcast schedule failed: {exc!r}")
 
     def set_speaking(self, value: bool):
         with self._speaking_lock:
@@ -792,7 +875,37 @@ class JarvisLive:
     def speak_error(self, tool_name: str, error: str):
         short = str(error)[:120]
         self.ui.write_log(f"ERR: {tool_name} — {short}")
-        self.speak(f"Sir, {tool_name} encountered an error. {short}")
+        self.speak(f"Oye, {tool_name} falló. {short}")
+
+    def _log_disconnect(self, exc: BaseException) -> None:
+        """Deja constancia de por qué se cayó la sesión, con su traza."""
+        if _nova is None:
+            return
+        try:
+            from nova.logging_setup import get_logger
+            get_logger("app").error(
+                "Sesión de voz caída (reconexión %d): %r",
+                self._reconnect_count + 1, exc, exc_info=True)
+        except Exception as log_exc:
+            print(f"[Nova] no pude registrar la desconexión: {log_exc!r}")
+
+    def _persist_turn(self, role: str, text: str) -> None:
+        """Guarda el turno en SQLite y en la memoria semántica.
+
+        En un hilo aparte: indexar implica calcular un embedding, y eso puede
+        tardar cientos de milisegundos. Hacerlo aquí bloquearía el bucle de
+        `_receive_audio`, que es el que reparte el audio a los altavoces —
+        se oiría como un corte en mitad de la frase.
+        """
+        if _nova is None:
+            return
+        try:
+            threading.Thread(
+                target=_nova.record_turn, args=(role, text),
+                name="nova-persist-turn", daemon=True,
+            ).start()
+        except Exception as exc:
+            print(f"[Nova] no pude registrar el turno: {exc!r}")
 
     def _build_config(self) -> types.LiveConnectConfig:
         from datetime import datetime
@@ -833,12 +946,25 @@ class JarvisLive:
             parts.append(mem_str)
         parts.append(sys_prompt)
 
+        # ── Añadidos del paquete modular ──────────────────────────────
+        # Si algo de esto falla, `tools_decl` sigue siendo TOOL_DECLARATIONS
+        # y el prompt queda como estaba: la conexión se hace igual.
+        tools_decl = TOOL_DECLARATIONS
+        if _nova is not None:
+            try:
+                tools_decl = _nova.extend_tools(TOOL_DECLARATIONS)
+                recovery = _nova.pending_recovery()
+                if recovery:
+                    parts.append(recovery)
+            except Exception as exc:
+                print(f"[Nova] extras modulares omitidos: {exc!r}")
+
         return types.LiveConnectConfig(
             response_modalities=["AUDIO"],
             output_audio_transcription={},
             input_audio_transcription={},
             system_instruction="\n".join(parts),
-            tools=[{"function_declarations": TOOL_DECLARATIONS}],
+            tools=[{"function_declarations": tools_decl}],
             session_resumption=types.SessionResumptionConfig(),
             realtime_input_config=types.RealtimeInputConfig(
                 automatic_activity_detection=types.AutomaticActivityDetection(
@@ -853,7 +979,13 @@ class JarvisLive:
             speech_config=types.SpeechConfig(
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name="Charon"
+                        # Voz de Nova. Antes era "Charon", que es masculina.
+                        # Otras voces femeninas de Gemini Live si quieres probar:
+                        #   Aoede  — cálida y natural (la actual)
+                        #   Kore   — más firme y ejecutiva
+                        #   Leda   — más joven y ligera
+                        #   Zephyr — suave y aireada
+                        voice_name="Aoede"
                     )
                 )
             ),
@@ -863,8 +995,28 @@ class JarvisLive:
         name = fc.name
         args = dict(fc.args or {})
 
-        print(f"[JARVIS] 🔧 {name}  {args}")
+        print(f"[Nova] 🔧 {name}  {args}")
         self.ui.set_state("THINKING")
+
+        # ── Tools del paquete modular (nova_*) ────────────────────────
+        # Van primero porque su prefijo no puede chocar con ninguna de las
+        # de abajo. Si `handle_tool` devuelve None, no era suya y el flujo
+        # continúa exactamente igual que antes.
+        if _nova is not None and name.startswith("nova_"):
+            loop = asyncio.get_event_loop()
+            # En un executor: estas tools pueden ejecutar código, abrir el
+            # navegador o consultar al modelo local. Bloquear el loop aquí
+            # cortaría el audio a mitad de frase.
+            modular_result = await loop.run_in_executor(
+                None, lambda: _nova.handle_tool(name, args))
+            if modular_result is not None:
+                if not self.ui.muted:
+                    self.ui.set_state("LISTENING")
+                print(f"[Nova] 📤 {name} → {str(modular_result)[:80]}")
+                return types.FunctionResponse(
+                    id=fc.id, name=name,
+                    response={"result": modular_result}
+                )
 
         if name == "save_memory":
             category = args.get("category", "notes")
@@ -984,6 +1136,17 @@ class JarvisLive:
                 r = await loop.run_in_executor(None, lambda: system_concerns(parameters=args))
                 result = r or "Sin novedades en el chequeo, señor."
 
+            elif name == "mac_context":
+                r = await loop.run_in_executor(
+                    None, lambda: mac_context(args.get("detalle", "resumen")))
+                result = r or "No pude leer el contexto de pantalla."
+
+            elif name == "mac_control":
+                r = await loop.run_in_executor(None, lambda: mac_control(
+                    args.get("accion", ""), args.get("objetivo", ""),
+                    args.get("valor", ""), args.get("destino", "")))
+                result = r or "Sin respuesta del control del Mac."
+
             elif name == "current_time":
                 r = await loop.run_in_executor(None, lambda: current_time(parameters=args))
                 result = r or "Hora no disponible."
@@ -1016,7 +1179,7 @@ class JarvisLive:
         if not self.ui.muted:
             self.ui.set_state("LISTENING")
 
-        print(f"[JARVIS] 📤 {name} → {str(result)[:80]}")
+        print(f"[Nova] 📤 {name} → {str(result)[:80]}")
         return types.FunctionResponse(
             id=fc.id, name=name,
             response={"result": result}
@@ -1028,7 +1191,7 @@ class JarvisLive:
             await self.session.send_realtime_input(media=msg)
 
     async def _listen_audio(self):
-        print("[JARVIS] 🎤 Mic started")
+        print("[Nova] 🎤 Mic started")
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
@@ -1054,15 +1217,15 @@ class JarvisLive:
                 blocksize=CHUNK_SIZE,
                 callback=callback,
             ):
-                print("[JARVIS] 🎤 Mic stream open")
+                print("[Nova] 🎤 Mic stream open")
                 while True:
                     await asyncio.sleep(0.1)
         except Exception as e:
-            print(f"[JARVIS] ❌ Mic: {e}")
+            print(f"[Nova] ❌ Mic: {e}")
             raise
 
     async def _receive_audio(self):
-        print("[JARVIS] 👂 Recv started")
+        print("[Nova] 👂 Recv started")
         out_buf, in_buf = [], []
 
         try:
@@ -1098,32 +1261,37 @@ class JarvisLive:
                             if self._turn_done_event:
                                 self._turn_done_event.set()
 
-                            full_in = " ".join(in_buf).strip()
+                            # Sin separador: los fragmentos ya traen sus
+                            # espacios. Unirlos con " " partía las palabras.
+                            full_in = "".join(in_buf).strip()
                             if full_in:
                                 self.ui.write_log(f"You: {full_in}")
+                                self._ultimo_turno_ts = _time.time()
+                                self._persist_turn("user", full_in)
                             in_buf = []
 
-                            full_out = " ".join(out_buf).strip()
+                            full_out = "".join(out_buf).strip()
                             if full_out:
-                                self.ui.write_log(f"Jarvis: {full_out}")
+                                self.ui.write_log(f"Nova: {full_out}")
+                                self._persist_turn("assistant", full_out)
                             out_buf = []
 
                     if response.tool_call:
                         fn_responses = []
                         for fc in response.tool_call.function_calls:
-                            print(f"[JARVIS] 📞 {fc.name}")
+                            print(f"[Nova] 📞 {fc.name}")
                             fr = await self._execute_tool(fc)
                             fn_responses.append(fr)
                         await self.session.send_tool_response(
                             function_responses=fn_responses
                         )
         except Exception as e:
-            print(f"[JARVIS] ❌ Recv: {e}")
+            print(f"[Nova] ❌ Recv: {e}")
             traceback.print_exc()
             raise
 
     async def _play_audio(self):
-        print("[JARVIS] 🔊 Play started")
+        print("[Nova] 🔊 Play started")
 
         stream = sd.RawOutputStream(
             samplerate=RECEIVE_SAMPLE_RATE,
@@ -1152,7 +1320,7 @@ class JarvisLive:
                 self.set_speaking(True)
                 await asyncio.to_thread(stream.write, chunk)
         except Exception as e:
-            print(f"[JARVIS] ❌ Play: {e}")
+            print(f"[Nova] ❌ Play: {e}")
             raise
         finally:
             self.set_speaking(False)
@@ -1166,8 +1334,9 @@ class JarvisLive:
         )
 
         while True:
+            conectado_en = _time.time()
             try:
-                print("[JARVIS] 🔌 Connecting...")
+                print("[Nova] 🔌 Connecting...")
                 self.ui.set_state("THINKING")
                 config = self._build_config()
 
@@ -1181,9 +1350,10 @@ class JarvisLive:
                     self.out_queue      = asyncio.Queue(maxsize=10)
                     self._turn_done_event = asyncio.Event()
 
-                    print("[JARVIS] ✅ Connected.")
+                    print("[Nova] ✅ Connected.")
                     self.ui.set_state("LISTENING")
-                    self.ui.write_log("SYS: JARVIS online.")
+                    self.ui.write_log("SYS: Nova online.")
+                    conectado_en = _time.time()
 
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
@@ -1199,21 +1369,92 @@ class JarvisLive:
                                 turns={"parts": [{"text": "Despierta"}]},
                                 turn_complete=True,
                             )
-                            print("[JARVIS] auto-Despierta sent.")
+                            print("[Nova] auto-Despierta sent.")
                         except Exception as e:
-                            print(f"[JARVIS] auto-Despierta failed: {e}")
+                            print(f"[Nova] auto-Despierta failed: {e}")
                     tg.create_task(_auto_wake_trigger())
 
+                    async def _iniciativa():
+                        """Deja que Nova abra conversación de vez en cuando.
+
+                        Revisa cada 2 minutos, pero las ocho puertas de
+                        actions/proactive.py son las que deciden. El chequeo
+                        frecuente sirve para no perder la ventana buena, no
+                        para hablar seguido: casi siempre se sale en silencio.
+
+                        Arranca con 5 minutos de gracia — irrumpir apenas se
+                        abre la app es justo lo que la haría insoportable.
+                        """
+                        await asyncio.sleep(300)
+                        while True:
+                            try:
+                                with self._speaking_lock:
+                                    hablando = self._is_speaking
+                                ok, motivo = proactive.puede_hablar(
+                                    esta_hablando=hablando,
+                                    sesion_remota=self.remote_session_active.is_set(),
+                                    silenciado=bool(getattr(self.ui, "muted", False)),
+                                    ultimo_turno_ts=self._ultimo_turno_ts,
+                                )
+                                if ok:
+                                    antes = self._ultimo_turno_ts
+                                    await session.send_client_content(
+                                        turns={"parts": [{"text": proactive.construir_contexto()}]},
+                                        turn_complete=True,
+                                    )
+                                    print("[Nova] 💬 iniciativa propia")
+                                    # Si Duvan responde, habrá un turno nuevo:
+                                    # eso decide si la próxima se espacia o no.
+                                    await asyncio.sleep(180)
+                                    respondio = self._ultimo_turno_ts > antes
+                                    proactive.registrar_intervencion(respondio)
+                                else:
+                                    print(f"[Nova] iniciativa omitida: {motivo}")
+                            except Exception as exc:
+                                print(f"[Nova] iniciativa falló: {exc!r}")
+                            await asyncio.sleep(120)
+                    tg.create_task(_iniciativa())
+
             except Exception as e:
-                print(f"[JARVIS] ⚠️ {e}")
+                print(f"[Nova] ⚠️ {e}")
                 traceback.print_exc()
+                # El motivo de la caída también al archivo: si solo se imprime,
+                # se pierde en cuanto se cierra la terminal y luego no hay forma
+                # de saber POR QUÉ Nova se reconectó veinte veces anoche.
+                self._log_disconnect(e)
             self.set_speaking(False)
             self.ui.set_state("THINKING")
-            print("[JARVIS] 🔄 Reconnecting in 3s...")
-            await asyncio.sleep(3)
+
+            # Una sesión que aguantó más de dos minutos fue real: lo que la
+            # cortó (el límite de duración de Gemini Live, un corte de red)
+            # no es un fallo persistente y la cuenta vuelve a cero.
+            if _time.time() - conectado_en > 120:
+                self._reconnect_count = 0
+
+            # Espera progresiva. Con 3 s fijos, un fallo persistente (cuota
+            # agotada, credencial mala) se convierte en un bucle que reconecta
+            # sin parar, consume CPU y llena el log de "Nova online".
+            self._reconnect_count += 1
+            espera = min(60, 3 * (2 ** min(4, self._reconnect_count - 1)))
+            if self._reconnect_count > 1:
+                self.ui.write_log(
+                    f"SYS: reconectando en {espera}s "
+                    f"(intento {self._reconnect_count})")
+            print(f"[Nova] 🔄 Reconnecting in {espera}s...")
+            await asyncio.sleep(espera)
 
 def main():
     ui = JarvisUI("face.png")
+
+    # ---- Paquete modular de Nova ------------------------------------------
+    # Se instala antes que el dashboard para que la base de datos y los logs
+    # estén listos cuando el resto arranque. Best-effort: si falla, Nova
+    # funciona en modo clásico y solo se pierden las capacidades nuevas.
+    if _nova is not None:
+        try:
+            _nova.install(ui)
+        except Exception as _exc:
+            print(f"[Nova] integración modular no instalada: {_exc!r}")
 
     # ---- Mobile dashboard server (FastAPI in a daemon thread) -------------
     # Best-effort: if anything goes wrong here, JARVIS itself still boots.
@@ -1237,7 +1478,18 @@ def main():
             print("\n🔴 Shutting down...")
 
     threading.Thread(target=runner, daemon=True).start()
-    ui.root.mainloop()
+    try:
+        ui.root.mainloop()
+    finally:
+        # Al cerrar la ventana: volcar estado, cerrar la sesión como
+        # terminada (para que no se ofrezca recuperarla) y soltar navegador
+        # y procesos hijos. Sin esto, cada cierre dejaría una sesión "activa"
+        # fantasma y Chromium huérfano en memoria.
+        if _nova is not None:
+            try:
+                _nova.shutdown("cierre normal desde la interfaz")
+            except Exception as _exc:
+                print(f"[Nova] cierre modular: {_exc!r}")
 
 if __name__ == "__main__":
     main()

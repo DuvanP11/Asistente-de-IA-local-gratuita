@@ -1,0 +1,85 @@
+"""
+Configuración común de los tests.
+
+Lo importante aquí es el aislamiento: los tests NO pueden tocar la base de
+datos real de Nova, ni su memoria, ni sus logs. Cada test corre contra un
+directorio temporal que se destruye al terminar.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+# El proyecto se importa desde la raíz, no desde tests/.
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+@pytest.fixture
+def temp_home(tmp_path, monkeypatch):
+    """Un Nova entero en un directorio desechable.
+
+    Se recargan los singletons a mano porque son globales de módulo: sin
+    esto, el primer test fijaría la configuración para todos los demás.
+    """
+    monkeypatch.setenv("NOVA_TEST_MODE", "1")
+    monkeypatch.setenv("ENABLE_BITWARDEN", "false")
+    monkeypatch.setenv("ENABLE_BROWSER", "false")
+    monkeypatch.setenv("AUTOSAVE_INTERVAL", "0.5")
+
+    import nova.settings as settings_module
+
+    settings = settings_module.load_settings(base_dir=tmp_path)
+    settings.ensure_dirs()
+    monkeypatch.setattr(settings_module, "_settings", settings)
+
+    # TODOS los singletons del paquete, no solo los de persistencia: cada uno
+    # captura `get_settings()` en su __init__, así que uno que sobreviva entre
+    # tests seguiría apuntando al tmp_path del test anterior — que ya no
+    # existe. Es el mismo motivo por el que un Nova reiniciado en caliente
+    # necesitaría reconstruirlos.
+    singletons = [
+        ("nova.persistence.db", "_db"),
+        ("nova.persistence.state_store", "_state"),
+        ("nova.persistence.session", "_manager"),
+        ("nova.memory.semantic", "_memory"),
+        ("nova.computer.executor", "_controller"),
+        ("nova.credentials.vault", "_vault"),
+        ("nova.brain.router", "_router"),
+        ("nova.brain.ollama_client", "_client"),
+        ("nova.workflows.code_loop", "_loop"),
+        ("nova.workflows.reports", "_reports"),
+        ("nova.api.facade", "_nova"),
+    ]
+    import importlib
+    for nombre, atributo in singletons:
+        modulo = importlib.import_module(nombre)
+        monkeypatch.setattr(modulo, atributo, None)
+
+    yield settings
+
+    try:
+        state = state_module._state
+        if state is not None:
+            state.stop(final_flush=False)
+    except Exception:
+        pass
+
+
+@pytest.fixture
+def db(temp_home):
+    from nova.persistence.db import get_db
+    return get_db()
+
+
+@pytest.fixture
+def offline(monkeypatch):
+    """Simula que Ollama no responde, para probar la degradación."""
+    from nova.brain.ollama_client import OllamaClient
+    monkeypatch.setattr(OllamaClient, "is_available", lambda self, force=False: False)

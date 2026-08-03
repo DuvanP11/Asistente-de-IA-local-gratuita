@@ -19,13 +19,13 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import (
     QBrush, QColor, QDragEnterEvent, QDropEvent, QFont, QFontDatabase,
-    QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
+    QIcon, QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
     QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QPushButton, QScrollArea, QSizePolicy, QTextEdit,
-    QVBoxLayout, QWidget, QProgressBar,
+    QApplication, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea,
+    QSizePolicy, QTextEdit, QVBoxLayout, QWidget, QProgressBar,
 )
 
 def _base_dir() -> Path:
@@ -453,7 +453,7 @@ class HudCanvas(QWidget):
             p.setPen(QPen(qcol(C.PRI, min(255, int(self._halo * 2))), 1))
             p.setFont(QFont("Courier New", 13, QFont.Weight.Bold))
             p.drawText(QRectF(cx - 80, cy - 14, 160, 28),
-                       Qt.AlignmentFlag.AlignCenter, "J.A.R.V.I.S")
+                       Qt.AlignmentFlag.AlignCenter, "NOVA")
 
         # particles
         for pt in self._particles:
@@ -607,7 +607,7 @@ class LogWidget(QTextEdit):
         self._pos    = 0
         tl = self._text.lower()
         if   tl.startswith("you:"):    self._tag = "you"
-        elif tl.startswith("jarvis:"): self._tag = "ai"
+        elif tl.startswith("nova:"):   self._tag = "ai"
         elif tl.startswith("file:"):   self._tag = "file"
         elif "err" in tl:              self._tag = "err"
         else:                          self._tag = "sys"
@@ -733,7 +733,7 @@ class FileDropZone(QWidget):
 
     def _browse(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Select a file for JARVIS", str(Path.home()),
+            self, "Select a file for Nova", str(Path.home()),
             "All Files (*.*);;"
             "Images (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg);;"
             "Documents (*.pdf *.docx *.txt *.md *.pptx);;"
@@ -888,7 +888,7 @@ class SetupOverlay(QWidget):
             return w
 
         layout.addWidget(_lbl("◈  INITIALISATION REQUIRED", 13, True))
-        layout.addWidget(_lbl("Configure J.A.R.V.I.S. before first boot.", 9, color=C.PRI_DIM))
+        layout.addWidget(_lbl("Configure Nova before first boot.", 9, color=C.PRI_DIM))
         layout.addSpacing(6)
 
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
@@ -990,7 +990,12 @@ class MainWindow(QMainWindow):
 
     def __init__(self, face_path: str):
         super().__init__()
-        self.setWindowTitle("J.A.R.V.I.S — MARK XXXIX")
+        self.setWindowTitle("NOVA")
+        # Identidad visual: mismo logo en la ventana, el Dock y el conmutador
+        # de apps. Si falta el archivo, Qt usa su ícono por defecto sin fallar.
+        _logo = Path(__file__).resolve().parent / "assets" / "nova_logo.png"
+        if _logo.exists():
+            self.setWindowIcon(QIcon(str(_logo)))
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
@@ -1139,12 +1144,12 @@ class MainWindow(QMainWindow):
         lay.addStretch()
 
         mid = QVBoxLayout(); mid.setSpacing(1)
-        title = QLabel("J.A.R.V.I.S")
+        title = QLabel("NOVA")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setFont(QFont("Courier New", 17, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         mid.addWidget(title)
-        sub = QLabel("Just A Rather Very Intelligent System")
+        sub = QLabel("Asistente personal · siempre a su servicio")
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setFont(QFont("Courier New", 7))
         sub.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
@@ -1360,7 +1365,7 @@ class MainWindow(QMainWindow):
         cat  = _file_category(p)
         icon, _ = _FILE_ICONS.get(cat, _FILE_ICONS["unknown"])
         size = _fmt_size(p.stat().st_size)
-        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell JARVIS what to do with it")
+        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell Nova what to do with it")
         self._log.append_log(f"FILE: {p.name} ({size}) loaded")
         if self.on_text_command:
             msg = (
@@ -1445,7 +1450,7 @@ class MainWindow(QMainWindow):
             self._overlay.hide()
             self._overlay = None
         self._apply_state("LISTENING")
-        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. JARVIS online.")
+        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. Nova online.")
 
 class _RootShim:
     def __init__(self, app: QApplication):
@@ -1456,6 +1461,28 @@ class _RootShim:
         pass
 
 
+class _UiBridge(QObject):
+    """Puente para ejecutar código en el hilo de Qt desde hilos de trabajo.
+
+    Qt prohíbe tocar widgets fuera de su hilo: hacerlo no da un error claro,
+    da un cuelgue o un crash aleatorio minutos después. Este puente vive en
+    el hilo principal, así que emitir su señal desde cualquier otro hilo
+    encola la llamada y Qt la ejecuta donde debe.
+    """
+
+    invoke = pyqtSignal(object)
+
+    def __init__(self):
+        super().__init__()
+        self.invoke.connect(self._on_invoke)
+
+    def _on_invoke(self, fn):
+        try:
+            fn()
+        except Exception as exc:
+            print(f"[UI] tarea en el hilo de Qt falló: {exc!r}")
+
+
 class JarvisUI:
     def __init__(self, face_path: str, size=None):
         self._app = QApplication.instance() or QApplication(sys.argv)
@@ -1463,6 +1490,9 @@ class JarvisUI:
         self._win = MainWindow(face_path)
         self._win.show()
         self.root = _RootShim(self._app)
+        # Se crea aquí, en el hilo principal, para que las llamadas emitidas
+        # desde hilos de trabajo acaben ejecutándose en el hilo de Qt.
+        self._bridge = _UiBridge()
 
     @property
     def muted(self) -> bool:
@@ -1501,3 +1531,104 @@ class JarvisUI:
     def stop_speaking(self):
         if not self.muted:
             self.set_state("LISTENING")
+
+    # ── Diálogos para el paquete modular (nova/) ──────────────────────
+    # Solo se usan si nova.integration está activo. Nada del flujo anterior
+    # los invoca, así que no cambian ningún comportamiento existente.
+
+    def _call_in_ui(self, fn, timeout: float = 300.0):
+        """Ejecuta `fn` en el hilo de Qt y espera su resultado.
+
+        El timeout es la red de seguridad: si el usuario deja el diálogo
+        abierto y se va, el hilo que preguntó no se queda bloqueado para
+        siempre — se toma la respuesta por defecto (que siempre es "no").
+        """
+        from PyQt6.QtCore import QThread
+
+        box: dict = {}
+        done = threading.Event()
+
+        def runner():
+            try:
+                box["value"] = fn()
+            except Exception as exc:
+                box["error"] = exc
+            finally:
+                done.set()
+
+        if QThread.currentThread() is self._app.thread():
+            runner()                      # ya estamos en el hilo de Qt
+        else:
+            self._bridge.invoke.emit(runner)
+            if not done.wait(timeout):
+                raise TimeoutError("el usuario no respondió al diálogo")
+
+        if "error" in box:
+            raise box["error"]
+        return box.get("value")
+
+    def ask_confirmation(self, reason: str, detail: str = "") -> bool:
+        """Pregunta al usuario antes de una acción peligrosa. Por defecto: no."""
+        def _dialog() -> bool:
+            box = QMessageBox(self._win)
+            box.setWindowTitle("Nova necesita tu confirmación")
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setText(f"Nova quiere hacer algo que {reason}.")
+            if detail:
+                box.setDetailedText(detail[:4000])
+            box.setInformativeText("¿Lo autorizas?")
+            box.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            box.setDefaultButton(QMessageBox.StandardButton.No)
+            return box.exec() == QMessageBox.StandardButton.Yes
+
+        try:
+            return bool(self._call_in_ui(_dialog))
+        except Exception as exc:
+            print(f"[UI] confirmación no disponible ({exc!r}); se deniega")
+            return False
+
+    def ask_credential(self, name: str, message: str = "") -> tuple:
+        """Pide usuario y secreto. Devuelve ("", "") si se cancela.
+
+        El campo del secreto usa EchoMode.Password y su valor no se registra
+        en ningún log ni se guarda en disco: va directo a la caché en RAM
+        de nova.credentials.
+        """
+        def _dialog() -> tuple:
+            dialog = QDialog(self._win)
+            dialog.setWindowTitle(f"Credencial para {name}")
+            dialog.setMinimumWidth(420)
+
+            layout = QVBoxLayout(dialog)
+            layout.addWidget(QLabel(message or f"Nova necesita acceder a «{name}»."))
+
+            user_field = QLineEdit()
+            user_field.setPlaceholderText("Usuario (déjalo vacío si no aplica)")
+            layout.addWidget(user_field)
+
+            secret_field = QLineEdit()
+            secret_field.setEchoMode(QLineEdit.EchoMode.Password)
+            secret_field.setPlaceholderText("Contraseña o token")
+            layout.addWidget(secret_field)
+
+            note = QLabel("Solo se guarda en memoria mientras Nova esté abierta.")
+            note.setStyleSheet("color: #888; font-size: 11px;")
+            layout.addWidget(note)
+
+            buttons = QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok
+                | QDialogButtonBox.StandardButton.Cancel)
+            buttons.accepted.connect(dialog.accept)
+            buttons.rejected.connect(dialog.reject)
+            layout.addWidget(buttons)
+
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                return (user_field.text().strip(), secret_field.text())
+            return ("", "")
+
+        try:
+            return tuple(self._call_in_ui(_dialog))
+        except Exception as exc:
+            print(f"[UI] diálogo de credencial no disponible: {exc!r}")
+            return ("", "")
