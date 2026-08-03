@@ -1,4 +1,4 @@
-# 🤖 MARK XXXIX (39)
+# 🤖 NOVA BY BYTENOVA
 ### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
 
 > 📺 **[Watch the full setup video on YouTube](https://youtu.be/ej1f5OE3SNQ?si=lCxDhJix9ungq1Ry)**
