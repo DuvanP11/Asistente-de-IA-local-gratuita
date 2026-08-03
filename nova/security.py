@@ -159,8 +159,18 @@ def resolve_path(raw: str | Path, *, must_exist: bool = False) -> Path:
     """
     path = Path(str(raw)).expanduser()
     if not path.is_absolute():
+        # Una ruta relativa se busca donde el usuario esperaría encontrarla,
+        # en este orden: directorio actual, raíz del proyecto, workspace.
+        # Resolver siempre contra el workspace convertía "workspace/x.py" en
+        # "workspace/workspace/x.py", que es un fallo desconcertante.
         from nova.settings import get_settings
-        path = get_settings().workspace_dir / path
+        settings = get_settings()
+        candidates = [
+            Path.cwd() / path,
+            settings.base_dir / path,
+            settings.workspace_dir / path,
+        ]
+        path = next((c for c in candidates if c.exists()), candidates[-1])
     try:
         resolved = path.resolve(strict=must_exist)
     except FileNotFoundError:
