@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ByteNova · Tarjetas para redes</title>
+<style>
+  :root {
+    --bg:#080c1a; --panel:#141c3c; --panel2:#0f1633; --text:#eef1ff;
+    --dim:#aab2da; --line:#2a3566;
+    --cyan:#5af2ff; --violet:#9b7bff; --green:#4ade80; --amber:#fbbf24; --pink:#fb7ec0;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#000; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
+
+  .card { width:1080px; height:1080px; position:relative; overflow:hidden;
+    color:var(--text); display:flex; flex-direction:column;
+    background:
+      radial-gradient(720px 480px at 86% -6%, rgba(155,123,255,.30), transparent 60%),
+      radial-gradient(680px 480px at -10% 4%, rgba(90,242,255,.20), transparent 58%),
+      radial-gradient(620px 460px at 50% 112%, rgba(74,222,128,.18), transparent 60%),
+      var(--bg);
+    padding:84px 80px; }
+
+  .brand { font-size:34px; font-weight:900; letter-spacing:4px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .brand small { display:block; font-size:15px; letter-spacing:5px; color:var(--dim);
+    -webkit-text-fill-color:var(--dim); font-weight:700; margin-top:6px; }
+  .spacer { flex:1; }
+  .foot { display:flex; justify-content:space-between; align-items:flex-end; }
+  .url { font-size:24px; font-weight:800; color:var(--cyan); }
+  .tagchip { font-size:18px; color:var(--dim); border:1px solid var(--line);
+    border-radius:999px; padding:10px 22px; letter-spacing:1px; }
+
+  /* Card 1 — gancho */
+  .c1 .kicker { font-size:24px; font-weight:800; letter-spacing:2px; color:var(--amber);
+    text-transform:uppercase; }
+  .c1 .big { font-size:96px; font-weight:900; line-height:1.04; margin-top:26px;
+    letter-spacing:-2px; }
+  .c1 .big em { font-style:normal;
+    background:linear-gradient(90deg,var(--cyan),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .c1 .sub { font-size:36px; color:var(--dim); line-height:1.4; margin-top:30px;
+    max-width:840px; }
+
+  /* Card 2 — qué hago */
+  .c2 .big { font-size:70px; font-weight:900; line-height:1.15; margin-top:24px;
+    letter-spacing:-1px; max-width:900px; }
+  .c2 .svcs { margin-top:44px; display:flex; flex-direction:column; gap:20px; }
+  .c2 .svc { display:flex; align-items:center; gap:22px; font-size:34px; font-weight:700; }
+  .c2 .svc .ic { width:74px; height:74px; border-radius:18px; font-size:36px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .c2 .svc.s1 .ic { background:rgba(90,242,255,.18); }
+  .c2 .svc.s2 .ic { background:rgba(251,126,192,.18); }
+  .c2 .svc.s3 .ic { background:rgba(74,222,128,.18); }
+
+  /* Card 3 — números */
+  .c3 .kicker { font-size:26px; font-weight:800; letter-spacing:2px; color:var(--cyan);
+    text-transform:uppercase; }
+  .c3 .stats { margin-top:40px; display:flex; flex-direction:column; gap:30px; }
+  .c3 .stat { border-left:6px solid var(--green); padding-left:28px; }
+  .c3 .stat .v { font-size:88px; font-weight:900; line-height:1;
+    background:linear-gradient(90deg,var(--cyan),var(--green));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .c3 .stat .l { font-size:28px; color:var(--dim); margin-top:8px; }
+
+  /* Card 4 — CTA */
+  .c4 { text-align:center; align-items:center; justify-content:center; }
+  .c4 .big { font-size:78px; font-weight:900; line-height:1.12; letter-spacing:-1px;
+    max-width:880px; }
+  .c4 .sub { font-size:38px; color:var(--dim); margin-top:32px; line-height:1.4;
+    max-width:820px; }
+  .c4 .pill { margin-top:48px; font-size:34px; font-weight:900; color:var(--bg);
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    padding:24px 52px; border-radius:20px; }
+  .c4 .urlbig { margin-top:34px; font-size:30px; font-weight:800; color:var(--cyan); }
+
+  /* Card 5 — proceso */
+  .c5 .kicker { font-size:24px; font-weight:800; letter-spacing:2px; color:var(--violet);
+    text-transform:uppercase; }
+  .c5 .big { font-size:62px; font-weight:900; line-height:1.12; margin-top:22px;
+    letter-spacing:-1px; max-width:900px; }
+  .c5 .steps { margin-top:44px; display:flex; flex-direction:column; gap:24px; }
+  .c5 .step { display:flex; align-items:center; gap:24px; }
+  .c5 .step .n { width:72px; height:72px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:34px;
+    font-weight:900; color:var(--bg);
+    background:linear-gradient(135deg,var(--cyan),var(--violet)); }
+  .c5 .step .t { font-size:32px; font-weight:700; }
+  .c5 .step .t b { display:block; font-size:22px; font-weight:600; color:var(--dim);
+    margin-top:4px; }
+
+  /* Card 6 — objeción */
+  .c6 .kicker { font-size:24px; font-weight:800; letter-spacing:2px; color:var(--amber);
+    text-transform:uppercase; }
+  .c6 .quote { font-size:100px; font-weight:900; line-height:1.05; margin-top:24px;
+    letter-spacing:-2px; }
+  .c6 .quote em { font-style:normal; color:var(--dim); }
+  .c6 .sub { font-size:37px; color:var(--text); line-height:1.4; margin-top:34px;
+    max-width:880px; }
+  .c6 .sub b { background:linear-gradient(90deg,var(--cyan),var(--green));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  /* Card 7 — fraude */
+  .c7 .mark { font-size:150px; font-weight:900; line-height:.4; color:var(--pink);
+    -webkit-text-fill-color:var(--pink); height:90px; }
+  .c7 .quote { font-size:58px; font-weight:800; line-height:1.3; margin-top:16px;
+    max-width:920px; }
+  .c7 .quote em { font-style:normal;
+    background:linear-gradient(90deg,var(--cyan),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  /* Card 8 — oferta honesta */
+  .c8 { text-align:center; align-items:center; justify-content:center; }
+  .c8 .kicker { font-size:24px; font-weight:800; letter-spacing:2px; color:var(--green);
+    text-transform:uppercase; }
+  .c8 .big { font-size:74px; font-weight:900; line-height:1.12; letter-spacing:-1px;
+    max-width:900px; margin-top:22px; }
+  .c8 .big em { font-style:normal;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .c8 .sub { font-size:34px; color:var(--dim); margin-top:30px; line-height:1.4;
+    max-width:820px; }
+  .c8 .urlbig { margin-top:40px; font-size:30px; font-weight:800; color:var(--cyan); }
+</style>
+</head>
+<body>
+
+<!-- CARD 1 — Gancho -->
+<div class="card c1" id="card1">
+  <div class="brand">BYTENOVA</div>
+  <div class="spacer"></div>
+  <div class="kicker">El cálculo incómodo</div>
+  <div class="big">Tu equipo pierde<br><em>+500 horas al año</em></div>
+  <div class="sub">en tareas manuales que un sistema haría en segundos.</div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Automatización · Datos · Fraude</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 2 — Qué hago -->
+<div class="card c2" id="card2">
+  <div class="brand">BYTENOVA<small>AUTOMATIZACIÓN · DATOS · IA</small></div>
+  <div class="spacer"></div>
+  <div class="big">Automatizo lo repetitivo para que tu equipo recupere su tiempo.</div>
+  <div class="svcs">
+    <div class="svc s1"><span class="ic">⚙️</span> Automatización de procesos</div>
+    <div class="svc s2"><span class="ic">🛡️</span> Detección de fraude</div>
+    <div class="svc s3"><span class="ic">📊</span> Dashboards ejecutivos</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Diagnóstico gratis · 30 min</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 3 — Números -->
+<div class="card c3" id="card3">
+  <div class="brand">BYTENOVA</div>
+  <div class="spacer"></div>
+  <div class="kicker">Resultados reales</div>
+  <div class="stats">
+    <div class="stat"><div class="v">87–95%</div><div class="l">menos incidentes de fraude</div></div>
+    <div class="stat"><div class="v">160h+</div><div class="l">de trabajo manual eliminadas al mes</div></div>
+    <div class="stat"><div class="v">48h → 10min</div><div class="l">en tiempo de detección</div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Automatización · Datos · Fraude</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 4 — CTA -->
+<div class="card c4" id="card4">
+  <div class="big">¿Un proceso te quita<br>horas cada semana?</div>
+  <div class="sub">Hablemos. 30 minutos, gratis y sin compromiso de contratar nada.</div>
+  <div class="pill">Diagnóstico gratuito →</div>
+  <div class="urlbig">duvanp11.github.io/bytenova</div>
+</div>
+
+<!-- CARD 5 — Proceso -->
+<div class="card c5" id="card5">
+  <div class="brand">BYTENOVA</div>
+  <div class="spacer"></div>
+  <div class="kicker">Cómo trabajo</div>
+  <div class="big">De proceso manual a sistema funcionando en 2 semanas.</div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><span class="t">Mapeo<b>Entiendo tu proceso y qué se puede automatizar</b></span></div>
+    <div class="step"><span class="n">2</span><span class="t">Construcción<b>Desarrollo la herramienta exacta para tu caso</b></span></div>
+    <div class="step"><span class="n">3</span><span class="t">Entrega<b>Tu equipo lo usa y recupera sus horas</b></span></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Sprint de 2 semanas</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 6 — Objeción -->
+<div class="card c6" id="card6">
+  <div class="brand">BYTENOVA</div>
+  <div class="spacer"></div>
+  <div class="kicker">La objeción de siempre</div>
+  <div class="quote">«Automatizar<br><em>es caro»</em></div>
+  <div class="sub">Más caro es pagar cada semana las horas que se van en lo manual. <b>Ese gasto no para nunca.</b></div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Diagnóstico gratis · 30 min</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 7 — Fraude -->
+<div class="card c7" id="card7">
+  <div class="brand">BYTENOVA</div>
+  <div class="spacer"></div>
+  <div class="mark">“</div>
+  <div class="quote">El fraude que más duele no es el grande. Es el <em>pequeño, repetido</em>, que nadie alcanza a revisar a tiempo.</div>
+  <div class="spacer"></div>
+  <div class="foot">
+    <span class="tagchip">Detección de fraude</span>
+    <span class="url">duvanp11.github.io/bytenova</span>
+  </div>
+</div>
+
+<!-- CARD 8 — Oferta honesta -->
+<div class="card c8" id="card8">
+  <div class="kicker">La oferta</div>
+  <div class="big">Te digo si se puede<br>automatizar. <em>Si no, también.</em></div>
+  <div class="sub">Diagnóstico de 30 minutos. Sin venta agresiva, sin compromiso de contratar nada.</div>
+  <div class="urlbig">duvanp11.github.io/bytenova</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+# ── Entorno virtual de Python ──
+.venv/
+venv/
+
+# ── Caché de Python ──
+__pycache__/
+*.pyc
+*.pyo
+
+# ── config/ : credenciales, tokens y datos personales ──
+# NADA de esta carpeta se sube, salvo el __init__.py que el paquete necesita.
+# Aquí viven: api_keys.json, credentials.json, *_token.json,
+# bytenova_social.json, tls.crt, tls.key, plan_90d.pdf, etc.
+config/*
+!config/__init__.py
+
+# ── Memoria personal del asistente ──
+memory/long_term.json
+
+# ── Logs ──
+*.log
+
+# ── Respaldos y temporales ──
+*.backup_*
+*.original
+
+# ── Modelo de voz Vosk (pesado — se descarga aparte) ──
+wake_model/
+
+# ── Sistema operativo ──
+.DS_Store
+Thumbs.db
+
+# ══════════════════════════════════════════════════════════════
+#  Arquitectura modular Nova (nova/) — datos locales, NUNCA al repo
+# ══════════════════════════════════════════════════════════════
+
+# Variables de entorno reales (el ejemplo .env.example SÍ se sube)
+.env
+.env.local
+
+# Estado persistente: SQLite, checkpoints, memoria semántica
+data/
+!data/.gitkeep
+
+# Logs estructurados con rotación
+logs/
+!logs/.gitkeep
+
+# Perfiles persistentes del navegador (cookies, sesiones de WhatsApp/Gmail)
+browser_profiles/
+.nova_browser/
+
+# Espacio de trabajo temporal del ejecutor de código
+workspace/
+!workspace/.gitkeep
+
+# Backups lógicos generados antes de cada etapa
+.nova_backups/
+*.bak
+
+# Caché de embeddings
+.cache/

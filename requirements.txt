@@ -1,0 +1,44 @@
+# ── Núcleo / IA (Gemini) ──
+google-genai
+google-generativeai
+
+# ── Voz y audio ──
+sounddevice
+vosk
+
+# ── Interfaz gráfica ──
+pyqt6
+
+# ── Portal web ByteNova ──
+fastapi
+uvicorn
+
+# ── APIs de Google (Gmail y Calendar) ──
+google-api-python-client
+google-auth
+google-auth-oauthlib
+
+# ── Automatización de Windows ──
+pyautogui
+pygetwindow
+pywinauto
+pyperclip
+pywin32
+psutil
+comtypes
+pycaw
+win10toast
+plyer
+send2trash
+
+# ── Web, scraping y multimedia ──
+requests
+beautifulsoup4
+duckduckgo-search
+playwright
+opencv-python
+numpy
+mss
+pillow
+youtube-transcript-api
+python-pptx
