@@ -284,6 +284,56 @@ class TestCamara:
         assert "kind" in evento.as_dict()
         assert VisionEvent(EVENT_CAMERA_DISCONNECTED).describe()
 
+    def test_se_apaga_sola_por_inactividad(self, temp_home):
+        """Regresión: la cámara se quedaba encendida para siempre.
+
+        Un simple '¿quién está delante?' la encendía y nadie la apagaba. El
+        análisis continuo competía por la CPU con el audio en tiempo real de
+        la conversación y la sesión de voz se caía una y otra vez.
+        """
+        temp_home.camera_idle_timeout = 3.0
+        temp_home.camera_fps = 1.0
+
+        from nova.vision.camera import CameraStream
+        camara = CameraStream()
+        if not camara.start().get("ok"):
+            pytest.skip("no hay cámara disponible en este equipo")
+
+        try:
+            assert camara.running
+            time.sleep(6)
+            assert not camara.running, "la cámara no se apagó sola"
+        finally:
+            camara.stop()
+
+    def test_consultar_renueva_el_plazo(self, temp_home):
+        temp_home.camera_idle_timeout = 4.0
+        from nova.vision.camera import CameraStream
+        camara = CameraStream()
+        if not camara.start().get("ok"):
+            pytest.skip("no hay cámara disponible en este equipo")
+
+        try:
+            time.sleep(3)
+            camara.current_person()      # cuenta como uso
+            time.sleep(3)
+            assert camara.running, "la consulta debería haber renovado el plazo"
+        finally:
+            camara.stop()
+
+    def test_keep_alive_no_se_apaga(self, temp_home):
+        temp_home.camera_idle_timeout = 2.0
+        from nova.vision.camera import CameraStream
+        camara = CameraStream()
+        if not camara.start(keep_alive=True).get("ok"):
+            pytest.skip("no hay cámara disponible en este equipo")
+
+        try:
+            time.sleep(5)
+            assert camara.running, "con keep_alive no debe apagarse"
+        finally:
+            camara.stop()
+
     def test_capturas_apagadas_por_defecto(self, temp_home):
         """Privacidad: no se guardan imágenes salvo que se pida."""
         assert temp_home.save_snapshots is False

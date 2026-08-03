@@ -156,9 +156,19 @@ class Settings:
     # hueco, no es un número copiado de un tutorial.
     face_threshold: float = 0.40
     camera_index: int = 0
-    camera_fps: float = 2.0               # análisis por segundo, no captura
-    camera_width: int = 1280
-    camera_height: int = 720
+    # Análisis por segundo (no captura). Cada análisis cuesta ~90 ms de CPU;
+    # a 2/s eran ~20 % de un núcleo compitiendo con el audio en tiempo real de
+    # la conversación, que es lo que hacía caerse la sesión de voz. 1/s sigue
+    # sobrando para saber quién está delante.
+    camera_fps: float = 1.0
+    # Resolución de captura. 640x480 basta para reconocer una cara a un metro
+    # y decodifica cuatro veces más rápido que 720p.
+    camera_width: int = 640
+    camera_height: int = 480
+    # Segundos sin usarse tras los que la cámara se apaga sola. 0 lo desactiva.
+    # Sin esto, un "¿quién está delante?" dejaba la cámara encendida para
+    # siempre, gastando CPU y con el indicador verde puesto.
+    camera_idle_timeout: float = 120.0
     camera_reconnect_delay: float = 3.0
     camera_max_retries: int = 5
     save_snapshots: bool = False          # privacidad: apagado por defecto
@@ -319,6 +329,8 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.camera_fps = _as_float(get("CAMERA_FPS"), s.camera_fps)
     s.camera_width = _as_int(get("CAMERA_WIDTH"), s.camera_width)
     s.camera_height = _as_int(get("CAMERA_HEIGHT"), s.camera_height)
+    s.camera_idle_timeout = _as_float(get("CAMERA_IDLE_TIMEOUT"),
+                                      s.camera_idle_timeout)
     s.camera_reconnect_delay = _as_float(get("CAMERA_RECONNECT_DELAY"),
                                          s.camera_reconnect_delay)
     s.camera_max_retries = _as_int(get("CAMERA_MAX_RETRIES"), s.camera_max_retries)

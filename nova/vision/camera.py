@@ -114,6 +114,14 @@ class CameraStream:
         self._reconnects = 0
         self._frames_analyzed = 0
         self._last_error = ""
+        # Momento del último uso "con intención": arrancarla, preguntar quién
+        # está, registrar a alguien. Sirve para apagarla sola si nadie la usa.
+        self._last_use = 0.0
+        self._keep_alive = False
+        # El doble del ritmo de análisis, con un suelo de 10/s por si alguien
+        # configura un análisis muy rápido.
+        self._capture_interval = max(
+            1.0 / 10.0, 1.0 / max(0.2, self._settings.camera_fps * 2))
 
     # ── Estado ────────────────────────────────────────────────────────
 
@@ -127,10 +135,27 @@ class CameraStream:
 
     # ── Arranque y parada ─────────────────────────────────────────────
 
-    def start(self) -> dict:
-        """Abre la cámara y lanza los dos hilos. Idempotente."""
+    def touch(self) -> None:
+        """Marca que alguien acaba de usar la cámara.
+
+        Reinicia la cuenta atrás del apagado automático. Lo llaman las
+        consultas y los registros, no el bucle de análisis: si lo llamara el
+        propio bucle, la cámara se mantendría viva a sí misma para siempre.
+        """
+        self._last_use = time.time()
+
+    def start(self, keep_alive: bool = False) -> dict:
+        """Abre la cámara y lanza los dos hilos. Idempotente.
+
+        `keep_alive=True` desactiva el apagado automático: es para la
+        vigilancia continua, que sí quiere la cámara encendida indefinidamente.
+        """
         if not self._settings.enable_vision:
             return {"ok": False, "error": "la visión está desactivada (.env)"}
+
+        self.touch()
+        self._keep_alive = keep_alive or self._keep_alive
+
         if self.running:
             return {"ok": True, "already_running": True,
                     "person": self._current_person}
@@ -156,6 +181,14 @@ class CameraStream:
         self._analyze_thread = threading.Thread(
             target=self._analyze_loop, name="nova-camera-analyze", daemon=True)
         self._analyze_thread.start()
+
+        # Vigilante del apagado por inactividad, en su propio hilo: si viviera
+        # dentro del bucle de análisis, no contaría el tiempo mientras el
+        # modelo carga (unos segundos), ni si ese bucle muriera por lo que
+        # fuese — y la cámara se quedaría encendida sin nadie vigilándola.
+        if not keep_alive and self._settings.camera_idle_timeout > 0:
+            threading.Thread(target=self._idle_watchdog,
+                             name="nova-camera-idle", daemon=True).start()
 
         _log.info("Cámara %d en marcha (análisis a %.1f/s)",
                   self._index, self._settings.camera_fps)
@@ -277,10 +310,13 @@ class CameraStream:
                 self._frame = frame
                 self._frame_at = time.time()
 
-            # Sin esta pausa el hilo consume una CPU entera girando sobre la
-            # cámara. 60 lecturas por segundo es más de lo que da cualquier
-            # webcam.
-            self._stop.wait(1.0 / 60.0)
+            # Ritmo de captura: solo hace falta que haya un fotograma reciente
+            # cuando el análisis lo pida. Leer 60 veces por segundo obliga a
+            # decodificar 60 imágenes de 720p cada segundo — CPU tirada a la
+            # basura que además compite con el audio de la conversación.
+            # Con el doble del ritmo de análisis, el fotograma nunca tiene más
+            # de media pasada de antigüedad.
+            self._stop.wait(self._capture_interval)
 
     def _try_reconnect(self) -> bool:
         """Reintenta abrir la cámara con espera entre intentos."""
@@ -304,6 +340,27 @@ class CameraStream:
         return False
 
     # ── Hilo de análisis ──────────────────────────────────────────────
+
+    def _idle_watchdog(self) -> None:
+        """Apaga la cámara cuando nadie la usa.
+
+        Reconocer cuesta CPU varias veces por segundo, y esa CPU es la misma
+        que necesita el audio en tiempo real de la conversación. Dejar la
+        cámara encendida tras un simple "¿quién está delante?" hacía que la
+        sesión de voz se cortara y Nova se reconectara una y otra vez.
+        """
+        limite = self._settings.camera_idle_timeout
+        while not self._stop.wait(2.0):
+            if self._keep_alive:
+                return
+            inactiva = time.time() - self._last_use
+            if inactiva > limite:
+                _log.info("Cámara apagada tras %.0fs sin usarse", inactiva)
+                # stop() hace join de los hilos; llamarlo desde aquí es seguro
+                # porque este hilo no es ninguno de los que espera.
+                threading.Thread(target=self.stop, name="nova-camera-off",
+                                 daemon=True).start()
+                return
 
     def _preload_engine(self) -> None:
         """Carga el modelo antes de que haga falta."""
@@ -471,6 +528,7 @@ class CameraStream:
 
     def current_person(self) -> dict:
         """Quién está delante ahora mismo."""
+        self.touch()        # consultar cuenta como uso: retrasa el apagado
         with self._state_lock:
             nombre = self._current_person
             confianza = self._current_confidence
@@ -487,6 +545,7 @@ class CameraStream:
 
     def capture_frame(self) -> np.ndarray | None:
         """Copia del último fotograma. Para registrar a alguien en vivo."""
+        self.touch()
         with self._frame_lock:
             return None if self._frame is None else self._frame.copy()
 

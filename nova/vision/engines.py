@@ -83,6 +83,10 @@ class FaceEngine(ABC):
         Con varias personas en cuadro, la más cercana a la cámara es la que
         está interactuando. Elegir "la primera" daría un resultado que cambia
         según el orden interno del detector, que no es estable.
+
+        Los motores que puedan hacerlo deben sobrescribir esto para calcular
+        el embedding de UNA sola cara: con seis personas en cuadro, sacar los
+        seis vectores cuesta 600 ms y solo se usa uno.
         """
         faces = self.detect(image)
         if not faces:
@@ -102,6 +106,16 @@ class InsightFaceEngine(FaceEngine):
     dim = 512
 
     def __init__(self, model_pack: str = "buffalo_l"):
+        # InsightFace emite un FutureWarning de scikit-image en CADA
+        # alineación de cara. Con la webcam analizando varias veces por
+        # segundo, eso inunda la consola y tapa los mensajes que sí importan
+        # (como el error que hace reconectar la sesión de voz).
+        import warnings
+        warnings.filterwarnings(
+            "ignore", category=FutureWarning, module="insightface.*")
+        warnings.filterwarnings(
+            "ignore", message=r".*`estimate` is deprecated.*")
+
         from insightface.app import FaceAnalysis
 
         providers = self._providers()
@@ -163,6 +177,58 @@ class InsightFaceEngine(FaceEngine):
             )
             for f in faces
         ]
+
+    def largest_face(self, image: np.ndarray) -> DetectedFace | None:
+        """Detecta todas las caras pero saca el vector de UNA sola.
+
+        `app.get()` calcula el embedding de cada cara que encuentra. Con seis
+        personas en cuadro son 600 ms por fotograma; con una, 153 ms. Como
+        aquí solo interesa la más grande, se separan los dos pasos: detectar
+        (26 ms) y luego reconocer únicamente a esa.
+
+        En la webcam esto se ejecuta varias veces por segundo, así que la
+        diferencia no es teórica: es la CPU que necesita el audio en tiempo
+        real para no cortarse.
+        """
+        if image is None or image.size == 0:
+            return None
+
+        try:
+            from insightface.app.common import Face
+
+            with self._lock:
+                cajas, puntos = self._app.det_model.detect(
+                    image, max_num=0, metric="default")
+
+                if cajas is None or len(cajas) == 0:
+                    if min(image.shape[:2]) <= 320:
+                        caras = self._retry_smaller(image)
+                        if caras:
+                            mayor = max(caras, key=lambda f: (f.bbox[2] - f.bbox[0])
+                                        * (f.bbox[3] - f.bbox[1]))
+                            return DetectedFace(
+                                bbox=mayor.bbox, embedding=mayor.normed_embedding,
+                                score=float(getattr(mayor, "det_score", 1.0)))
+                    return None
+
+                # Índice de la caja con mayor área.
+                areas = [(c[2] - c[0]) * (c[3] - c[1]) for c in cajas]
+                indice = int(max(range(len(areas)), key=lambda i: areas[i]))
+
+                caja = cajas[indice]
+                cara = Face(bbox=caja[0:4], det_score=caja[4],
+                            kps=(puntos[indice] if puntos is not None else None))
+                self._app.models["recognition"].get(image, cara)
+
+            return DetectedFace(
+                bbox=cara.bbox, embedding=cara.normed_embedding,
+                score=float(cara.det_score), landmarks=cara.kps,
+            )
+        except Exception as exc:
+            # Ante cualquier cambio de la API de InsightFace, se cae al camino
+            # genérico en vez de dejar la visión inservible.
+            _log.debug("ruta rápida de largest_face falló (%r); uso detect()", exc)
+            return super().largest_face(image)
 
     def _retry_smaller(self, image: np.ndarray) -> list:
         """Segundo intento con la ventana de detección reducida."""

@@ -766,6 +766,9 @@ class JarvisLive:
         # local speakers don't play the response. Only the phone bridge sees
         # the conversation. Cleared as soon as the phone request finishes.
         self.remote_session_active = threading.Event()
+        # Reconexiones seguidas: alimenta la espera progresiva y se pone a cero
+        # en cuanto una conexión aguanta lo suficiente para ser real.
+        self._reconnect_count = 0
         _set_jarvis_instance(self)
 
     def _on_text_command(self, text: str):
@@ -873,6 +876,18 @@ class JarvisLive:
         short = str(error)[:120]
         self.ui.write_log(f"ERR: {tool_name} — {short}")
         self.speak(f"Oye, {tool_name} falló. {short}")
+
+    def _log_disconnect(self, exc: BaseException) -> None:
+        """Deja constancia de por qué se cayó la sesión, con su traza."""
+        if _nova is None:
+            return
+        try:
+            from nova.logging_setup import get_logger
+            get_logger("app").error(
+                "Sesión de voz caída (reconexión %d): %r",
+                self._reconnect_count + 1, exc, exc_info=True)
+        except Exception as log_exc:
+            print(f"[Nova] no pude registrar la desconexión: {log_exc!r}")
 
     def _persist_turn(self, role: str, text: str) -> None:
         """Guarda el turno en SQLite y en la memoria semántica.
@@ -1319,6 +1334,7 @@ class JarvisLive:
         )
 
         while True:
+            conectado_en = _time.time()
             try:
                 print("[Nova] 🔌 Connecting...")
                 self.ui.set_state("THINKING")
@@ -1337,6 +1353,7 @@ class JarvisLive:
                     print("[Nova] ✅ Connected.")
                     self.ui.set_state("LISTENING")
                     self.ui.write_log("SYS: Nova online.")
+                    conectado_en = _time.time()
 
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
@@ -1401,10 +1418,30 @@ class JarvisLive:
             except Exception as e:
                 print(f"[Nova] ⚠️ {e}")
                 traceback.print_exc()
+                # El motivo de la caída también al archivo: si solo se imprime,
+                # se pierde en cuanto se cierra la terminal y luego no hay forma
+                # de saber POR QUÉ Nova se reconectó veinte veces anoche.
+                self._log_disconnect(e)
             self.set_speaking(False)
             self.ui.set_state("THINKING")
-            print("[Nova] 🔄 Reconnecting in 3s...")
-            await asyncio.sleep(3)
+
+            # Una sesión que aguantó más de dos minutos fue real: lo que la
+            # cortó (el límite de duración de Gemini Live, un corte de red)
+            # no es un fallo persistente y la cuenta vuelve a cero.
+            if _time.time() - conectado_en > 120:
+                self._reconnect_count = 0
+
+            # Espera progresiva. Con 3 s fijos, un fallo persistente (cuota
+            # agotada, credencial mala) se convierte en un bucle que reconecta
+            # sin parar, consume CPU y llena el log de "Nova online".
+            self._reconnect_count += 1
+            espera = min(60, 3 * (2 ** min(4, self._reconnect_count - 1)))
+            if self._reconnect_count > 1:
+                self.ui.write_log(
+                    f"SYS: reconectando en {espera}s "
+                    f"(intento {self._reconnect_count})")
+            print(f"[Nova] 🔄 Reconnecting in {espera}s...")
+            await asyncio.sleep(espera)
 
 def main():
     ui = JarvisUI("face.png")
