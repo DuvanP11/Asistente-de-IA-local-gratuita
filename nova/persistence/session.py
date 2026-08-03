@@ -183,19 +183,21 @@ class SessionManager:
 
             db = get_db()
             cutoff = time.time() - s.session_stale_hours * 3600
+
+            # La sesión en curso se excluye EN LA CONSULTA, no después de
+            # traerla. Al arrancar, la sesión nueva es siempre la de
+            # `last_seen_at` más reciente: si se filtrara a posteriori, la
+            # primera fila sería siempre ella y la recuperación no se
+            # ofrecería jamás.
             row = db.query_one(
                 "SELECT * FROM sessions WHERE status='active' AND last_seen_at >= ? "
-                "ORDER BY last_seen_at DESC LIMIT 1",
-                (cutoff,),
+                "AND id != ? ORDER BY last_seen_at DESC LIMIT 1",
+                (cutoff, self._current_id or ""),
             )
             if row is None:
                 return None
 
             session_id = row["id"]
-
-            # Una sesión del proceso actual no es "anterior".
-            if session_id == self._current_id:
-                return None
 
             try:
                 metadata = json.loads(row["metadata"] or "{}")

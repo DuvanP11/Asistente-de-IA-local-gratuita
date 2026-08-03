@@ -173,6 +173,28 @@ class TestSesiones:
         assert recuperable.has_work
         assert "informe" in recuperable.describe()
 
+    def test_recupera_aunque_ya_haya_sesion_nueva_abierta(self, temp_home):
+        """Regresión: la sesión en curso tapaba a la recuperable.
+
+        Al arrancar, Nova abre su sesión ANTES de preguntar si hay algo que
+        retomar. La nueva es siempre la de last_seen_at más reciente, así que
+        si no se excluye en la consulta, la recuperación no se ofrece nunca.
+        """
+        from nova.persistence.session import SessionManager
+
+        anterior = SessionManager()
+        sid_viejo = anterior.start_session()
+        anterior.add_message("user", "estaba a mitad de algo que quiero terminar")
+        anterior.save_task("t9", "terminar lo empezado", status="running")
+        anterior._stop_heartbeat()
+
+        actual = SessionManager()
+        actual.start_session()               # la sesión nueva del arranque
+
+        recuperable = actual.find_recoverable()
+        assert recuperable is not None, "la sesión nueva tapó a la anterior"
+        assert recuperable.session_id == sid_viejo
+
     def test_no_ofrece_sesiones_vacias(self, temp_home):
         from nova.persistence.session import SessionManager
         primera = SessionManager()
