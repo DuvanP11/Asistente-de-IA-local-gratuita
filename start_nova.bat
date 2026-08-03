@@ -33,6 +33,24 @@ if exist ".venv\Scripts\python.exe" (
 ) else if exist "venv\Scripts\python.exe" (
     set "PYTHON=venv\Scripts\python.exe"
     echo   [ok] entorno virtual venv
+) else if "%MODO%"=="--setup" (
+    REM Maquina nueva: se crea el entorno aqui. Instalar las dependencias en
+    REM el Python del sistema es la forma mas rapida de romper otra cosa.
+    where python >nul 2>&1
+    if errorlevel 1 (
+        echo   [X] no hay Python instalado. Instalalo desde https://python.org
+        pause
+        exit /b 1
+    )
+    echo   [.] creando entorno virtual .venv...
+    python -m venv .venv
+    if errorlevel 1 (
+        echo   [X] no pude crear el entorno virtual
+        pause
+        exit /b 1
+    )
+    set "PYTHON=.venv\Scripts\python.exe"
+    echo   [ok] entorno virtual .venv creado
 ) else (
     where python >nul 2>&1
     if errorlevel 1 (
@@ -42,7 +60,7 @@ if exist ".venv\Scripts\python.exe" (
     )
     set "PYTHON=python"
     echo   [!] sin entorno virtual - se usara el Python del sistema
-    echo       crear uno:  python -m venv .venv
+    echo       crear uno:  start_nova.bat --setup
 )
 
 for /f "delims=" %%v in ('"%PYTHON%" -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2^>nul') do set "PY_VER=%%v"
@@ -69,8 +87,54 @@ if "%MODO%"=="--setup" (
     echo   [ok] paquetes de Python instalados
     "%PYTHON%" -m playwright install chromium
     echo   [ok] Chromium para Playwright
+
     echo.
-    echo   Listo. Arranca con: start_nova.bat
+    echo ^> Configuracion
+    if not exist ".env" if exist ".env.example" (
+        copy /y ".env.example" ".env" >nul
+        echo   [ok] .env creado desde la plantilla
+    )
+    if not exist "data"             mkdir "data"
+    if not exist "data\faces"       mkdir "data\faces"
+    if not exist "logs"             mkdir "logs"
+    if not exist "workspace"        mkdir "workspace"
+    if not exist "browser_profiles" mkdir "browser_profiles"
+    echo   [ok] carpetas de trabajo creadas
+
+    echo.
+    echo ^> Cerebro local ^(Ollama^)
+    where ollama >nul 2>&1
+    if errorlevel 1 (
+        echo   [!] Ollama no esta instalado
+        echo       descargalo de https://ollama.com/download y luego:
+        echo           ollama pull qwen3:14b
+        echo           ollama pull nomic-embed-text
+        echo       Sin Ollama, Nova funciona igual: el texto lo razona Gemini.
+    ) else (
+        echo   [ok] Ollama encontrado
+        echo.
+        set /p RESPUESTA="  Descargo el modelo qwen3:14b? Son unos 9 GB. [s/N]: "
+        if /i "!RESPUESTA!"=="s" (
+            ollama pull qwen3:14b
+            ollama pull nomic-embed-text
+            echo   [ok] modelos listos
+        ) else (
+            echo   [.] saltado. Cuando quieras:  ollama pull qwen3:14b
+        )
+    )
+
+    echo.
+    echo ^> Comprobacion
+    "%PYTHON%" -m pytest tests\ -q --no-header
+
+    echo.
+    echo   [ok] instalacion terminada
+    echo.
+    echo   [.] Falta la clave de Gemini ^(la voz la necesita^): Nova te la
+    echo       pedira en una ventana la primera vez que arranques.
+    echo       Se consigue gratis en https://aistudio.google.com/apikey
+    echo.
+    echo   Arranca con: start_nova.bat
     pause
     exit /b 0
 )

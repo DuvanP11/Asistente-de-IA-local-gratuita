@@ -44,29 +44,49 @@ un test que lo verifica en cada ejecución de la suite.
 
 ---
 
-## Arranque rápido
+## Instalar en una máquina nueva
 
 ```bash
-# macOS / Linux
-./start_nova.sh --setup     # instala dependencias (una sola vez)
-./start_nova.sh             # arranca
-./start_nova.sh --check     # solo diagnostica
-./start_nova.sh --test      # ejecuta los tests
-
-# Windows
-start_nova.bat --setup
-start_nova.bat
+git clone https://github.com/DuvanP11/Asistente-de-IA-local-gratuita.git
+cd Asistente-de-IA-local-gratuita
+./start_nova.sh --setup     # Windows: start_nova.bat --setup
+./start_nova.sh
 ```
 
-Para el cerebro local:
+`--setup` crea el entorno virtual, instala las dependencias, baja Chromium,
+crea el `.env` y las carpetas de trabajo, ofrece descargar el modelo de
+Ollama y termina ejecutando los tests para comprobar que todo quedó bien.
+
+**Lo único que hace falta aparte** es la clave de Gemini, que la voz necesita.
+Nova la pide en una ventana la primera vez; se consigue gratis en
+[aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+
+Y si quieres el cerebro local, instala [Ollama](https://ollama.com/download)
+antes de `--setup` — el script se encarga de descargar el modelo. Sin Ollama,
+Nova funciona igual: el razonamiento de texto va por Gemini.
+
+### Qué NO viaja en el repositorio
+
+Por diseño (está en `.gitignore`), y qué pasa con cada cosa:
+
+| Falta | Consecuencia |
+|---|---|
+| `config/api_keys.json` | Nova pide la clave al arrancar |
+| `memory/long_term.json` | Empieza sin recuerdos y los va creando |
+| `data/` | Base de datos y rostros vacíos; se crean solos |
+| `.env` | `--setup` lo crea desde `.env.example` |
+| `.venv/` | `--setup` lo crea |
+| `wake_model/` | El wake listener por voz no funciona hasta bajarlo |
+
+Si quieres **llevarte tu memoria y tus caras** de una máquina a otra, copia a
+mano `config/api_keys.json`, `memory/long_term.json` y la carpeta `data/`.
+
+### Otros modos
 
 ```bash
-# https://ollama.com/download
-ollama pull qwen3:14b          # ~9 GB, el modelo de razonamiento
-ollama pull nomic-embed-text   # ~275 MB, para la memoria semántica
+./start_nova.sh --check     # diagnóstico, no arranca nada
+./start_nova.sh --test      # los tests
 ```
-
-Sin Ollama, Nova funciona igual: el razonamiento de texto va por Gemini.
 
 ---
 

@@ -16,7 +16,9 @@ google-generativeai>=0.8.0
 
 # ── Voz y audio ──────────────────────────────────────────────────────
 sounddevice>=0.4.6
-vosk>=0.3.45
+# 0.3.44 es la última publicada; poner >=0.3.45 hacía fallar la instalación
+# entera en una máquina nueva.
+vosk>=0.3.44
 
 # ── Interfaz gráfica ─────────────────────────────────────────────────
 pyqt6>=6.6.0
