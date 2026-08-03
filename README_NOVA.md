@@ -2,7 +2,8 @@
 
 Documentación de la capa `nova/`, que añade memoria persistente, recuperación
 tras reinicio, control del equipo, automatización del navegador, credenciales
-seguras e informes **sin modificar el comportamiento anterior de Nova**.
+seguras, informes, reconocimiento facial y una API local **sin modificar el
+comportamiento anterior de Nova**.
 
 El asistente original (voz por Gemini Live, interfaz PyQt6, 29 herramientas,
 dashboard móvil y portal ByteNova) sigue funcionando exactamente igual. Ver
@@ -101,23 +102,32 @@ nova/
 ├── credentials/       Credenciales
 │   └── vault.py           Bitwarden → llavero → preguntar; caché en RAM
 │
+├── vision/            Reconocimiento facial
+│   ├── engines.py         Adaptador InsightFace / DeepFace (ArcFace)
+│   ├── faces.py           Comparar, registrar, buscar; base persistente
+│   └── camera.py          Webcam en dos hilos, eventos, reconexión
+│
 ├── workflows/         Flujos compuestos
 │   ├── code_loop.py       Escribir → ejecutar → corregir (3 intentos)
 │   └── reports.py         PDF, DOCX, gráficos
 │
-└── api/               Fachada
+└── api/               Fachada y API
     ├── facade.py          Punto de entrada único: get_nova()
-    └── tools.py           Las 8 herramientas nuevas
+    ├── tools.py           Las 9 herramientas nuevas
+    └── server.py          API HTTP local (apagada por defecto)
 ```
 
 Datos generados (todos ignorados por git):
 
 ```
-data/       nova.db (SQLite) y chroma/ (vectores)
-logs/       app.log, browser.log, interpreter.log, memory.log
+data/       nova.db (SQLite), chroma/ (vectores), faces/ (fotos por persona)
+logs/       app.log, browser.log, interpreter.log, memory.log, vision.log
 workspace/  scripts, descargas e informes generados
 browser_profiles/  sesiones del navegador de Nova
 ```
+
+El modelo facial (~280 MB) vive fuera del proyecto, en
+`~/.insightface/models/`, y se descarga solo la primera vez.
 
 ---
 
@@ -262,6 +272,100 @@ muestra el secreto, para que un traceback no lo filtre.
 export BW_SESSION=$(bw unlock --raw)   # y ENABLE_BITWARDEN=true
 ```
 
+### Visión (`vision/`)
+
+Reconocimiento facial **ArcFace**, todo en el equipo. Ninguna imagen sale de
+aquí; lo único que viaja por red es la descarga del modelo la primera vez.
+
+```python
+from nova.vision import compare_faces, register_person, search_face
+
+compare_faces("foto1.jpg", "foto2.jpg")
+# {'same_person': True, 'confidence': 97.4, 'distance': 0.0333, 'model': 'ArcFace'}
+
+register_person("duvan", ["a.jpg", "b.jpg", "c.jpg"])   # varias fotos: mejor
+search_face("quien_es_este.jpg")
+```
+
+Por voz, la herramienta `nova_vision`: *"¿quién está delante?"*, *"memoriza
+mi cara"*, *"¿son la misma persona estas dos fotos?"*.
+
+**Por qué InsightFace y no DeepFace.** El pliego pedía DeepFace con ArcFace.
+DeepFace ejecuta ArcFace sobre TensorFlow, y **TensorFlow no publica ruedas
+para Python 3.14** — `pip install tensorflow` responde `from versions: none`.
+Bajar de versión de Python rompería el resto del proyecto.
+
+La solución fue separar el **modelo** del **runtime**: `engines.py` define una
+interfaz con dos implementaciones, InsightFace (ArcFace sobre onnxruntime) y
+DeepFace (ArcFace sobre TensorFlow). Las dos ejecutan ArcFace, que es lo que
+se pedía; cambia quién lo ejecuta. Con `VISION_ENGINE=auto` se usa el que
+haya, y en un Python ≤ 3.13 con TensorFlow, DeepFace entra sin tocar código.
+
+**El umbral está medido, no copiado.** 0.40 de similitud coseno, en este mismo
+equipo con `w600k_r50`:
+
+| | Rango |
+|---|---|
+| Misma persona (brillo, escala, giro 10°, espejo, JPEG 30, desenfoque) | 0.930 – 0.979 |
+| Personas distintas (11 pares) | −0.096 – 0.151 |
+
+**`confidence` no es la similitud en porcentaje.** Es la confianza en el
+veredicto: 50 % justo en el umbral (decisión dudosa), 100 % en los extremos.
+Decir "45 % de confianza en que sí es la misma persona" describe una duda
+real; soltar la similitud cruda, no.
+
+### Webcam
+
+Dos hilos, no uno: **captura** lee todo lo que da la cámara y guarda solo el
+último fotograma; **análisis** lo mira 2 veces por segundo. Con un solo hilo,
+el búfer del driver se llena mientras se reconoce (~150 ms) y Nova acabaría
+identificando a quien pasó hace diez segundos.
+
+Eventos: persona reconocida, persona desconocida, persona que se va, cámara
+desconectada, cámara recuperada. Se guardan en SQLite y se pueden escuchar:
+
+```python
+import nova.integration as nova_int
+nova_int.watch_camera(speak=jarvis.speak, ui=ui)   # Nova saluda al reconocerte
+```
+
+No se enciende sola al arrancar. Una cámara encendida sin que nadie la haya
+pedido no es una función.
+
+**Privacidad:** no se graba vídeo; en RAM vive un único fotograma. Las
+capturas a disco requieren `SAVE_SNAPSHOTS=true` y solo guardan el instante
+del evento.
+
+En macOS hay que autorizar la cámara para la aplicación desde la que lanzas
+Nova, en *Ajustes → Privacidad y seguridad → Cámara*.
+
+### API local (`api/server.py`)
+
+Apagada por defecto. `ENABLE_API=true` la levanta en `127.0.0.1:8756`.
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /health` | Sonda de vida (sin token) |
+| `POST /chat` | Conversación con memoria |
+| `POST /execute` | Comando o Python, con las guardas de siempre |
+| `POST /browser/open` | Abrir una URL, opcionalmente leerla |
+| `POST /vision/compare` | ¿Misma persona? |
+| `POST /vision/register` | Registrar a alguien (fotos o cámara) |
+| `GET /vision/current-person` | ¿Quién está delante? |
+| `GET /memory/search` | Buscar en la memoria semántica |
+| `GET /status`, `/docs` | Diagnóstico y documentación interactiva |
+
+```bash
+TOKEN=$(cat data/api_token.txt)
+curl -H "X-Nova-Token: $TOKEN" localhost:8756/vision/current-person
+```
+
+Seguridad: solo escucha en localhost (se **fuerza** aunque configures otra
+cosa — `/execute` ejecuta comandos, y publicarlo en el wifi daría acceso al
+equipo a cualquiera), token comparado con `secrets.compare_digest`, y las
+acciones que pedirían confirmación se rechazan: al otro lado de HTTP no hay
+nadie a quien preguntar.
+
 ### Código e informes (`workflows/`)
 
 ```python
@@ -280,8 +384,8 @@ código dos veces: repetirlo daría exactamente el mismo error.
 
 ## Herramientas nuevas
 
-Ocho, todas con prefijo `nova_` para que no puedan chocar con las 29
-existentes. Total: **37**.
+Nueve, todas con prefijo `nova_` para que no puedan chocar con las 29
+existentes. Total: **38**.
 
 | Herramienta | Para qué |
 |---|---|
@@ -293,6 +397,7 @@ existentes. Total: **37**.
 | `nova_report` | Generar PDF o DOCX |
 | `nova_credential` | Obtener una credencial (nunca la dice en voz alta) |
 | `nova_status` | Diagnóstico de los sistemas internos |
+| `nova_vision` | Reconocer, comparar y registrar caras |
 
 ---
 
@@ -308,6 +413,10 @@ Las más útiles:
 | `OLLAMA_MODEL` | `qwen3:14b` | Modelo de razonamiento |
 | `NOVA_LLM_BACKEND` | `auto` | `auto` / `ollama` / `gemini` |
 | `ENABLE_*` | `true` | Apagar capacidades sueltas |
+| `ENABLE_VISION` | `true` | Reconocimiento facial |
+| `ENABLE_API` | `false` | API HTTP local (abre un puerto) |
+| `FACE_THRESHOLD` | `0.40` | Umbral de "es la misma persona" |
+| `SAVE_SNAPSHOTS` | `false` | Guardar capturas de los eventos |
 | `AUTOSAVE_INTERVAL` | `5` | Segundos entre volcados |
 | `MAX_FIX_ATTEMPTS` | `3` | Intentos de autocorrección |
 | `REQUIRE_CONFIRM_DANGEROUS` | `true` | Preguntar antes de lo peligroso |
@@ -322,7 +431,7 @@ es donde la escribe el asistente de configuración de la interfaz.
 ## Base de datos
 
 `data/nova.db`, SQLite en modo WAL, con migraciones versionadas que se
-aplican solas al arrancar. Esquema actual: **v3**.
+aplican solas al arrancar. Esquema actual: **v4**.
 
 | Tabla | Contenido |
 |---|---|
@@ -333,6 +442,8 @@ aplican solas al arrancar. Esquema actual: **v3**.
 | `tasks` | Tareas con progreso y paso actual |
 | `temp_files` | Temporales rastreados, con caducidad |
 | `semantic_memory` + `semantic_fts` | Memoria semántica de respaldo |
+| `face_people`, `face_embeddings` | Personas y sus vectores ArcFace |
+| `face_events` | Qué vio la cámara y cuándo |
 
 Decisiones: **una conexión por hilo** (compartirla corrompe el archivo bajo
 escritura concurrente, y Nova tiene mic, Qt, uvicorn y la cola de tareas a la
@@ -376,7 +487,8 @@ se asume un sí.
 |---|---|
 | `app.log` | Ciclo de vida, persistencia, cerebro, fachada |
 | `browser.log` | Playwright |
-| `interpreter.log` | Comandos y ejecución de código |
+| `interpreter.log` | Comandos y ejecución de código (alias: `computer`) |
+| `vision.log` | Cámara y reconocimiento facial |
 | `memory.log` | Memoria semántica |
 
 Se instala además un `excepthook` global que captura las excepciones no
@@ -393,8 +505,9 @@ silencio y Nova quedaba a medio funcionar sin ninguna señal.
 python -m pytest tests/ -v
 ```
 
-**109 tests**, sin necesidad de Ollama ni de red (el modelo se sustituye por
-dobles).
+**147 tests**, sin necesidad de Ollama, cámara ni red (el modelo de lenguaje se
+sustituye por dobles; los de visión usan las imágenes de ejemplo de
+InsightFace y se saltan solos si no está instalado).
 
 - `test_regression.py` — que no se rompió nada: las 29 herramientas siguen
   declaradas y con su rama de ejecución, las firmas de `memory_manager` no
@@ -404,6 +517,10 @@ dobles).
   memoria semántica.
 - `test_nova_modules.py` — ejecutor, credenciales, cerebro, ciclo de código,
   informes, fachada.
+- `test_nova_vision.py` — motor ArcFace, comparación, base de rostros,
+  cámara y la API local (con un servidor real en un puerto libre: probar los
+  handlers a mano no comprobaría ni la autenticación ni el enrutado, que es
+  justo donde apareció el bug de las anotaciones).
 
 Si un test de regresión falla, el trabajo modular está rompiendo a Nova. Se
 revierte; no se "arregla el test".
@@ -446,6 +563,8 @@ ENABLE_MEMORY=false
 ENABLE_COMPUTER_CONTROL=false
 ENABLE_BROWSER=false
 ENABLE_OLLAMA=false
+ENABLE_VISION=false
+ENABLE_API=false
 NOVA_LLM_BACKEND=gemini
 ```
 

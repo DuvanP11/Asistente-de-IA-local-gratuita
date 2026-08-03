@@ -135,6 +135,75 @@ def _safe_ui_log(ui, message: str) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
+#  Visión: conectar los eventos de la cámara con la conversación
+# ──────────────────────────────────────────────────────────────────────
+
+def watch_camera(speak=None, ui=None) -> dict:
+    """Enciende la cámara y hace que Nova reaccione a lo que ve.
+
+    `speak(texto)` es opcional: si se pasa, Nova comenta en voz alta cuando
+    reconoce a alguien. Sin él, los eventos solo se registran.
+
+    No se llama sola en el arranque. Encender la cámara del usuario sin que
+    lo haya pedido no es una función, es una cámara encendida sin permiso.
+    """
+    if not _installed:
+        return {"ok": False, "error": "la integración modular no está activa"}
+    try:
+        from nova.api.facade import get_nova
+        from nova.vision.camera import (
+            get_camera, EVENT_PERSON_RECOGNIZED, EVENT_PERSON_UNKNOWN,
+            EVENT_CAMERA_DISCONNECTED, EVENT_CAMERA_RECOVERED,
+        )
+
+        nova = get_nova()
+        camara = get_camera()
+
+        def _on_event(evento):
+            texto = evento.describe()
+            if ui is not None:
+                _safe_ui_log(ui, f"VISION: {texto}")
+
+            # A la memoria semántica van los reconocimientos, que son
+            # información útil ("¿cuándo viste a X por última vez?"). Los
+            # desconocidos y los fallos de cámara no: llenarían la memoria
+            # de ruido sin aportar nada recuperable.
+            if evento.kind == EVENT_PERSON_RECOGNIZED:
+                nova.note(f"Vi a {evento.person} por la cámara",
+                          source="vision", person=evento.person)
+
+            if speak is None:
+                return
+            if evento.kind == EVENT_PERSON_RECOGNIZED:
+                speak(f"[La cámara acaba de reconocer a {evento.person}. "
+                      f"Salúdale con naturalidad si viene a cuento.]")
+            elif evento.kind == EVENT_CAMERA_DISCONNECTED:
+                speak("[Se perdió la cámara. Menciónalo solo si es relevante.]")
+            elif evento.kind == EVENT_CAMERA_RECOVERED:
+                speak("[La cámara volvió a funcionar. No hace falta anunciarlo.]")
+
+        camara.on_event(_on_event)
+        resultado = camara.start()
+        if resultado.get("ok"):
+            _log().info("Vigilancia por cámara activa")
+        return resultado
+    except Exception as exc:
+        _log().error("watch_camera falló: %r", exc)
+        return {"ok": False, "error": str(exc)}
+
+
+def unwatch_camera() -> dict:
+    """Apaga la cámara."""
+    if not _installed:
+        return {"ok": True}
+    try:
+        from nova.vision.camera import get_camera
+        return get_camera().stop()
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+# ──────────────────────────────────────────────────────────────────────
 #  2. Tools
 # ──────────────────────────────────────────────────────────────────────
 

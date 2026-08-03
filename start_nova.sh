@@ -100,7 +100,7 @@ if [ -n "$FALTAN" ]; then
     exit 1
 fi
 
-for modulo in playwright chromadb reportlab matplotlib; do
+for modulo in playwright chromadb reportlab matplotlib insightface onnxruntime cv2; do
     if $PYTHON -c "import $modulo" 2>/dev/null; then
         ok "$modulo"
     else
@@ -133,8 +133,18 @@ else
     avisa "sin clave de Gemini — Nova la pedirá al arrancar"
 fi
 
-mkdir -p data logs workspace browser_profiles
+mkdir -p data logs workspace browser_profiles data/faces
 ok "carpetas de trabajo listas"
+
+# ── 4b. Cámara (solo macOS) ───────────────────────────────────────────
+if [ "$(uname -s)" = "Darwin" ]; then
+    if $PYTHON -c "import cv2" 2>/dev/null; then
+        # No se abre la cámara aquí: encenderla para "comprobar" dejaría el
+        # indicador verde parpadeando en cada arranque. Solo se avisa.
+        info "si la visión no funciona, autoriza la cámara en"
+        info "Ajustes → Privacidad y seguridad → Cámara (para tu Terminal)"
+    fi
+fi
 
 # ── 5. Ollama ─────────────────────────────────────────────────────────
 echo
@@ -189,6 +199,27 @@ try:
           f"({estado.get('memory',{}).get('documents',0)} documentos)")
     print(f"  · base de datos: esquema v{get_db().current_version()}")
     print(f"  · razonamiento en texto: {estado.get('llm',{}).get('effective','?')}")
+
+    if nova.settings.enable_vision:
+        from nova.vision.engines import engine_status
+        motor = engine_status()
+        disponibles = [k for k, v in motor.get("available", {}).items() if v]
+        acelerador = [p for p in motor.get("providers", [])
+                      if p not in ("CPUExecutionProvider", "AzureExecutionProvider")]
+        if disponibles:
+            gente = nova.vision.list_people()
+            print(f"  · visión: {disponibles[0]} (ArcFace) sobre "
+                  f"{acelerador[0].replace('ExecutionProvider','') if acelerador else 'CPU'} "
+                  f"— {len(gente)} persona(s) registrada(s)")
+        else:
+            print("  ! visión sin motor: pip install insightface onnxruntime")
+
+    if nova.settings.enable_api:
+        from nova.api.server import api_status
+        api = api_status()
+        print(f"  · API local: http://{api['host']}:{api['port']} "
+              f"({'escuchando' if api['running'] else 'se abrirá al arrancar'})")
+
     recuperable = nova.check_recovery()
     if recuperable:
         print(f"  ! hay una sesión anterior sin terminar — Nova preguntará si la retomas")

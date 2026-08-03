@@ -80,6 +80,21 @@ matplotlib>=3.8.0
 # así que si vas justo de disco, quítala.
 chromadb>=0.5.0
 
+# ── Reconocimiento facial ────────────────────────────────────────────
+# InsightFace ejecuta ArcFace sobre onnxruntime. Se eligió frente a DeepFace
+# porque DeepFace necesita TensorFlow, y TensorFlow no publica ruedas para
+# Python 3.14. En Python <= 3.13 puedes usar DeepFace poniendo
+# VISION_ENGINE=deepface (ver la sección de opcionales).
+#
+# onnxruntime detecta solo la aceleración disponible: CoreML en Apple
+# Silicon, CUDA si la hubiera, CPU en cualquier caso. No hace falta
+# configurar nada ni instalar variantes con GPU.
+insightface>=0.7.3
+onnxruntime>=1.17.0
+
+# El modelo (buffalo_l, ~280 MB) se descarga solo la primera vez a
+# ~/.insightface/models/ — no va en el repositorio.
+
 # ── Tests ────────────────────────────────────────────────────────────
 pytest>=8.0.0
 
@@ -92,6 +107,9 @@ pytest>=8.0.0
 #                            (INTERPRETER_BACKEND=open-interpreter).
 #                            Sus dependencias pueden chocar con las de
 #                            arriba; si te rompe algo, instálalo aparte.
+#   deepface>=0.0.90         Motor alternativo de reconocimiento facial.
+#   tensorflow>=2.15         Lo necesita DeepFace. SOLO Python <= 3.13:
+#                            en 3.14 no hay ruedas y la instalación falla.
 #
 # Fuera de pip:
 #   Ollama         https://ollama.com/download → ollama pull qwen3:14b

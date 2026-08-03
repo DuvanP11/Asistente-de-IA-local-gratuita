@@ -153,6 +153,33 @@ NOVA_TOOL_DECLARATIONS = [
         ),
         "parameters": {"type": "OBJECT", "properties": {}, "required": []},
     },
+    {
+        "name": "nova_vision",
+        "description": (
+            "Reconocimiento facial por la cámara del equipo, todo en local. "
+            "Acciones: 'who' (¿quién está delante?), 'start' y 'stop' (encender "
+            "o apagar la cámara), 'register' (memorizar la cara de alguien "
+            "usando la cámara — pide su nombre en 'name'), 'compare' (¿son la "
+            "misma persona dos fotos? — rutas en 'image1' e 'image2'), "
+            "'identify' (¿quién sale en esta foto? — ruta en 'image1'), "
+            "'people' (a quién conoces), 'forget' (olvidar a alguien). "
+            "Úsala cuando el usuario pregunte quién está, te pida que le "
+            "reconozcas, o quiera comparar caras."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action": {
+                    "type": "STRING",
+                    "description": "who | start | stop | register | compare | identify | people | forget",
+                },
+                "name": {"type": "STRING", "description": "Nombre de la persona (register, forget)"},
+                "image1": {"type": "STRING", "description": "Ruta de la primera imagen"},
+                "image2": {"type": "STRING", "description": "Ruta de la segunda imagen (compare)"},
+            },
+            "required": ["action"],
+        },
+    },
 ]
 
 NOVA_TOOL_NAMES = {tool["name"] for tool in NOVA_TOOL_DECLARATIONS}
@@ -224,7 +251,122 @@ def _dispatch(name: str, args: dict) -> str:
     if name == "nova_status":
         return nova.doctor()
 
+    if name == "nova_vision":
+        return _vision_tool(nova, args)
+
     return f"Herramienta desconocida: {name}"
+
+
+def _vision_tool(nova, args: dict) -> str:
+    """Traduce la tool de visión a frases que Nova pueda decir en voz alta.
+
+    Devuelve texto natural, no JSON: lo que sale de aquí se lee en alto.
+    """
+    action = (args.get("action") or "").lower().strip()
+
+    if not nova.settings.enable_vision:
+        return "La visión está desactivada en mi configuración."
+
+    try:
+        from nova.vision import (
+            get_camera, get_recognizer, compare_faces,
+            start_camera, stop_camera, identify_current_person, list_people,
+            forget_person,
+        )
+    except Exception as exc:
+        return f"No tengo el módulo de visión disponible: {exc}"
+
+    if action in ("who", "current", "current-person"):
+        estado = identify_current_person()
+        if estado.get("error"):
+            return f"No pude mirar por la cámara: {estado['error']}"
+        if estado.get("recognized"):
+            return (f"Delante de la cámara está {estado['person']}, "
+                    f"con un {estado['confidence']:.0f}% de confianza.")
+        if estado.get("camera_running"):
+            return "Hay cámara pero no reconozco a nadie ahora mismo."
+        return "La cámara no está encendida."
+
+    if action == "start":
+        r = start_camera()
+        return ("Cámara encendida, ya estoy mirando." if r.get("ok")
+                else f"No pude encender la cámara: {r.get('error')}")
+
+    if action == "stop":
+        stop_camera()
+        return "Cámara apagada."
+
+    if action == "register":
+        nombre = (args.get("name") or "").strip()
+        if not nombre:
+            return "Dime el nombre de la persona que quieres que memorice."
+
+        imagenes = [p for p in (args.get("image1"), args.get("image2")) if p]
+        if not imagenes:
+            camara = get_camera()
+            if not camara.running:
+                arranque = camara.start()
+                if not arranque.get("ok"):
+                    return f"No pude usar la cámara: {arranque.get('error')}"
+                import time as _t
+                _t.sleep(1.5)
+            frame = camara.capture_frame()
+            if frame is None:
+                return "La cámara no me dio ninguna imagen."
+            imagenes = [frame]
+
+        r = get_recognizer().register(nombre, imagenes)
+        if not r.get("ok"):
+            fallos = "; ".join(r.get("rejected", [])) or r.get("error", "")
+            return f"No pude registrar a {nombre}: {fallos}"
+        return (f"Listo, ya reconozco a {nombre}. "
+                f"Tengo {r['total_images']} foto(s) suyas.")
+
+    if action == "compare":
+        img1, img2 = args.get("image1"), args.get("image2")
+        if not img1 or not img2:
+            return "Necesito las rutas de las dos imágenes que quieres comparar."
+        r = compare_faces(img1, img2)
+        if r.get("error"):
+            return f"No pude compararlas: {r['error']}"
+        if r["same_person"]:
+            return (f"Sí, es la misma persona. Confianza del "
+                    f"{r['confidence']:.0f}%, distancia {r['distance']}.")
+        return (f"No, son personas distintas. Confianza del "
+                f"{r['confidence']:.0f}%, distancia {r['distance']}.")
+
+    if action in ("identify", "search"):
+        imagen = args.get("image1")
+        if not imagen:
+            return "Dime qué imagen quieres que mire."
+        r = get_recognizer().search(imagen)
+        if r.get("error"):
+            return f"No pude identificarla: {r['error']}"
+        if r.get("found"):
+            return (f"Es {r['name']}, con un {r['confidence']:.0f}% "
+                    f"de confianza.")
+        cercano = r.get("closest")
+        return ("No reconozco a esa persona."
+                + (f" A quien más se parece es a {cercano}, pero no lo suficiente."
+                   if cercano else ""))
+
+    if action == "people":
+        gente = list_people()
+        if not gente:
+            return "Todavía no tengo a nadie registrado."
+        detalle = ", ".join(f"{p['name']} ({p['images']} fotos)" for p in gente)
+        return f"Conozco a {len(gente)} persona(s): {detalle}."
+
+    if action == "forget":
+        nombre = (args.get("name") or "").strip()
+        if not nombre:
+            return "Dime a quién quieres que olvide."
+        r = forget_person(nombre)
+        return (f"Ya no reconozco a {nombre}." if r.get("ok")
+                else f"No pude olvidarlo: {r.get('error')}")
+
+    return (f"No conozco esa acción de visión: {action!r}. "
+            f"Puedo: who, start, stop, register, compare, identify, people, forget.")
 
 
 def _browser_tool(nova, args: dict) -> str:

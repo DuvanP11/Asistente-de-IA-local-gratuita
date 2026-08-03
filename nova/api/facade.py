@@ -111,6 +111,33 @@ class Nova:
             except Exception as exc:
                 _log.error("router no arrancó: %r", exc)
 
+            # 5. Visión: solo se indexa la biblioteca de rostros, no se abre
+            #    la cámara. Encenderla al arrancar sería intrusivo y además
+            #    el indicador se quedaría fijo sin que nadie lo haya pedido.
+            if self.settings.enable_vision:
+                def _sync_faces():
+                    try:
+                        from nova.vision.faces import get_recognizer
+                        resultado = get_recognizer().sync_library()
+                        if resultado.get("images"):
+                            _log.info("Rostros indexados: %s", resultado)
+                    except Exception as exc:
+                        _log.debug("indexado de rostros omitido: %r", exc)
+
+                threading.Thread(target=_sync_faces, name="nova-faces",
+                                 daemon=True).start()
+                report["vision"] = True
+
+            # 6. API local, si se pidió explícitamente.
+            if self.settings.enable_api:
+                try:
+                    from nova.api.server import start_api
+                    api = start_api()
+                    report["api"] = api.get("url", "") if api.get("ok") else api.get("error")
+                except Exception as exc:
+                    _log.error("la API local no arrancó: %r", exc)
+                    report["api"] = f"error: {exc}"
+
             self._started = True
             _log.info("Nova modular lista: %s", report)
             return report
@@ -123,6 +150,14 @@ class Nova:
                 "nova.persistence.state_store", fromlist=["get_state"]
             ).get_state().stop(final_flush=True)),
             ("sesión", lambda: self.session.close_session(summary)),
+            # La cámara va antes que el resto: en macOS, no soltarla deja el
+            # indicador verde encendido y bloquea a las demás aplicaciones.
+            ("cámara", lambda: __import__(
+                "nova.vision.camera", fromlist=["get_camera"]
+            ).get_camera().stop()),
+            ("api", lambda: __import__(
+                "nova.api.server", fromlist=["stop_api"]
+            ).stop_api()),
             ("navegador", lambda: __import__(
                 "nova.browser.manager", fromlist=["close_all_browsers"]
             ).close_all_browsers()),
@@ -194,6 +229,16 @@ class Nova:
     def browser(self, profile: str = "default"):
         from nova.browser.manager import get_browser
         return get_browser(profile)
+
+    @property
+    def vision(self):
+        from nova.vision.faces import get_recognizer
+        return get_recognizer()
+
+    @property
+    def camera(self):
+        from nova.vision.camera import get_camera
+        return get_camera()
 
     # ── Canales con la UI ─────────────────────────────────────────────
 
@@ -354,6 +399,43 @@ class Nova:
         lines.append(f"\n[NAVEGADOR]")
         lines.append(f"  {'activo' if self.settings.enable_browser else 'desactivado'} "
                      f"— canal {self.settings.browser_channel}, perfil propio")
+
+        lines.append(f"\n[VISIÓN]")
+        if not self.settings.enable_vision:
+            lines.append("  desactivada")
+        else:
+            try:
+                from nova.vision.engines import engine_status
+                motor = engine_status()
+                disponibles = [k for k, v in motor.get("available", {}).items() if v]
+                lines.append(f"  motores disponibles: {', '.join(disponibles) or 'ninguno'}"
+                             f"{' (cargado: ' + motor['engine'] + ')' if motor.get('loaded') else ''}")
+                acelerador = [p for p in motor.get("providers", [])
+                              if p not in ("CPUExecutionProvider", "AzureExecutionProvider")]
+                lines.append(f"  aceleración: {acelerador[0] if acelerador else 'CPU'}")
+                gente = self.vision.list_people()
+                lines.append(f"  personas registradas: {len(gente)}"
+                             + (f" ({', '.join(p['name'] for p in gente[:5])})" if gente else ""))
+                camara = self.camera.stats()
+                lines.append(f"  cámara: {'encendida' if camara['running'] else 'apagada'}"
+                             + (f" — {camara['current_person'] or 'sin reconocer a nadie'}"
+                                if camara["running"] else ""))
+                if not disponibles:
+                    lines.append("    ⚠ instala InsightFace: pip install insightface onnxruntime")
+            except Exception as exc:
+                lines.append(f"  no disponible: {exc}")
+
+        lines.append(f"\n[API LOCAL]")
+        try:
+            from nova.api.server import api_status
+            api = api_status()
+            if not api["enabled"]:
+                lines.append("  desactivada (ENABLE_API=false)")
+            else:
+                lines.append(f"  {'escuchando' if api['running'] else 'parada'} en "
+                             f"http://{api['host']}:{api['port']}")
+        except Exception as exc:
+            lines.append(f"  no disponible: {exc}")
 
         lines.append("\n" + "═" * 58)
         return "\n".join(lines)
