@@ -183,11 +183,11 @@ try:
     nova = get_nova()
     nova.start(warmup=False)
     estado = nova.status()
+    from nova.persistence.db import get_db
     print(f"  ✓ paquete modular v{estado.get('version','?')}")
     print(f"  · memoria: {estado.get('memory',{}).get('backend','?')} "
           f"({estado.get('memory',{}).get('documents',0)} documentos)")
-    print(f"  · base de datos: esquema v{estado.get('db',{}).get('sessions','?') and ''}"
-          f"{__import__('nova.persistence.db', fromlist=['get_db']).get_db().current_version()}")
+    print(f"  · base de datos: esquema v{get_db().current_version()}")
     print(f"  · razonamiento en texto: {estado.get('llm',{}).get('effective','?')}")
     recuperable = nova.check_recovery()
     if recuperable:
