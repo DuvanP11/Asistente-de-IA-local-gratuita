@@ -103,10 +103,24 @@ def _load_system_prompt() -> str:
 
 _CTRL_RE = re.compile(r"<ctrl\d+>", re.IGNORECASE)
 
-def _clean_transcript(text: str) -> str:    
+def _clean_transcript(text: str) -> str:
+    """Limpia un FRAGMENTO de transcripción sin tocar sus espacios.
+
+    Gemini Live no manda la frase entera: manda trozos parciales que a veces
+    parten una palabra por la mitad ("re", "cono", "cimien", "to"). Esos
+    trozos ya traen los espacios donde corresponde.
+
+    Antes esta función hacía `.strip()` a cada trozo y el llamador los unía
+    con " ", así que una frase salía como "ac tualiza ción de re cono cimie
+    nto". Se veía en el log de la ventana y, desde que hay memoria semántica,
+    se guardaba así: buscar "reconocimiento" no encontraba nada porque en la
+    memoria estaba partido en pedazos.
+
+    Ahora se conservan los espacios del fragmento y el recorte se hace una
+    sola vez, sobre la frase ya montada.
+    """
     text = _CTRL_RE.sub("", text)
-    text = re.sub(r"[\x00-\x08\x0b-\x1f]", "", text)
-    return text.strip()
+    return re.sub(r"[\x00-\x08\x0b-\x1f]", "", text)
 
 TOOL_DECLARATIONS = [
     {
@@ -1232,14 +1246,16 @@ class JarvisLive:
                             if self._turn_done_event:
                                 self._turn_done_event.set()
 
-                            full_in = " ".join(in_buf).strip()
+                            # Sin separador: los fragmentos ya traen sus
+                            # espacios. Unirlos con " " partía las palabras.
+                            full_in = "".join(in_buf).strip()
                             if full_in:
                                 self.ui.write_log(f"You: {full_in}")
                                 self._ultimo_turno_ts = _time.time()
                                 self._persist_turn("user", full_in)
                             in_buf = []
 
-                            full_out = " ".join(out_buf).strip()
+                            full_out = "".join(out_buf).strip()
                             if full_out:
                                 self.ui.write_log(f"Nova: {full_out}")
                                 self._persist_turn("assistant", full_out)

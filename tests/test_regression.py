@@ -61,6 +61,29 @@ class TestToolsIntactas:
         faltan = [t for t in TOOLS_BASELINE if f'"{t}"' not in cuerpo]
         assert not faltan, f"tools sin rama de ejecución: {faltan}"
 
+    def test_los_fragmentos_de_transcripcion_no_parten_palabras(self):
+        """Regresión: Gemini Live manda trozos parciales de palabra.
+
+        `_clean_transcript` hacía strip() a cada trozo y luego se unían con
+        " ", así que "reconocimiento" acababa como "re cono cimien to". Se
+        veía en el log y, con memoria semántica, se guardaba roto: buscar la
+        palabra completa no encontraba nada.
+        """
+        import re as _re
+        source = _main_source()
+
+        # El montaje de la frase debe ser sin separador.
+        assert '"".join(in_buf)' in source, (
+            'los fragmentos de entrada se están uniendo con espacios')
+        assert '"".join(out_buf)' in source, (
+            'los fragmentos de salida se están uniendo con espacios')
+
+        # Y la limpieza de cada fragmento no debe recortar sus espacios.
+        cuerpo = source[source.find("def _clean_transcript"):]
+        cuerpo = cuerpo[:cuerpo.find("TOOL_DECLARATIONS")]
+        assert "return text.strip()" not in cuerpo, (
+            "_clean_transcript vuelve a recortar cada fragmento")
+
     def test_tools_nuevas_no_pisan_ninguna_original(self):
         from nova.api.tools import NOVA_TOOL_DECLARATIONS
         nuevas = {t["name"] for t in NOVA_TOOL_DECLARATIONS}
