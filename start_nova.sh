@@ -41,6 +41,20 @@ if [ -x ".venv/bin/python" ]; then
 elif [ -x "venv/bin/python" ]; then
     PYTHON="venv/bin/python"
     ok "entorno virtual venv"
+elif [ "$MODO" = "--setup" ]; then
+    # En una máquina nueva no hay entorno todavía: se crea aquí, porque
+    # instalar las dependencias en el Python del sistema es la forma más
+    # rápida de romper otra cosa que ya estuviera instalada.
+    SYS_PYTHON="$(command -v python3 || command -v python)"
+    if [ -z "$SYS_PYTHON" ]; then
+        error "no hay Python instalado. Instálalo desde https://python.org"
+        exit 1
+    fi
+    info "creando entorno virtual .venv…"
+    "$SYS_PYTHON" -m venv .venv || {
+        error "no pude crear el entorno virtual"; exit 1; }
+    PYTHON=".venv/bin/python"
+    ok "entorno virtual .venv creado"
 else
     PYTHON="$(command -v python3 || command -v python)"
     if [ -z "$PYTHON" ]; then
@@ -48,7 +62,7 @@ else
         exit 1
     fi
     avisa "sin entorno virtual — se usará el Python del sistema"
-    info  "crear uno:  python3 -m venv .venv"
+    info  "crear uno:  ./start_nova.sh --setup"
 fi
 
 PY_VER="$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null)"
@@ -62,14 +76,78 @@ fi
 # ── 2. Instalación de dependencias ────────────────────────────────────
 if [ "$MODO" = "--setup" ]; then
     echo
-    echo "▸ Instalando dependencias"
+    echo "▸ Instalando dependencias de Python"
     $PYTHON -m pip install --upgrade pip -q
     $PYTHON -m pip install -r requirements.txt || {
         error "falló la instalación de dependencias"; exit 1; }
     ok "paquetes de Python instalados"
-    $PYTHON -m playwright install chromium && ok "Chromium para Playwright"
+
+    $PYTHON -m playwright install chromium >/dev/null 2>&1 \
+        && ok "Chromium para Playwright" \
+        || avisa "no pude instalar Chromium (el navegador quedará desactivado)"
+
     echo
-    ok "listo. Arranca con: ./start_nova.sh"
+    echo "▸ Configuración"
+    if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+        cp .env.example .env && ok ".env creado desde la plantilla"
+    fi
+    mkdir -p data logs workspace browser_profiles data/faces
+    ok "carpetas de trabajo creadas"
+
+    # ── Ollama: el cerebro local ──────────────────────────────────────
+    echo
+    echo "▸ Cerebro local (Ollama)"
+    OLLAMA_BIN="$(command -v ollama || true)"
+    [ -z "$OLLAMA_BIN" ] && [ -x "/Applications/Ollama.app/Contents/Resources/ollama" ] \
+        && OLLAMA_BIN="/Applications/Ollama.app/Contents/Resources/ollama"
+
+    if [ -z "$OLLAMA_BIN" ]; then
+        avisa "Ollama no está instalado"
+        info  "descárgalo de https://ollama.com/download y luego:"
+        info  "    ollama pull qwen3:14b"
+        info  "    ollama pull nomic-embed-text"
+        info  "Sin Ollama, Nova funciona igual: el texto lo razona Gemini."
+    else
+        ok "Ollama encontrado"
+        curl -sf -m 3 http://localhost:11434/api/version >/dev/null 2>&1 || {
+            info "arrancando el servicio…"
+            nohup "$OLLAMA_BIN" serve > logs/ollama.log 2>&1 &
+            sleep 4
+        }
+        MODELO="$(grep -E '^OLLAMA_MODEL=' .env 2>/dev/null | cut -d= -f2- | tr -d '\" ')"
+        MODELO="${MODELO:-qwen3:14b}"
+        if curl -sf -m 5 http://localhost:11434/api/tags 2>/dev/null | grep -q "\"${MODELO%%:*}"; then
+            ok "modelo $MODELO ya descargado"
+        else
+            # ~9 GB no se bajan sin preguntar: puede ser una conexión medida.
+            echo
+            printf "  ¿Descargo el modelo %s? Son unos 9 GB. [s/N]: " "$MODELO"
+            read -r RESPUESTA
+            case "$RESPUESTA" in
+                s|S|si|Si|SI|sí|y|Y)
+                    "$OLLAMA_BIN" pull "$MODELO" && ok "modelo $MODELO listo"
+                    "$OLLAMA_BIN" pull nomic-embed-text >/dev/null 2>&1 \
+                        && ok "modelo de embeddings listo"
+                    ;;
+                *)
+                    info "saltado. Cuando quieras:  ollama pull $MODELO"
+                    ;;
+            esac
+        fi
+    fi
+
+    echo
+    echo "▸ Comprobación"
+    $PYTHON -m pytest tests/ -q --no-header 2>&1 | tail -1
+
+    echo
+    ok "instalación terminada"
+    echo
+    info "Falta la clave de Gemini (la voz la necesita): Nova te la pedirá"
+    info "en una ventana la primera vez que arranques. Se consigue gratis en"
+    info "https://aistudio.google.com/apikey"
+    echo
+    info "Arranca con:  ./start_nova.sh"
     exit 0
 fi
 
