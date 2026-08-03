@@ -52,11 +52,15 @@ def _load_dotenv(path: Path) -> dict[str, str]:
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            # Quita comentario final solo si no está dentro de comillas
-            if value[:1] not in ("'", '"') and "#" in value:
+            if value[:1] in ("'", '"'):
+                # Valor entrecomillado: el contenido llega hasta la comilla de
+                # cierre y todo lo que venga después (típicamente un
+                # comentario) se descarta.
+                quote = value[0]
+                end = value.find(quote, 1)
+                value = value[1:end] if end > 0 else value[1:]
+            elif "#" in value:
                 value = value.split("#", 1)[0].strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-                value = value[1:-1]
             if key:
                 data[key] = value
     except Exception as exc:  # nunca romper el arranque por un .env raro
