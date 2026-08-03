@@ -23,9 +23,9 @@ from PyQt6.QtGui import (
     QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QPushButton, QScrollArea, QSizePolicy, QTextEdit,
-    QVBoxLayout, QWidget, QProgressBar,
+    QApplication, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea,
+    QSizePolicy, QTextEdit, QVBoxLayout, QWidget, QProgressBar,
 )
 
 def _base_dir() -> Path:
@@ -1461,6 +1461,28 @@ class _RootShim:
         pass
 
 
+class _UiBridge(QObject):
+    """Puente para ejecutar código en el hilo de Qt desde hilos de trabajo.
+
+    Qt prohíbe tocar widgets fuera de su hilo: hacerlo no da un error claro,
+    da un cuelgue o un crash aleatorio minutos después. Este puente vive en
+    el hilo principal, así que emitir su señal desde cualquier otro hilo
+    encola la llamada y Qt la ejecuta donde debe.
+    """
+
+    invoke = pyqtSignal(object)
+
+    def __init__(self):
+        super().__init__()
+        self.invoke.connect(self._on_invoke)
+
+    def _on_invoke(self, fn):
+        try:
+            fn()
+        except Exception as exc:
+            print(f"[UI] tarea en el hilo de Qt falló: {exc!r}")
+
+
 class JarvisUI:
     def __init__(self, face_path: str, size=None):
         self._app = QApplication.instance() or QApplication(sys.argv)
@@ -1468,6 +1490,9 @@ class JarvisUI:
         self._win = MainWindow(face_path)
         self._win.show()
         self.root = _RootShim(self._app)
+        # Se crea aquí, en el hilo principal, para que las llamadas emitidas
+        # desde hilos de trabajo acaben ejecutándose en el hilo de Qt.
+        self._bridge = _UiBridge()
 
     @property
     def muted(self) -> bool:
@@ -1506,3 +1531,104 @@ class JarvisUI:
     def stop_speaking(self):
         if not self.muted:
             self.set_state("LISTENING")
+
+    # ── Diálogos para el paquete modular (nova/) ──────────────────────
+    # Solo se usan si nova.integration está activo. Nada del flujo anterior
+    # los invoca, así que no cambian ningún comportamiento existente.
+
+    def _call_in_ui(self, fn, timeout: float = 300.0):
+        """Ejecuta `fn` en el hilo de Qt y espera su resultado.
+
+        El timeout es la red de seguridad: si el usuario deja el diálogo
+        abierto y se va, el hilo que preguntó no se queda bloqueado para
+        siempre — se toma la respuesta por defecto (que siempre es "no").
+        """
+        from PyQt6.QtCore import QThread
+
+        box: dict = {}
+        done = threading.Event()
+
+        def runner():
+            try:
+                box["value"] = fn()
+            except Exception as exc:
+                box["error"] = exc
+            finally:
+                done.set()
+
+        if QThread.currentThread() is self._app.thread():
+            runner()                      # ya estamos en el hilo de Qt
+        else:
+            self._bridge.invoke.emit(runner)
+            if not done.wait(timeout):
+                raise TimeoutError("el usuario no respondió al diálogo")
+
+        if "error" in box:
+            raise box["error"]
+        return box.get("value")
+
+    def ask_confirmation(self, reason: str, detail: str = "") -> bool:
+        """Pregunta al usuario antes de una acción peligrosa. Por defecto: no."""
+        def _dialog() -> bool:
+            box = QMessageBox(self._win)
+            box.setWindowTitle("Nova necesita tu confirmación")
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setText(f"Nova quiere hacer algo que {reason}.")
+            if detail:
+                box.setDetailedText(detail[:4000])
+            box.setInformativeText("¿Lo autorizas?")
+            box.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            box.setDefaultButton(QMessageBox.StandardButton.No)
+            return box.exec() == QMessageBox.StandardButton.Yes
+
+        try:
+            return bool(self._call_in_ui(_dialog))
+        except Exception as exc:
+            print(f"[UI] confirmación no disponible ({exc!r}); se deniega")
+            return False
+
+    def ask_credential(self, name: str, message: str = "") -> tuple:
+        """Pide usuario y secreto. Devuelve ("", "") si se cancela.
+
+        El campo del secreto usa EchoMode.Password y su valor no se registra
+        en ningún log ni se guarda en disco: va directo a la caché en RAM
+        de nova.credentials.
+        """
+        def _dialog() -> tuple:
+            dialog = QDialog(self._win)
+            dialog.setWindowTitle(f"Credencial para {name}")
+            dialog.setMinimumWidth(420)
+
+            layout = QVBoxLayout(dialog)
+            layout.addWidget(QLabel(message or f"Nova necesita acceder a «{name}»."))
+
+            user_field = QLineEdit()
+            user_field.setPlaceholderText("Usuario (déjalo vacío si no aplica)")
+            layout.addWidget(user_field)
+
+            secret_field = QLineEdit()
+            secret_field.setEchoMode(QLineEdit.EchoMode.Password)
+            secret_field.setPlaceholderText("Contraseña o token")
+            layout.addWidget(secret_field)
+
+            note = QLabel("Solo se guarda en memoria mientras Nova esté abierta.")
+            note.setStyleSheet("color: #888; font-size: 11px;")
+            layout.addWidget(note)
+
+            buttons = QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok
+                | QDialogButtonBox.StandardButton.Cancel)
+            buttons.accepted.connect(dialog.accept)
+            buttons.rejected.connect(dialog.reject)
+            layout.addWidget(buttons)
+
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                return (user_field.text().strip(), secret_field.text())
+            return ("", "")
+
+        try:
+            return tuple(self._call_in_ui(_dialog))
+        except Exception as exc:
+            print(f"[UI] diálogo de credencial no disponible: {exc!r}")
+            return ("", "")

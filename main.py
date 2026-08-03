@@ -710,6 +710,16 @@ TOOL_DECLARATIONS = [
     },
 ]
 
+# ── Integración modular de Nova (nova/) ────────────────────────────────
+# Se importa con red de seguridad: si el paquete nova/ no está o falla,
+# `_nova` queda a None y Nova arranca exactamente como antes, con sus
+# TOOL_DECLARATIONS de siempre. Ninguna función de abajo asume que existe.
+try:
+    import nova.integration as _nova
+except Exception as _nova_exc:      # noqa: BLE001 — arrancar importa más
+    print(f"[Nova] paquete modular no disponible: {_nova_exc!r}")
+    _nova = None
+
 from actions.jarvis_state import set_instance as _set_jarvis_instance
 
 
@@ -850,6 +860,24 @@ class JarvisLive:
         self.ui.write_log(f"ERR: {tool_name} — {short}")
         self.speak(f"Oye, {tool_name} falló. {short}")
 
+    def _persist_turn(self, role: str, text: str) -> None:
+        """Guarda el turno en SQLite y en la memoria semántica.
+
+        En un hilo aparte: indexar implica calcular un embedding, y eso puede
+        tardar cientos de milisegundos. Hacerlo aquí bloquearía el bucle de
+        `_receive_audio`, que es el que reparte el audio a los altavoces —
+        se oiría como un corte en mitad de la frase.
+        """
+        if _nova is None:
+            return
+        try:
+            threading.Thread(
+                target=_nova.record_turn, args=(role, text),
+                name="nova-persist-turn", daemon=True,
+            ).start()
+        except Exception as exc:
+            print(f"[Nova] no pude registrar el turno: {exc!r}")
+
     def _build_config(self) -> types.LiveConnectConfig:
         from datetime import datetime
 
@@ -889,12 +917,25 @@ class JarvisLive:
             parts.append(mem_str)
         parts.append(sys_prompt)
 
+        # ── Añadidos del paquete modular ──────────────────────────────
+        # Si algo de esto falla, `tools_decl` sigue siendo TOOL_DECLARATIONS
+        # y el prompt queda como estaba: la conexión se hace igual.
+        tools_decl = TOOL_DECLARATIONS
+        if _nova is not None:
+            try:
+                tools_decl = _nova.extend_tools(TOOL_DECLARATIONS)
+                recovery = _nova.pending_recovery()
+                if recovery:
+                    parts.append(recovery)
+            except Exception as exc:
+                print(f"[Nova] extras modulares omitidos: {exc!r}")
+
         return types.LiveConnectConfig(
             response_modalities=["AUDIO"],
             output_audio_transcription={},
             input_audio_transcription={},
             system_instruction="\n".join(parts),
-            tools=[{"function_declarations": TOOL_DECLARATIONS}],
+            tools=[{"function_declarations": tools_decl}],
             session_resumption=types.SessionResumptionConfig(),
             realtime_input_config=types.RealtimeInputConfig(
                 automatic_activity_detection=types.AutomaticActivityDetection(
@@ -927,6 +968,26 @@ class JarvisLive:
 
         print(f"[Nova] 🔧 {name}  {args}")
         self.ui.set_state("THINKING")
+
+        # ── Tools del paquete modular (nova_*) ────────────────────────
+        # Van primero porque su prefijo no puede chocar con ninguna de las
+        # de abajo. Si `handle_tool` devuelve None, no era suya y el flujo
+        # continúa exactamente igual que antes.
+        if _nova is not None and name.startswith("nova_"):
+            loop = asyncio.get_event_loop()
+            # En un executor: estas tools pueden ejecutar código, abrir el
+            # navegador o consultar al modelo local. Bloquear el loop aquí
+            # cortaría el audio a mitad de frase.
+            modular_result = await loop.run_in_executor(
+                None, lambda: _nova.handle_tool(name, args))
+            if modular_result is not None:
+                if not self.ui.muted:
+                    self.ui.set_state("LISTENING")
+                print(f"[Nova] 📤 {name} → {str(modular_result)[:80]}")
+                return types.FunctionResponse(
+                    id=fc.id, name=name,
+                    response={"result": modular_result}
+                )
 
         if name == "save_memory":
             category = args.get("category", "notes")
@@ -1175,11 +1236,13 @@ class JarvisLive:
                             if full_in:
                                 self.ui.write_log(f"You: {full_in}")
                                 self._ultimo_turno_ts = _time.time()
+                                self._persist_turn("user", full_in)
                             in_buf = []
 
                             full_out = " ".join(out_buf).strip()
                             if full_out:
                                 self.ui.write_log(f"Nova: {full_out}")
+                                self._persist_turn("assistant", full_out)
                             out_buf = []
 
                     if response.tool_call:
@@ -1330,6 +1393,16 @@ class JarvisLive:
 def main():
     ui = JarvisUI("face.png")
 
+    # ---- Paquete modular de Nova ------------------------------------------
+    # Se instala antes que el dashboard para que la base de datos y los logs
+    # estén listos cuando el resto arranque. Best-effort: si falla, Nova
+    # funciona en modo clásico y solo se pierden las capacidades nuevas.
+    if _nova is not None:
+        try:
+            _nova.install(ui)
+        except Exception as _exc:
+            print(f"[Nova] integración modular no instalada: {_exc!r}")
+
     # ---- Mobile dashboard server (FastAPI in a daemon thread) -------------
     # Best-effort: if anything goes wrong here, JARVIS itself still boots.
     try:
@@ -1352,7 +1425,18 @@ def main():
             print("\n🔴 Shutting down...")
 
     threading.Thread(target=runner, daemon=True).start()
-    ui.root.mainloop()
+    try:
+        ui.root.mainloop()
+    finally:
+        # Al cerrar la ventana: volcar estado, cerrar la sesión como
+        # terminada (para que no se ofrezca recuperarla) y soltar navegador
+        # y procesos hijos. Sin esto, cada cierre dejaría una sesión "activa"
+        # fantasma y Chromium huérfano en memoria.
+        if _nova is not None:
+            try:
+                _nova.shutdown("cierre normal desde la interfaz")
+            except Exception as _exc:
+                print(f"[Nova] cierre modular: {_exc!r}")
 
 if __name__ == "__main__":
     main()
