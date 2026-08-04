@@ -309,26 +309,52 @@ def pending_recovery() -> str:
     """
     if not _installed:
         return ""
+
+    partes: list[str] = []
+
     try:
         from nova.api.facade import get_nova
         nova = get_nova()
         session = nova.check_recovery()
-        if session is None:
-            return ""
-
-        nova.state.set("pending_recovery_id", session.session_id, important=True)
-        _log().info("Sesión recuperable: %s", session.session_id)
-
-        return (
-            f"[RECUPERACIÓN DE SESIÓN — dile esto al usuario con tus palabras, "
-            f"en tu tono, y espera su respuesta]\n"
-            f"{session.describe()}\n"
-            f"Pregúntale si desea continuar la tarea anterior. "
-            f"Si dice que sí, llama a nova_recall para recuperar el contexto "
-            f"y retoma desde donde iba. Si dice que no, sigue con normalidad.\n"
-        )
+        if session is not None:
+            nova.state.set("pending_recovery_id", session.session_id,
+                           important=True)
+            _log().info("Sesión recuperable: %s", session.session_id)
+            partes.append(
+                f"[RECUPERACIÓN DE SESIÓN — dile esto al usuario con tus palabras, "
+                f"en tu tono, y espera su respuesta]\n"
+                f"{session.describe()}\n"
+                f"Pregúntale si desea continuar la tarea anterior. "
+                f"Si dice que sí, llama a nova_recall para recuperar el contexto "
+                f"y retoma desde donde iba. Si dice que no, sigue con normalidad.\n"
+            )
     except Exception as exc:
         _log().error("pending_recovery falló: %r", exc)
+
+    # Un diseño 3D a medias se ofrece igual que una tarea a medias, y por el
+    # mismo canal: el texto va al prompt del sistema y Nova lo dice con su
+    # voz. Va aparte porque un proyecto de diseño sobrevive a la sesión — el
+    # usuario puede haber cerrado Nova hace tres días y el diseño sigue ahí.
+    try:
+        partes.append(designer_recovery())
+    except Exception as exc:
+        _log().debug("recuperación del Designer omitida: %r", exc)
+
+    return "\n".join(p for p in partes if p)
+
+
+def designer_recovery() -> str:
+    """Texto para ofrecer retomar un proyecto de diseño 3D. "" si no hay."""
+    if not _installed:
+        return ""
+    try:
+        from nova.settings import get_settings
+        if not get_settings().enable_designer:
+            return ""
+        from nova.designer import get_designer
+        return get_designer().resume_text()
+    except Exception as exc:
+        _log().debug("designer_recovery falló: %r", exc)
         return ""
 
 
