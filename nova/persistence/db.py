@@ -34,7 +34,7 @@ from nova.logging_setup import get_logger
 
 _log = get_logger("app")
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # ──────────────────────────────────────────────────────────────────────
 #  Migraciones. La posición en la lista es el número de versión (1-based).
@@ -166,6 +166,65 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX IF NOT EXISTS idx_face_events_time
         ON face_events(created_at DESC);
+    """,
+
+    # ── v5: diseño 3D (módulo designer) ───────────────────────────────
+    # Un «proyecto» es un objeto que se está diseñando: su brief, sus
+    # conceptos, su malla, su escena de Blender. Vive por encima de la
+    # sesión de Nova porque un diseño dura varios días y varias sesiones,
+    # mientras que una sesión es un arranque del programa.
+    #
+    # La escena se guarda como JSON y no como columnas: cámara, materiales
+    # y visibilidad cambian de forma cada vez que se añade un comando, y
+    # migrar el esquema por cada ajuste de iluminación no compensa.
+    """
+    CREATE TABLE IF NOT EXISTS designer_projects (
+        id                TEXT PRIMARY KEY,
+        name              TEXT NOT NULL,
+        session_id        TEXT DEFAULT '',
+        status            TEXT NOT NULL DEFAULT 'active',
+        brief             TEXT DEFAULT '',
+        style             TEXT DEFAULT '',
+        selected_concept  TEXT DEFAULT '',
+        current_model     TEXT DEFAULT '',
+        blend_file        TEXT DEFAULT '',
+        scene_state       TEXT DEFAULT '{}',
+        created_at        REAL NOT NULL,
+        updated_at        REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_designer_projects_status
+        ON designer_projects(status, updated_at DESC);
+
+    -- Un archivo generado: concepto, malla, render, vista previa o export.
+    CREATE TABLE IF NOT EXISTS designer_assets (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id  TEXT NOT NULL,
+        kind        TEXT NOT NULL,
+        path        TEXT NOT NULL,
+        label       TEXT DEFAULT '',
+        position    INTEGER DEFAULT 0,
+        metadata    TEXT DEFAULT '{}',
+        created_at  REAL NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES designer_projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_designer_assets_project
+        ON designer_assets(project_id, kind, position);
+
+    -- Historial de órdenes. Guarda tanto la frase del usuario («gíralo 45
+    -- grados») como la acción estructurada en que se tradujo, para poder
+    -- reconstruir la escena y para ver por qué una orden hizo algo raro.
+    CREATE TABLE IF NOT EXISTS designer_operations (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id  TEXT NOT NULL,
+        utterance   TEXT DEFAULT '',
+        action      TEXT DEFAULT '',
+        params      TEXT DEFAULT '{}',
+        ok          INTEGER DEFAULT 1,
+        detail      TEXT DEFAULT '',
+        created_at  REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_designer_ops_project
+        ON designer_operations(project_id, id DESC);
     """,
 ]
 

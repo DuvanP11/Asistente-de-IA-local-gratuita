@@ -37,6 +37,14 @@ CHANNELS = {
     "computer": "interpreter.log",
     "memory": "memory.log",
     "vision": "vision.log",
+    # Diseño 3D. Cuatro canales porque los cuatro fallan por motivos
+    # distintos: el bridge de Blender por el socket, Stable Diffusion por la
+    # API, TripoSR por el subproceso, y el resto del módulo por lo suyo.
+    # Mezclarlos haría ilegible el archivo justo cuando hay que leerlo.
+    "designer": "designer.log",
+    "blender": "blender.log",
+    "concept": "concept.log",
+    "image3d": "image3d.log",
 }
 
 _FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(threadName)s | %(message)s"

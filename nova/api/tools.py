@@ -182,6 +182,26 @@ NOVA_TOOL_DECLARATIONS = [
     },
 ]
 
+def _designer_declarations() -> list:
+    """Tools de diseño 3D, si el módulo está disponible y activo.
+
+    Se cargan aparte y dentro de un try por la misma razón que estas se
+    separaron de las 29 originales: si el paquete `designer` falla al
+    importar, lo único que se pierde son sus tres tools.
+    """
+    try:
+        from nova.settings import get_settings
+        if not get_settings().enable_designer:
+            return []
+        from nova.designer.tools import DESIGNER_TOOL_DECLARATIONS
+        return list(DESIGNER_TOOL_DECLARATIONS)
+    except Exception as exc:
+        _log.debug("tools del Designer no disponibles: %r", exc)
+        return []
+
+
+NOVA_TOOL_DECLARATIONS += _designer_declarations()
+
 NOVA_TOOL_NAMES = {tool["name"] for tool in NOVA_TOOL_DECLARATIONS}
 
 
@@ -201,6 +221,14 @@ def execute_nova_tool(name: str, args: dict) -> str:
 def _dispatch(name: str, args: dict) -> str:
     from nova.api.facade import get_nova
     nova = get_nova()
+
+    # Las de diseño se atienden en su propio módulo, que sabe de proyectos,
+    # cola y Blender. Aquí solo se reenvía.
+    if name.startswith(("nova_design", "nova_model3d", "nova_blender")):
+        from nova.designer.tools import (DESIGNER_TOOL_NAMES,
+                                         execute_designer_tool)
+        if name in DESIGNER_TOOL_NAMES:
+            return execute_designer_tool(name, args)
 
     if name == "nova_recall":
         query = args.get("query", "")

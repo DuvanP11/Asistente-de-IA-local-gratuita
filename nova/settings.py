@@ -180,6 +180,44 @@ class Settings:
     api_port: int = 8756
     api_token: str = ""                   # vacío → se genera uno al arrancar
 
+    # ── Diseño 3D (módulo designer) ────────────────────────────────────
+    # Todo apagable por separado: si el equipo no tiene Blender, o no se
+    # quiere gastar disco en los modelos, se desactiva la pieza que sobra y
+    # el resto del Designer sigue funcionando.
+    enable_designer: bool = True
+    enable_blender: bool = True
+    enable_image_to_3d: bool = True
+    enable_webgl_viewer: bool = False     # etapa 4 opcional; la captura no
+
+    # Generador de imágenes. `designer_sd_api` es un WebUI del usuario
+    # (A1111/Forge/SD.Next); si no responde, Nova levanta el suyo en
+    # `designer_sd_port` con `designer_python`.
+    designer_sd_api: str = "http://127.0.0.1:7860"
+    designer_sd_port: int = 7861
+    designer_sd_model: str = "~/.nova-designer/models/v1-5-pruned-emaonly.safetensors"
+    designer_sd_timeout: int = 900
+    designer_autostart_sd: bool = True
+
+    # Intérprete aparte donde vive torch. NUNCA es el de Nova: esa separación
+    # es lo que impide que una actualización de PyTorch rompa el asistente.
+    designer_python: str = "~/.nova-designer/designer-venv/bin/python"
+    designer_triposr_dir: str = "~/.nova-designer/triposr"
+    designer_mc_resolution: int = 256     # rejilla de marching cubes
+    designer_3d_timeout: int = 900
+
+    # Blender
+    blender_path: str = ""                # vacío → se busca en los sitios de siempre
+    # 8767 y no 8765: el 8765 ya lo usa `web/dashboard.py` (DEFAULT_PORT) y
+    # también el callback de `setup_linkedin.py`. Poner ahí el puente haría
+    # que Nova se peleara consigo misma según qué arrancara primero.
+    blender_port: int = 8767
+    blender_autostart: bool = True
+
+    # Un solo worker: SD, TripoSR y Cycles se pelean por los mismos núcleos.
+    designer_workers: int = 1
+    # Captura del viewport tras cada acción (etapa 4). Cuesta ~0,3 s.
+    designer_autocapture: bool = True
+
     # ── Credenciales ───────────────────────────────────────────────────
     bitwarden_session_env: str = "BW_SESSION"
     credential_cache_ttl: int = 900       # 15 min en RAM, nunca en disco
@@ -342,6 +380,31 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.api_host = str(get("API_HOST", s.api_host)).strip()
     s.api_port = _as_int(get("API_PORT"), s.api_port)
     s.api_token = str(get("API_TOKEN", s.api_token)).strip()
+
+    s.enable_designer = _as_bool(get("ENABLE_DESIGNER"), s.enable_designer)
+    s.enable_blender = _as_bool(get("ENABLE_BLENDER"), s.enable_blender)
+    s.enable_image_to_3d = _as_bool(get("ENABLE_IMAGE_TO_3D"), s.enable_image_to_3d)
+    s.enable_webgl_viewer = _as_bool(get("ENABLE_WEBGL_VIEWER"), s.enable_webgl_viewer)
+    # SD_API es el nombre que pide el pliego; DESIGNER_SD_API se acepta como
+    # alias para quien prefiera el prefijo del módulo.
+    s.designer_sd_api = str(get("SD_API", get("DESIGNER_SD_API",
+                                              s.designer_sd_api))).rstrip("/")
+    s.designer_sd_port = _as_int(get("DESIGNER_SD_PORT"), s.designer_sd_port)
+    s.designer_sd_model = str(get("DESIGNER_SD_MODEL", s.designer_sd_model))
+    s.designer_sd_timeout = _as_int(get("DESIGNER_SD_TIMEOUT"), s.designer_sd_timeout)
+    s.designer_autostart_sd = _as_bool(get("DESIGNER_AUTOSTART_SD"),
+                                       s.designer_autostart_sd)
+    s.designer_python = str(get("DESIGNER_PYTHON", s.designer_python))
+    s.designer_triposr_dir = str(get("DESIGNER_TRIPOSR_DIR", s.designer_triposr_dir))
+    s.designer_mc_resolution = _as_int(get("DESIGNER_MC_RESOLUTION"),
+                                       s.designer_mc_resolution)
+    s.designer_3d_timeout = _as_int(get("DESIGNER_3D_TIMEOUT"), s.designer_3d_timeout)
+    s.blender_path = str(get("BLENDER_PATH", s.blender_path))
+    s.blender_port = _as_int(get("BLENDER_PORT"), s.blender_port)
+    s.blender_autostart = _as_bool(get("BLENDER_AUTOSTART"), s.blender_autostart)
+    s.designer_workers = max(1, _as_int(get("DESIGNER_WORKERS"), s.designer_workers))
+    s.designer_autocapture = _as_bool(get("DESIGNER_AUTOCAPTURE"),
+                                      s.designer_autocapture)
 
     s.bitwarden_session_env = str(get("BITWARDEN_SESSION_ENV", s.bitwarden_session_env))
     s.credential_cache_ttl = _as_int(get("CREDENTIAL_CACHE_TTL"), s.credential_cache_ttl)

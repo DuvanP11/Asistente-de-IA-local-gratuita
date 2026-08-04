@@ -158,6 +158,12 @@ class Nova:
             ("api", lambda: __import__(
                 "nova.api.server", fromlist=["stop_api"]
             ).stop_api()),
+            # El Designer va antes que el navegador y los procesos: cierra su
+            # cola y el servidor de conceptos, que son subprocesos con
+            # gigabytes cargados. A Blender no lo toca si lo abrió el usuario.
+            ("designer", lambda: __import__(
+                "nova.designer.facade", fromlist=["get_designer"]
+            ).get_designer().shutdown()),
             ("navegador", lambda: __import__(
                 "nova.browser.manager", fromlist=["close_all_browsers"]
             ).close_all_browsers()),
@@ -239,6 +245,12 @@ class Nova:
     def camera(self):
         from nova.vision.camera import get_camera
         return get_camera()
+
+    @property
+    def designer(self):
+        """Diseño 3D. Import perezoso: no abre Blender ni carga nada."""
+        from nova.designer.facade import get_designer
+        return get_designer()
 
     # ── Canales con la UI ─────────────────────────────────────────────
 
@@ -424,6 +436,22 @@ class Nova:
                     lines.append("    ⚠ instala InsightFace: pip install insightface onnxruntime")
             except Exception as exc:
                 lines.append(f"  no disponible: {exc}")
+
+        lines.append(f"\n[DISEÑO 3D]")
+        try:
+            if not self.settings.enable_designer:
+                lines.append("  desactivado (ENABLE_DESIGNER=false)")
+            else:
+                estado = self.designer.status()
+                generador = (estado.get("concept") or {}).get("activo")
+                blender = estado.get("blender") or {}
+                proyecto = estado.get("project")
+                lines.append(f"  conceptos: {'listo (' + generador.get('device','?') + ')' if generador else 'sin generador activo'}")
+                lines.append(f"  Blender: {'abierto' if blender.get('running') else 'cerrado'}")
+                lines.append(f"  proyecto: {proyecto['name'] if proyecto else 'ninguno'}")
+                lines.append("  → detalle completo con nova_design action='status'")
+        except Exception as exc:
+            lines.append(f"  no disponible: {exc}")
 
         lines.append(f"\n[API LOCAL]")
         try:
