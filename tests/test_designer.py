@@ -450,6 +450,43 @@ class TestFachada:
 #  Con Blender de verdad. Se salta si no está instalado.
 # ══════════════════════════════════════════════════════════════════════
 
+class TestServidorDeConceptos:
+    """El servidor vive en otro proceso: hay que poder pararlo desde fuera."""
+
+    def test_sin_servidor_no_hay_pid_huerfano(self, temp_home):
+        from nova.designer.concept import service
+        assert service._orphan_pid() is None
+
+    def test_parar_sin_haber_arrancado_no_falla(self, temp_home):
+        from nova.designer.concept import service
+        assert service.stop_server()["ok"] is True
+
+    def test_un_pid_muerto_no_se_confunde_con_uno_vivo(self, temp_home):
+        """Si el proceso ya no existe, el archivo de pid no debe engañar."""
+        import json
+        from nova.designer.concept import service
+
+        archivo = service._pid_file()
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        # PID imposible: por encima del máximo del sistema.
+        archivo.write_text(json.dumps(
+            {"pid": 999999, "port": temp_home.designer_sd_port,
+             "started_at": 0}), encoding="utf-8")
+        assert service._orphan_pid() is None
+
+    def test_un_pid_de_otro_puerto_se_ignora(self, temp_home):
+        import json
+        import os
+        from nova.designer.concept import service
+
+        archivo = service._pid_file()
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(json.dumps(
+            {"pid": os.getpid(), "port": temp_home.designer_sd_port + 99,
+             "started_at": 0}), encoding="utf-8")
+        assert service._orphan_pid() is None
+
+
 def _hay_blender() -> bool:
     from shutil import which
     return (Path("/Applications/Blender.app/Contents/MacOS/Blender").exists()

@@ -194,3 +194,10 @@ Registros en `logs/`: `designer.log`, `blender.log`, `concept.log`,
 - **El visor WebGL abre `.glb`**, no `.obj` ni `.stl`.
 - **Sin ventana** (`headless`) no hay contexto OpenGL: la captura cae a un
   render EEVEE, más lento. Es el camino que usan los tests.
+
+## Detalle operativo
+
+Si tocas `blender_bridge/addon_server.py` o `catalog.py`, **reinicia Blender**:
+el addon se carga al abrir el proceso, y un Blender que lleva horas abierto
+sigue ejecutando el código de cuando arrancó. Se cierra con
+`./start_designer.sh --stop` o pidiéndole a Nova que cierre Blender.

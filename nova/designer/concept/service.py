@@ -149,22 +149,77 @@ def start_server(wait: float = 90.0) -> dict:
                 f"{_process.returncode}). Mira {log_path}")
         if cliente.ping(timeout=2.0):
             _log.info("Servidor de conceptos listo")
-            return {"ok": True, "url": cliente.base_url}
+            _save_pid(_process.pid)
+            return {"ok": True, "url": cliente.base_url, "pid": _process.pid}
         time.sleep(1.0)
 
     raise ConceptError(
         f"el servidor de conceptos no arrancó en {int(wait)}s. Mira {log_path}")
 
 
+def _pid_file():
+    from nova.designer import paths
+    return paths.designer_root() / "sd_server.json"
+
+
+def _save_pid(pid: int) -> None:
+    """Deja el PID en disco para poder pararlo desde otro proceso.
+
+    Hace falta porque `start_designer.sh` arranca el servidor desde un Python
+    que termina en seguida: sin esto, el servidor quedaba huérfano con 4 GB en
+    memoria y `--stop` no tenía forma de encontrarlo.
+    """
+    import json
+    try:
+        destino = _pid_file()
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(json.dumps({
+            "pid": pid, "port": _settings().designer_sd_port,
+            "started_at": time.time()}), encoding="utf-8")
+    except Exception as exc:
+        _log.debug("no pude guardar el pid del servidor: %r", exc)
+
+
+def _orphan_pid() -> int | None:
+    """PID de un servidor que dejamos vivo en otra ejecución, si sigue ahí."""
+    import json
+    import os
+    try:
+        archivo = _pid_file()
+        if not archivo.exists():
+            return None
+        datos = json.loads(archivo.read_text(encoding="utf-8"))
+        if int(datos.get("port", 0)) != _settings().designer_sd_port:
+            return None
+        pid = int(datos.get("pid", 0))
+        if pid <= 0:
+            return None
+        os.kill(pid, 0)          # señal 0: solo comprueba que existe
+        return pid
+    except Exception:
+        return None
+
+
 def stop_server() -> dict:
-    """Para el servidor propio. Seguro de llamar aunque no esté arrancado."""
+    """Para el servidor propio, aunque lo arrancara otra ejecución."""
     global _process, _client
+    import os
     with _lock:
         process = _process
         _process = None
         _client = None
 
     if process is None or process.poll() is not None:
+        huerfano = _orphan_pid()
+        if huerfano is not None:
+            try:
+                os.kill(huerfano, 15)
+                _log.info("Servidor de conceptos huérfano (pid %d) detenido",
+                          huerfano)
+                _pid_file().unlink(missing_ok=True)
+                return {"ok": True, "pid": huerfano, "orphan": True}
+            except Exception as exc:
+                return {"ok": False, "error": f"no pude pararlo: {exc}"}
         return {"ok": True, "note": "no estaba arrancado"}
 
     try:
