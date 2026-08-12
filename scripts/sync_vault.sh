@@ -69,10 +69,32 @@ fi
 pendientes="$(git status --porcelain | wc -l | tr -d ' ')"
 
 if [ "${1:-}" = "--status" ]; then
+    total="$(find . -name '*.md' -not -path './.obsidian/*' | wc -l | tr -d ' ')"
+    sincronizadas="$(git ls-files '*.md' | wc -l | tr -d ' ')"
+    excluidas=$((total - sincronizadas))
+
     echo "Vault:   $VAULT"
     echo "Remoto:  ${remoto:-(ninguno)}"
-    echo "Notas:   $(find . -name '*.md' -not -path './.obsidian/*' | wc -l | tr -d ' ')"
+    echo "Notas:   $total en total"
+    echo "         $sincronizadas respaldadas en el remoto"
     echo "Cambios sin guardar: $pendientes"
+
+    # Distinguir «respaldadas» de «existen» no es un adorno: sin esto, un
+    # «14 notas, 0 cambios sin guardar» se lee como «las 14 están a salvo»,
+    # y las excluidas solo viven en este equipo. Justo al revés de lo que
+    # uno asume al ver un estado en verde.
+    if [ "$excluidas" -gt 0 ]; then
+        echo
+        rojo "⚠️  $excluidas nota(s) NO se respaldan (solo en este equipo):"
+        find . -name '*.md' -not -path './.obsidian/*' \
+            | sed 's#^\./##' \
+            | git check-ignore --stdin 2>/dev/null \
+            | sed 's/^/     /'
+        gris "     Excluidas a propósito en .gitignore del vault."
+        gris "     Si pierdes este Mac, se pierden. Cópialas aparte si importan."
+    fi
+
+    echo
     git --no-pager log --oneline -5 2>/dev/null || echo "(sin commits todavía)"
     exit 0
 fi
