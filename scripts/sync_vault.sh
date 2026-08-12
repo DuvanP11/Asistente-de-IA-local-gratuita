@@ -89,14 +89,21 @@ fi
 [ -z "$remoto" ] && { gris "   sin remoto configurado; solo historial local"; exit 0; }
 
 # ── Bajar lo de otros equipos ─────────────────────────────────────────
-# --rebase para que el historial quede lineal en vez de lleno de merges
-# automáticos, que en un vault no aportan nada y estorban al leer el log.
-if ! git pull --rebase --autostash -q origin main 2>/dev/null; then
-    rojo "⚠️  Conflicto al fusionar. NO se ha perdido nada:"
-    rojo "   tus cambios están en el commit local, el rebase quedó a medias."
-    echo "   Resuélvelo con:  cd \"$VAULT\" && git status"
-    echo "   O deshaz con:    git rebase --abort"
-    exit 1
+# Solo si el remoto ya tiene rama: en un repo recién creado no existe, y
+# `pull` fallaría con un error de conflicto que no lo es. Es exactamente el
+# caso de la primera sincronización, así que conviene distinguirlo.
+if git ls-remote --exit-code --heads origin main >/dev/null 2>&1; then
+    # --rebase para que el historial quede lineal en vez de lleno de merges
+    # automáticos, que en un vault no aportan nada y estorban al leer el log.
+    if ! git pull --rebase --autostash -q origin main 2>/dev/null; then
+        rojo "⚠️  Conflicto al fusionar. NO se ha perdido nada:"
+        rojo "   tus cambios están en el commit local, el rebase quedó a medias."
+        echo "   Resuélvelo con:  cd \"$VAULT\" && git status"
+        echo "   O deshaz con:    git rebase --abort"
+        exit 1
+    fi
+else
+    gris "   el remoto está vacío; esta es la primera subida"
 fi
 
 # ── Subir ─────────────────────────────────────────────────────────────
