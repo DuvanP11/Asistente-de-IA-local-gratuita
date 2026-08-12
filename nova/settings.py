@@ -101,6 +101,12 @@ class Settings:
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "qwen3:14b"
     ollama_embed_model: str = "nomic-embed-text"
+    # Modelo dedicado a tareas de código. Aparte del general a propósito: un
+    # 7B especializado programa mejor que un 14B generalista, y sobre todo
+    # ocupa 4,7 GB en vez de 9,3. En 16 GB de RAM esa diferencia decide si
+    # Nova puede tener el modelo cargado mientras hace otra cosa.
+    # Vacío = usar `ollama_model` para todo, como antes.
+    ollama_code_model: str = "qwen2.5-coder:7b"
     ollama_timeout: int = 120
     ollama_connect_timeout: int = 5
     ollama_retries: int = 2
@@ -324,6 +330,7 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.ollama_host = str(get("OLLAMA_HOST", s.ollama_host)).rstrip("/")
     s.ollama_model = str(get("OLLAMA_MODEL", s.ollama_model))
     s.ollama_embed_model = str(get("OLLAMA_EMBED_MODEL", s.ollama_embed_model))
+    s.ollama_code_model = str(get("OLLAMA_CODE_MODEL", s.ollama_code_model)).strip()
     s.ollama_timeout = _as_int(get("OLLAMA_TIMEOUT"), s.ollama_timeout)
     s.ollama_connect_timeout = _as_int(get("OLLAMA_CONNECT_TIMEOUT"), s.ollama_connect_timeout)
     s.ollama_retries = _as_int(get("OLLAMA_RETRIES"), s.ollama_retries)

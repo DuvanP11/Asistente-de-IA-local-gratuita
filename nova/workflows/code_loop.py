@@ -103,7 +103,8 @@ class CodeLoop:
         prompt = f"Tarea: {task}"
         if context:
             prompt += f"\n\nContexto adicional:\n{context}"
-        raw = get_router().think(prompt, system=self.SYSTEM, temperature=0.2)
+        raw = get_router().think(prompt, system=self.SYSTEM, temperature=0.2,
+                                 model=self._modelo_codigo())
         return _strip_code_fences(raw)
 
     def _fix(self, task: str, code: str, error: str, attempt: int) -> str:
@@ -116,8 +117,28 @@ class CodeLoop:
             f"Intento {attempt}. Devuelve el archivo COMPLETO y corregido, "
             f"solo código."
         )
-        raw = get_router().think(prompt, system=self.SYSTEM, temperature=0.1)
+        raw = get_router().think(prompt, system=self.SYSTEM, temperature=0.1,
+                                 model=self._modelo_codigo())
         return _strip_code_fences(raw)
+
+    def _modelo_codigo(self) -> str | None:
+        """Modelo especializado, o None para usar el general de Nova.
+
+        Devuelve None si no está descargado en vez de fallar: pedirle a Ollama
+        un modelo que no tiene aborta la tarea entera, y programar con el
+        modelo general es peor pero funciona.
+        """
+        nombre = getattr(self._settings, "ollama_code_model", "").strip()
+        if not nombre or nombre == self._settings.ollama_model:
+            return None
+        try:
+            from nova.brain.ollama_client import get_ollama
+            if nombre.split(":")[0] not in str(get_ollama().list_models()):
+                _log.info("«%s» no está descargado; uso el modelo general", nombre)
+                return None
+        except Exception:
+            return None
+        return nombre
 
     # ── Ciclo principal ───────────────────────────────────────────────
 

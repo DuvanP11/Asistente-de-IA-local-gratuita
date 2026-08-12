@@ -112,8 +112,14 @@ class LLMRouter:
 
     def think(self, prompt: str, *, system: str | None = None,
               temperature: float = 0.7, prefer: str | None = None,
-              context: list[dict] | None = None) -> str:
-        """Una pregunta, una respuesta de texto. Elige backend solo."""
+              context: list[dict] | None = None,
+              model: str | None = None) -> str:
+        """Una pregunta, una respuesta de texto. Elige backend solo.
+
+        `model` fuerza un modelo concreto de Ollama para esta llamada. Se usa
+        para mandar las tareas de código al modelo especializado sin cambiar
+        el modelo general de Nova. Se ignora si responde Gemini.
+        """
         backend = self.choose(prefer)
 
         if backend == "ollama":
@@ -122,7 +128,8 @@ class LLMRouter:
                 messages = list(context or [])
                 messages.append({"role": "user", "content": prompt})
                 out = get_ollama().chat(
-                    messages, system=system, temperature=temperature)
+                    messages, system=system, temperature=temperature,
+                    model=model or None)
                 self._last_backend = "ollama"
                 return _strip_thinking(out)
             except Exception as exc:
