@@ -16,6 +16,11 @@ config/*
 
 # ── Memoria personal del asistente ──
 memory/long_term.json
+# Copias que deja la migración al vault de Obsidian: mismo contenido personal.
+memory/long_term.*.bak.json
+# El vault vive fuera del repo (~/Documents/Obsidian Vault por defecto), así
+# que no hace falta ignorarlo. Si alguien lo mueve dentro del proyecto, que lo
+# añada aquí: son recuerdos personales, no código.
 
 # ── Logs ──
 *.log

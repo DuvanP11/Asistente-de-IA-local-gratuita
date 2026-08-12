@@ -13,9 +13,22 @@ import sounddevice as sd
 from google import genai
 from google.genai import types
 from ui import JarvisUI
-from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
-)
+# La memoria vive en el vault de Obsidian; `nova.memory` elige almacén y cae
+# al JSON de siempre si la carpeta no está accesible. El try/except es por si
+# el paquete modular entero falla: antes que arrancar sin memoria, se arranca
+# con la de antes.
+try:
+    from nova.memory import (
+        load_memory, update_memory, format_memory_for_prompt, recall,
+    )
+except Exception as _mem_exc:                       # pragma: no cover
+    print(f"[Memory] ⚠️ paquete modular no disponible ({_mem_exc!r}); uso el JSON")
+    from memory.memory_manager import (
+        load_memory, update_memory, format_memory_for_prompt,
+    )
+
+    def recall(query: str, top_k: int = 5) -> list:
+        return []
 
 from actions.file_processor import file_processor
 from actions.flight_finder     import flight_finder
@@ -531,6 +544,28 @@ TOOL_DECLARATIONS = [
         }
     },
     {
+        "name": "search_memory",
+        "description": (
+            "Search long-term memory for something you do not see in your context. "
+            "Only part of the memory fits in the prompt — the rest lives in the vault "
+            "and is reachable ONLY through this tool. "
+            "Call it whenever the user refers to something from the past that you do "
+            "not recognise ('lo que te conté', 'el proyecto ese', 'como te dije'), "
+            "BEFORE saying you do not remember. Saying 'no me acuerdo' without having "
+            "called this tool first is a mistake."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "query": {
+                    "type": "STRING",
+                    "description": "What to look for, in natural language (e.g. 'portal de fraude', 'su hermana')"
+                },
+            },
+            "required": ["query"]
+        }
+    },
+    {
         "name": "plan_progress",
         "description": (
             "Returns the señor's progress on his personal 90-day plan: current day, "
@@ -1030,6 +1065,24 @@ class JarvisLive:
             return types.FunctionResponse(
                 id=fc.id, name=name,
                 response={"result": "ok", "silent": True}
+            )
+
+        if name == "search_memory":
+            query   = args.get("query", "")
+            # La búsqueda va a disco (y quizá a Ollama para el embedding), así
+            # que fuera del hilo del bucle de audio: bloquearlo cortaría la voz.
+            loop    = asyncio.get_event_loop()
+            hits    = await loop.run_in_executor(None, lambda: recall(query, top_k=6))
+            results = [h.text for h in hits] if hits else []
+            print(f"[Memory] 🔎 search_memory({query!r}) → {len(results)} resultado(s)")
+            if not self.ui.muted:
+                self.ui.set_state("LISTENING")
+            return types.FunctionResponse(
+                id=fc.id, name=name,
+                response={
+                    "result": results or "Nada en la memoria sobre eso.",
+                    "silent": True,
+                }
             )
 
         loop   = asyncio.get_event_loop()
