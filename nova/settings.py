@@ -135,6 +135,12 @@ class Settings:
     enable_obsidian_memory: bool = True
     obsidian_vault: str = "~/Documents/Obsidian Vault"
     obsidian_subdir: str = "Nova"
+    # Respalda el vault en su repo privado cuando la memoria cambia. Lo hace
+    # Nova y no launchd porque TCC bloquea a los agentes el acceso a
+    # ~/Documents; ver `_schedule_sync` en nova/memory/obsidian.py.
+    obsidian_autosync: bool = True
+    # Segundos de espera para agrupar cambios seguidos en un solo respaldo.
+    obsidian_autosync_delay: int = 120
     # Tope de lo que se INYECTA en el prompt, no de lo que se guarda. Lo que
     # no cabe se omite del prompt; en el vault se queda entero.
     memory_prompt_budget: int = 6000
@@ -370,6 +376,9 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.enable_obsidian_memory = _as_bool(get("ENABLE_OBSIDIAN_MEMORY"), s.enable_obsidian_memory)
     s.obsidian_vault = str(get("OBSIDIAN_VAULT", s.obsidian_vault)).strip()
     s.obsidian_subdir = str(get("OBSIDIAN_SUBDIR", s.obsidian_subdir)).strip() or "Nova"
+    s.obsidian_autosync = _as_bool(get("OBSIDIAN_AUTOSYNC"), s.obsidian_autosync)
+    s.obsidian_autosync_delay = max(
+        5, _as_int(get("OBSIDIAN_AUTOSYNC_DELAY"), s.obsidian_autosync_delay))
     s.memory_prompt_budget = _as_int(get("MEMORY_PROMPT_BUDGET"), s.memory_prompt_budget)
 
     s.max_fix_attempts = _as_int(get("MAX_FIX_ATTEMPTS"), s.max_fix_attempts)

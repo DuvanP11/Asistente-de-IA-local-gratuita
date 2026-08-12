@@ -297,6 +297,7 @@ def update_memory(memory_update: dict) -> dict:
             _rebuild_index(root)
             _log.info("Memoria actualizada: %s", ", ".join(changed))
             print(f"[Memory] 💾 Obsidian: {', '.join(changed)}")
+            _schedule_sync()
 
     # Indexado semántico, siempre después de que el guardado ya esté hecho:
     # si esto falla, el recuerdo ya está a salvo en el vault.
@@ -340,6 +341,7 @@ def forget(key: str, category: str = "notes") -> str:
             _log.error("No pude archivar %s/%s: %r", category, key, exc)
             return f"Not found: {category}/{key}"
         _rebuild_index(root)
+        _schedule_sync()
 
     _forget_semantic(category, key)
     return f"Forgotten: {category}/{key}"
@@ -505,6 +507,69 @@ def rebuild_index() -> bool:
     with _lock:
         _rebuild_index(root)
     return True
+
+
+# ── Respaldo automático al repo privado ───────────────────────────────
+#
+# Lo hace Nova y no un agente de launchd por una razón de macOS: TCC bloquea
+# a los agentes el acceso a ~/Documents y ~/Downloads, así que un LaunchAgent
+# no puede ni leer el script ni tocar el vault sin Acceso a Disco Completo —
+# que habría que concederle a /bin/bash, es decir, a cualquier script del
+# sistema. Nova ya tiene ese acceso porque la lanza el usuario.
+#
+# Y encima el disparador es mejor: se respalda cuando la memoria cambia, que
+# es exactamente cuando hay algo que respaldar.
+
+_sync_timer = None
+
+
+def _schedule_sync() -> None:
+    """Programa un respaldo, agrupando los cambios seguidos en uno solo.
+
+    Nova suele guardar varias cosas en ráfaga (una conversación deja tres o
+    cuatro recuerdos). Sin agrupar saldrían tres o cuatro commits de un
+    segundo de diferencia y otros tantos push. El temporizador se reinicia con
+    cada cambio: se sincroniza cuando la ráfaga para.
+    """
+    global _sync_timer
+    try:
+        from nova.settings import get_settings
+        settings = get_settings()
+        if not settings.obsidian_autosync:
+            return
+        script = settings.base_dir / "scripts" / "sync_vault.sh"
+        if not script.exists():
+            return
+
+        import subprocess
+        import threading
+
+        def lanzar() -> None:
+            try:
+                log = settings.logs_dir / "vault-sync.log"
+                log.parent.mkdir(parents=True, exist_ok=True)
+                with open(log, "a", encoding="utf-8") as salida:
+                    salida.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
+                    salida.flush()
+                    # Sin `check`: que falle el respaldo (sin red, conflicto)
+                    # no puede propagarse a Nova. El recuerdo ya está en disco;
+                    # el respaldo se reintenta al siguiente cambio.
+                    subprocess.run(
+                        ["/bin/bash", str(script)],
+                        stdout=salida, stderr=salida,
+                        timeout=120, cwd=str(settings.base_dir),
+                    )
+            except Exception as exc:
+                _log.debug("respaldo del vault omitido: %r", exc)
+
+        with _lock:
+            if _sync_timer is not None:
+                _sync_timer.cancel()
+            _sync_timer = threading.Timer(settings.obsidian_autosync_delay, lanzar)
+            _sync_timer.daemon = True     # no impide que Nova cierre
+            _sync_timer.start()
+    except Exception as exc:
+        _log.debug("no pude programar el respaldo: %r", exc)
 
 
 # ── Memoria semántica (opcional, nunca bloqueante) ────────────────────

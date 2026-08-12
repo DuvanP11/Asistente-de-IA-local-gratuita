@@ -43,6 +43,12 @@ def vault_aislado(tmp_path, monkeypatch):
 
     monkeypatch.setattr(obsidian_module, "get_vault_dir", lambda: vault)
     monkeypatch.setenv("OBSIDIAN_VAULT", str(tmp_path / "vault-test"))
+
+    # Y que ningún test dispare un respaldo de verdad: `update_memory` programa
+    # uno en cada guardado, y eso lanzaría git y push contra el repo real.
+    monkeypatch.setattr(obsidian_module, "_schedule_sync", lambda: None)
+    monkeypatch.setenv("OBSIDIAN_AUTOSYNC", "false")
+
     yield vault
 
 
