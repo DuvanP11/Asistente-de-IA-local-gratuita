@@ -34,7 +34,7 @@ from nova.logging_setup import get_logger
 
 _log = get_logger("app")
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 # ──────────────────────────────────────────────────────────────────────
 #  Migraciones. La posición en la lista es el número de versión (1-based).
@@ -225,6 +225,32 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX IF NOT EXISTS idx_designer_ops_project
         ON designer_operations(project_id, id DESC);
+    """,
+
+    # ── v6: índice de código ──────────────────────────────────────────
+    # Tabla propia y no `semantic_memory` a propósito: ahí viven los
+    # recuerdos personales, y mezclar código con ellos haría que preguntar
+    # «¿qué sabes de mí?» devolviera funciones. Además el código se reindexa
+    # entero al cambiar un archivo, y ese borrado masivo no puede compartir
+    # tabla con la memoria del usuario.
+    """
+    CREATE TABLE IF NOT EXISTS code_chunks (
+        id           TEXT PRIMARY KEY,
+        proyecto     TEXT NOT NULL,
+        archivo      TEXT NOT NULL,
+        linea_inicio INTEGER NOT NULL DEFAULT 1,
+        linea_fin    INTEGER NOT NULL DEFAULT 1,
+        simbolo      TEXT DEFAULT '',
+        texto        TEXT NOT NULL,
+        embedding    BLOB,
+        hash_archivo TEXT DEFAULT '',
+        created_at   REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_code_proyecto ON code_chunks(proyecto);
+    CREATE INDEX IF NOT EXISTS idx_code_archivo  ON code_chunks(proyecto, archivo);
+
+    CREATE VIRTUAL TABLE IF NOT EXISTS code_fts
+        USING fts5(id UNINDEXED, texto, simbolo, archivo);
     """,
 ]
 

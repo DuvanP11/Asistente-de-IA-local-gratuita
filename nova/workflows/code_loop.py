@@ -224,6 +224,13 @@ class CodeLoop:
         # ── Guardado, siempre con diff si el archivo ya existía ────────
         if result.ok and save_to:
             target = Path(save_to)
+
+            # La rama se crea ANTES de escribir, no después. Si se creara
+            # después, el archivo ya estaría sobrescrito cuando falle la
+            # creación de la rama, que es exactamente el caso en el que hace
+            # falta poder volver atrás.
+            repo = self._preparar_rama(target, task, progress)
+
             if target.exists():
                 result.diff = computer.diff_preview(target, code)
                 progress("diff", f"{target.name} ya existe")
@@ -231,6 +238,7 @@ class CodeLoop:
             if write.ok:
                 result.saved_to = str(target)
                 progress("guardado", str(target))
+                self._commit(repo, target, task, progress)
             else:
                 result.output += f"\n[No se guardó: {write.blocked_reason or write.stderr}]"
 
@@ -256,6 +264,50 @@ class CodeLoop:
             pass
 
         return result
+
+    # ── Integración con Git ───────────────────────────────────────────
+    #
+    # Hasta ahora el ciclo sobrescribía el archivo y ya está: si el resultado
+    # era peor que el original, no había forma de volver. Con esto cada tarea
+    # deja un commit propio en una rama propia, así que revertir es `git
+    # checkout` en vez de reescribir a mano.
+    #
+    # Todo aquí es best-effort: si el archivo no está en un repo, o git falla,
+    # el ciclo sigue exactamente como antes. Versionar es una red, no un
+    # requisito para poder trabajar.
+
+    def _preparar_rama(self, target: Path, task: str, progress):
+        """Repo listo y en rama de trabajo, o None si no aplica."""
+        if not getattr(self._settings, "code_git_integration", True):
+            return None
+        try:
+            from nova.vcs import GitRepo
+            repo = GitRepo(target.parent if target.suffix else target)
+            if not repo.es_repo():
+                return None
+            r = repo.asegurar_rama_de_trabajo(f"nova/{_slug_tarea(task)}")
+            if r.ok and r.datos.get("creada"):
+                progress("rama", f"creada {r.datos['rama']}")
+            elif r.ok:
+                progress("rama", f"en {r.datos['rama']}")
+            return repo if r.ok else None
+        except Exception as exc:
+            _log.debug("integración git omitida: %r", exc)
+            return None
+
+    def _commit(self, repo, target: Path, task: str, progress) -> None:
+        if repo is None:
+            return
+        try:
+            mensaje = f"nova: {task.strip().splitlines()[0][:70]}"
+            r = repo.commit(mensaje, rutas=(str(target),))
+            if r.ok:
+                progress("commit", f"{r.datos.get('sha','')} en {r.datos.get('rama','')}")
+            else:
+                # No es un error del ciclo: el código está guardado igual.
+                _log.info("sin commit: %s", r.error)
+        except Exception as exc:
+            _log.debug("commit omitido: %r", exc)
 
     # ── Utilidades sueltas ────────────────────────────────────────────
 
@@ -285,6 +337,17 @@ class CodeLoop:
 
 
 _loop: CodeLoop | None = None
+
+
+def _slug_tarea(task: str) -> str:
+    """Descripción de la tarea → fragmento de nombre de rama legible."""
+    import re
+    import unicodedata
+    texto = unicodedata.normalize("NFKD", (task or "cambios").strip().lower())
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    texto = re.sub(r"[^\w\s-]", "", texto)
+    texto = re.sub(r"[\s_-]+", "-", texto).strip("-")
+    return texto[:40] or "cambios"
 
 
 def get_code_loop() -> CodeLoop:

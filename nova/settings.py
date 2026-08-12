@@ -135,6 +135,10 @@ class Settings:
     require_confirm_dangerous: bool = True
     allow_outside_project: bool = False
     interpreter_backend: str = "native"   # native | open-interpreter
+    # Cada tarea de código deja rama y commit propios cuando el archivo está
+    # dentro de un repo git. Es estrictamente más seguro que sobrescribir sin
+    # historial, que es lo que se hacía antes.
+    code_git_integration: bool = True
 
     # ── Navegador ──────────────────────────────────────────────────────
     browser_channel: str = "chrome"       # chrome | chromium | msedge
@@ -349,6 +353,7 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.require_confirm_dangerous = _as_bool(get("REQUIRE_CONFIRM_DANGEROUS"), s.require_confirm_dangerous)
     s.allow_outside_project = _as_bool(get("ALLOW_OUTSIDE_PROJECT"), s.allow_outside_project)
     s.interpreter_backend = str(get("INTERPRETER_BACKEND", s.interpreter_backend)).lower().strip()
+    s.code_git_integration = _as_bool(get("CODE_GIT_INTEGRATION"), s.code_git_integration)
 
     s.browser_channel = str(get("BROWSER_CHANNEL", s.browser_channel)).lower().strip()
     s.browser_headless = _as_bool(get("BROWSER_HEADLESS"), s.browser_headless)
