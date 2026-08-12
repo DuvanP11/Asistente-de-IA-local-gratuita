@@ -1,0 +1,21 @@
+{
+  "_comentario": "Plantilla. Cópiala a config/perfil.json y rellénala con tus datos: cp config/perfil.example.json config/perfil.json — perfil.json NO se versiona.",
+
+  "nombre_completo": "Tu Nombre",
+  "marca": "TuMarca",
+  "calendly": "https://calendly.com/tu-usuario/30min",
+
+  "_perfil_profesional": "Las líneas que describen tu experiencia. Van al prompt de generación de mensajes, así que escríbelas como se las contarías a alguien que va a redactar en tu nombre.",
+  "perfil_profesional": [
+    "Tu cargo y años de experiencia. Dónde trabajas actualmente.",
+    "Tu actividad independiente o marca propia, si la tienes.",
+    "Tus especialidades técnicas.",
+    "Tus logros medibles y verificables."
+  ],
+
+  "_cuentas_google": "Solo se usan para recordarte con cuál cuenta autenticarte en el flujo OAuth. Los tokens viven en config/*_token.json, no aquí.",
+  "cuentas_google": {
+    "principal": "tu-cuenta-principal@ejemplo.com",
+    "marca": "tu-cuenta-de-marca@gmail.com"
+  }
+}

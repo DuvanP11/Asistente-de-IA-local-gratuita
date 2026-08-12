@@ -13,9 +13,12 @@ __pycache__/
 # bytenova_social.json, tls.crt, tls.key, plan_90d.pdf, etc.
 config/*
 !config/__init__.py
+# La plantilla sí se versiona; perfil.json (con los datos reales) no.
+!config/perfil.example.json
 
 # ── Memoria personal del asistente ──
 memory/long_term.json
+memory/long_term.*.bak.json
 
 # ── Logs ──
 *.log
