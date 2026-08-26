@@ -18,6 +18,7 @@ firma que un modelo de 7B pueda acertar a la primera.
 
 from __future__ import annotations
 
+import ast
 import fnmatch
 import os
 import re
@@ -307,6 +308,108 @@ registrar(Herramienta(
     nombre="arbol", firma="arbol(ruta='.', profundidad=2)",
     descripcion="Estructura de carpetas, para orientarse al empezar.",
     fn=_arbol, args=("ruta", "profundidad")))
+
+
+def _calcular(expresion: str = "", **_) -> Resultado:
+    """Aritmética exacta. El modelo no calcula de cabeza.
+
+    Un 7B se equivoca en cuentas de tres cifras con total aplomo: en una
+    prueba dio 204000 × 1,19 = 245.760 en vez de 242.760, con el
+    procedimiento explicado paso a paso y bien. El razonamiento estaba bien;
+    la multiplicación, no. Y una respuesta segura y equivocada es peor que
+    una duda.
+
+    Se evalúa sobre el AST, no con `eval`. `eval` sobre texto del modelo es
+    ejecución arbitraria disfrazada de calculadora: bastaría un
+    `__import__("os").system(...)` dentro de la expresión. Aquí solo pasan
+    números y operadores; cualquier otro nodo se rechaza por lo que es, no
+    por lo que parece.
+    """
+    import ast
+    import math
+
+    expresion = (expresion or "").strip()
+    if not expresion:
+        return Resultado(False, "dime qué calcular")
+    # Los miles a la colombiana (240.000) y a la inglesa (240,000) llegan
+    # los dos; se limpian los separadores que no son el decimal.
+    limpia = expresion.replace("_", "")
+    if re.search(r"\d,\d{3}\b", limpia):
+        limpia = re.sub(r"(\d),(\d{3})\b", r"\1\2", limpia)
+    if re.search(r"\d\.\d{3}\b", limpia):
+        limpia = re.sub(r"(\d)\.(\d{3})\b", r"\1\2", limpia)
+
+    permitidas = {
+        "abs": abs, "round": round, "min": min, "max": max, "sum": sum,
+        "int": int, "float": float, "pow": pow,
+        "sqrt": math.sqrt, "floor": math.floor, "ceil": math.ceil,
+        "log": math.log, "log10": math.log10, "exp": math.exp,
+        "sin": math.sin, "cos": math.cos, "tan": math.tan,
+        "pi": math.pi, "e": math.e,
+    }
+    binarios = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod,
+                ast.Pow)
+
+    def evaluar(nodo):
+        if isinstance(nodo, ast.Expression):
+            return evaluar(nodo.body)
+        if isinstance(nodo, ast.Constant):
+            if isinstance(nodo.value, (int, float)):
+                return nodo.value
+            raise ValueError(f"solo números, no {type(nodo.value).__name__}")
+        if isinstance(nodo, ast.BinOp) and isinstance(nodo.op, binarios):
+            return _OPERADORES[type(nodo.op)](evaluar(nodo.left),
+                                              evaluar(nodo.right))
+        if isinstance(nodo, ast.UnaryOp) and isinstance(nodo.op,
+                                                        (ast.UAdd, ast.USub)):
+            valor = evaluar(nodo.operand)
+            return valor if isinstance(nodo.op, ast.UAdd) else -valor
+        if isinstance(nodo, ast.Name) and nodo.id in permitidas:
+            return permitidas[nodo.id]
+        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name) \
+                and nodo.func.id in permitidas:
+            if nodo.keywords:
+                raise ValueError("sin argumentos con nombre")
+            return permitidas[nodo.func.id](*[evaluar(a) for a in nodo.args])
+        if isinstance(nodo, (ast.List, ast.Tuple)):
+            return [evaluar(e) for e in nodo.elts]
+        raise ValueError(f"no permitido: {type(nodo).__name__}")
+
+    try:
+        arbol = ast.parse(limpia, mode="eval")
+        valor = evaluar(arbol)
+    except ZeroDivisionError:
+        return Resultado(False, "división por cero")
+    except SyntaxError:
+        return Resultado(False, f"«{expresion}» no es una expresión válida")
+    except Exception as exc:
+        return Resultado(False, f"no puedo calcular eso: {exc}")
+
+    if isinstance(valor, float):
+        # Redondeo a 6 decimales para que 0.1+0.2 no salga con la cola de
+        # coma flotante, pero sin perder precisión de verdad.
+        redondeado = round(valor, 6)
+        texto = (f"{int(redondeado)}" if redondeado == int(redondeado)
+                 else f"{redondeado}")
+    else:
+        texto = str(valor)
+    return Resultado(True, f"{expresion} = {texto}", detalle=texto)
+
+
+import operator as _op
+
+_OPERADORES = {
+    ast.Add: _op.add, ast.Sub: _op.sub, ast.Mult: _op.mul,
+    ast.Div: _op.truediv, ast.FloorDiv: _op.floordiv,
+    ast.Mod: _op.mod, ast.Pow: _op.pow,
+}
+
+
+registrar(Herramienta(
+    nombre="calcular", firma="calcular(expresion)",
+    descripcion=("Calcula una expresión aritmética con exactitud. Úsala "
+                 "SIEMPRE que haya números: no hagas la cuenta de cabeza."),
+    fn=_calcular, args=("expresion",)))
 
 
 def _git(accion: str = "estado", **_) -> Resultado:

@@ -7,6 +7,7 @@ sobre el modelo local.
 ./novacode                      # sobre la carpeta actual
 ./novacode ~/dev/mi-proyecto
 ./novacode -p "¿dónde se valida el token?"    # una pregunta y sale
+./novacode -c                   # retoma la última sesión de este proyecto
 ./novacode --auto               # sin preguntar (con el git limpio)
 ```
 
@@ -28,7 +29,7 @@ tú  →  modelo  →  <tool>{"name":"leer",...}</tool>  →  ¿permiso?  →  r
 
 | Módulo | Qué hace |
 |---|---|
-| `tools.py` | Las 9 herramientas. Catálogo cerrado |
+| `tools.py` | Las 10 herramientas. Catálogo cerrado |
 | `protocol.py` | Cómo pide el modelo una herramienta y cómo se le entiende |
 | `session.py` | La conversación y la poda de contexto |
 | `agent.py` | El bucle, los permisos y las recuperaciones |
@@ -49,6 +50,13 @@ igual si llegan.
 calcula el resultado y se enseña el diff de verdad, no un «voy a editar
 auth.py». Aprobar a ciegas no es aprobar. `leer`, `buscar` y `listar` no
 preguntan; `editar`, `escribir` y `ejecutar`, siempre.
+
+**El modelo no hace cuentas.** En una prueba dio 204.000 × 1,19 = 245.760 en
+vez de 242.760, con el procedimiento explicado y bien: el razonamiento
+estaba bien y la multiplicación no. Por eso existe `calcular`, que evalúa
+sobre el AST —nunca `eval`, que sobre texto del modelo es ejecución
+arbitraria disfrazada de calculadora— y por eso el prompt le prohíbe
+calcular de cabeza.
 
 **El proyecto es una frontera.** Todo se resuelve contra la carpeta de
 trabajo y nada puede salirse: `../../etc/passwd` se rechaza, igual que
@@ -89,7 +97,9 @@ su propio trabajo en vez de dar por bueno lo que escribió.
 `/index` indexa el proyecto para que `buscar_codigo` busque por significado;
 sin él, `buscar` sigue funcionando por texto.
 
-Ctrl-C corta lo que esté haciendo. Ctrl-D sale. Las sesiones se guardan solas
+Ctrl-C corta lo que esté haciendo y vuelve al prompt. Ctrl-D sale. Un Enter
+en vacío no hace nada — que parezca obvio no quita que la primera versión
+cerrase la sesión con él. Las sesiones se guardan solas
 en `data/novacode/` y se retoman con `/resume`.
 
 ## Al añadir una herramienta

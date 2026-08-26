@@ -417,3 +417,154 @@ class TestLanzador:
                            capture_output=True, text=True, timeout=60)
         assert r.returncode == 1
         assert "No encuentro el entorno" in r.stderr
+
+
+class TestCalculadora:
+    """El modelo no calcula de cabeza: se equivoca y suena convencido."""
+
+    def _calc(self, expresion):
+        from nova.novacode import tools
+        return tools._calcular(expresion)
+
+    def test_la_cuenta_que_el_modelo_falló(self):
+        """240000 con 15% de descuento y 19% de impuesto son 242.760.
+
+        El modelo dio 245.760, con el procedimiento explicado y bien. El
+        razonamiento estaba bien; la multiplicación, no.
+        """
+        assert self._calc("240000 * 0.85").detalle == "204000"
+        assert self._calc("204000 * 1.19").detalle == "242760"
+
+    def test_separadores_de_miles(self):
+        """Llegan a la colombiana y a la inglesa."""
+        assert self._calc("240.000 * 0.85").detalle == "204000"
+        assert self._calc("240,000 * 0.85").detalle == "204000"
+
+    def test_decimales_sin_cola_de_coma_flotante(self):
+        assert self._calc("0.1 + 0.2").detalle == "0.3"
+
+    def test_operadores_y_funciones(self):
+        assert self._calc("2**10").detalle == "1024"
+        assert self._calc("round(3.14159, 2)").detalle == "3.14"
+        assert self._calc("max(3, 9, 1)").detalle == "9"
+        assert self._calc("sqrt(144)").detalle == "12"
+
+    def test_division_por_cero(self):
+        r = self._calc("10/0")
+        assert not r.ok and "cero" in r.salida
+
+    def test_no_es_un_eval_disfrazado(self):
+        """`eval` sobre texto del modelo es ejecución arbitraria."""
+        venenos = [
+            '__import__("os").system("ls")',
+            'open("/etc/passwd").read()',
+            '(lambda: 1)()',
+            '[].__class__.__bases__',
+            'exec("x=1")',
+        ]
+        for v in venenos:
+            r = self._calc(v)
+            assert not r.ok, f"{v} no debería evaluarse"
+
+    def test_vacio(self):
+        assert not self._calc("").ok
+
+    def test_no_pide_permiso(self):
+        """Calcular no muta nada."""
+        from nova.novacode import tools
+        assert not tools.get("calcular").muta
+
+
+class TestRepl:
+    def test_enter_en_vacio_no_cierra_la_sesion(self, monkeypatch):
+        """El fallo que reportó Duvan: un Enter de más y se salía."""
+        from nova.novacode import render
+
+        respuestas = iter(["", "   ", "algo"])
+        monkeypatch.setattr(render.console, "input",
+                            lambda *a, **k: next(respuestas))
+        assert render.prompt_usuario() == ""      # Enter en vacío
+        assert render.prompt_usuario() == ""      # solo espacios
+        assert render.prompt_usuario() == "algo"
+
+    def test_solo_ctrl_d_devuelve_none(self, monkeypatch):
+        from nova.novacode import render
+
+        def eof(*a, **k):
+            raise EOFError
+
+        monkeypatch.setattr(render.console, "input", eof)
+        assert render.prompt_usuario() is None
+
+    def test_ctrl_c_no_cierra(self, monkeypatch):
+        from nova.novacode import render
+
+        def interrumpe(*a, **k):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(render.console, "input", interrumpe)
+        # "" y no None: el bucle vuelve a preguntar en vez de salir.
+        assert render.prompt_usuario() == ""
+
+    def test_el_bucle_solo_sale_con_none(self):
+        """El contrato del REPL, leído del propio código."""
+        import ast
+        fuente = (Path(__file__).resolve().parent.parent
+                  / "nova" / "novacode" / "cli.py").read_text(encoding="utf-8")
+        arbol = ast.parse(fuente)
+        comparaciones = [n for n in ast.walk(arbol)
+                         if isinstance(n, ast.Compare)
+                         and isinstance(n.left, ast.Name)
+                         and n.left.id == "linea"
+                         and any(isinstance(c, ast.Is) for c in n.ops)]
+        assert comparaciones, "el bucle debe distinguir None de cadena vacía"
+
+
+class TestContinuar:
+    def test_retoma_la_ultima_del_proyecto(self, tmp_path, monkeypatch):
+        from nova.novacode import session as mod
+        monkeypatch.setattr(mod, "_carpeta_sesiones", lambda: tmp_path)
+
+        uno = mod.Sesion(tmp_path, modelo="x")
+        uno.usuario("primera")
+        uno.guardar()
+        dos = mod.Sesion(tmp_path, modelo="x")
+        dos.usuario("segunda")
+        dos.guardar()
+
+        assert mod.ultima_sesion(tmp_path) == dos.id
+
+    def test_no_mezcla_proyectos(self, tmp_path, monkeypatch):
+        """Retomar en un repo la conversación de otro es peor que empezar."""
+        from nova.novacode import session as mod
+        monkeypatch.setattr(mod, "_carpeta_sesiones", lambda: tmp_path)
+
+        otro = tmp_path / "otro_proyecto"
+        otro.mkdir()
+
+        aqui = mod.Sesion(tmp_path, modelo="x")
+        aqui.usuario("la de este proyecto")
+        aqui.guardar()
+        alla = mod.Sesion(otro, modelo="x")
+        alla.usuario("la del otro")
+        alla.guardar()
+
+        assert mod.ultima_sesion(tmp_path) == aqui.id
+        assert mod.ultima_sesion(otro) == alla.id
+
+    def test_ignora_las_vacias(self, tmp_path, monkeypatch):
+        """Una sesión sin turnos no es nada que retomar."""
+        from nova.novacode import session as mod
+        monkeypatch.setattr(mod, "_carpeta_sesiones", lambda: tmp_path)
+
+        con_algo = mod.Sesion(tmp_path, modelo="x")
+        con_algo.usuario("algo")
+        con_algo.guardar()
+        mod.Sesion(tmp_path, modelo="x").guardar()      # vacía, más reciente
+
+        assert mod.ultima_sesion(tmp_path) == con_algo.id
+
+    def test_sin_sesiones_devuelve_vacio(self, tmp_path, monkeypatch):
+        from nova.novacode import session as mod
+        monkeypatch.setattr(mod, "_carpeta_sesiones", lambda: tmp_path)
+        assert mod.ultima_sesion(tmp_path) == ""

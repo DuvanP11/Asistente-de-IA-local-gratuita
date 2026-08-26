@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="No preguntar antes de escribir (úsalo con git limpio)")
     ap.add_argument("--resume", default="",
                     help="Retoma una sesión por id")
+    ap.add_argument("-c", "--continue", dest="continuar", action="store_true",
+                    help="Retoma la última sesión de este proyecto")
     args = ap.parse_args(argv)
 
     raiz = Path(args.carpeta).expanduser().resolve()
@@ -45,10 +47,17 @@ def main(argv: list[str] | None = None) -> int:
 
     agente = Agente(raiz, modelo=args.model)
 
-    if args.resume:
-        cargada = Sesion.cargar(args.resume)
+    id_sesion = args.resume
+    if args.continuar and not id_sesion:
+        from nova.novacode.session import ultima_sesion
+        id_sesion = ultima_sesion(raiz)
+        if not id_sesion:
+            print(f"No hay ninguna sesión anterior sobre {raiz.name}.")
+
+    if id_sesion:
+        cargada = Sesion.cargar(id_sesion)
         if cargada is None:
-            print(f"No encuentro la sesión {args.resume}")
+            print(f"No encuentro la sesión {id_sesion}")
             return 1
         agente.sesion = cargada
         agente.proyecto = tools.usar_proyecto(cargada.raiz)
@@ -77,11 +86,11 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             render.console.print()
             continue
-        if not linea:
-            # Ctrl-D o línea vacía: solo se sale con la cadena vacía de EOF,
-            # que es lo que devuelve prompt_usuario al capturar EOFError.
+        if linea is None:            # Ctrl-D, y solo Ctrl-D
             render.console.print()
             break
+        if not linea:                # Enter en vacío: no pasa nada
+            continue
 
         if commands.es_comando(linea):
             if commands.ejecutar(agente, linea) == commands.SALIR:

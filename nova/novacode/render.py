@@ -50,12 +50,20 @@ def _ruta_corta(p: Path) -> str:
         return str(p)
 
 
-def prompt_usuario() -> str:
-    """Lee una línea. Devuelve '' si el usuario corta con Ctrl-D."""
+def prompt_usuario() -> str | None:
+    """Lee una línea del usuario.
+
+    Devuelve **None** solo con Ctrl-D (EOF), y `""` si se pulsó Enter sin
+    escribir nada. La diferencia importa: confundirlas hacía que un Enter de
+    más cerrara la sesión entera, que es exactamente lo que nadie espera de
+    un REPL. Ctrl-C tampoco sale: vuelve a preguntar.
+    """
     try:
         console.print()
         return console.input(f"[bold {PRINCIPAL}]> [/]").strip()
-    except (EOFError, KeyboardInterrupt):
+    except EOFError:
+        return None
+    except KeyboardInterrupt:
         return ""
 
 

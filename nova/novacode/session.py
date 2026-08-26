@@ -287,6 +287,24 @@ def _carpeta_sesiones() -> Path:
     return carpeta
 
 
+def ultima_sesion(raiz: str | Path | None = None) -> str:
+    """Id de la última sesión, opcionalmente filtrando por proyecto.
+
+    Filtrar por proyecto importa: retomar en `~/dev/handmouse` la
+    conversación que iba sobre el portal de monitoreo sería peor que empezar
+    de cero, porque el contexto viejo arrastra al modelo hacia el proyecto
+    equivocado sin que se note.
+    """
+    objetivo = str(Path(raiz).resolve()) if raiz else ""
+    for s in sesiones_recientes(limite=50):
+        if not s.get("turnos"):
+            continue                 # una sesión vacía no es nada que retomar
+        if objetivo and s.get("raiz") != objetivo:
+            continue
+        return s["id"]
+    return ""
+
+
 def sesiones_recientes(limite: int = 10) -> list[dict]:
     carpeta = _carpeta_sesiones()
     salida = []
