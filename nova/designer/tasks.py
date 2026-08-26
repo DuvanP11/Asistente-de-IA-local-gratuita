@@ -302,8 +302,14 @@ class TaskQueue:
                        traceback.format_exc())
         finally:
             task.finished_at = time.time()
-            task._done.set()
+            # Persistir ANTES de despertar a quien espera. Al revés hay una
+            # carrera: `wait()` retorna en cuanto se marca `_done`, así que
+            # quien esperaba podía consultar la tarea en SQLite y no
+            # encontrarla todavía. Se veía como un test intermitente y es un
+            # fallo de verdad: cualquiera que espere una tarea y lea su
+            # estado guardado puede leer el anterior.
             self._persist(task)
+            task._done.set()
 
     def _persist(self, task: Task) -> None:
         """Vuelca la tarea a SQLite. Nunca lanza: es contabilidad, no la tarea."""

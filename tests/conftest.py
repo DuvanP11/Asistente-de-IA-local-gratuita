@@ -62,6 +62,24 @@ def temp_home(tmp_path, monkeypatch):
         modulo = importlib.import_module(nombre)
         monkeypatch.setattr(modulo, atributo, None)
 
+    # Los loggers también. `get_logger` cachea sus handlers la primera vez,
+    # así que un logger creado antes del fixture sigue escribiendo en el
+    # logs/app.log de verdad — y ahí un ERROR de prueba es indistinguible de
+    # uno real. La sonda `errores_recientes` del self-healing los cuenta:
+    # sin esto, correr la suite deja a Nova "enferma" durante una hora.
+    import logging
+    import nova.logging_setup as logging_setup
+
+    for logger in list(logging_setup._configured.values()):
+        for handler in list(logger.handlers):
+            if isinstance(handler, logging.FileHandler):
+                logger.removeHandler(handler)
+                try:
+                    handler.close()
+                except Exception:
+                    pass
+    monkeypatch.setattr(logging_setup, "_configured", {})
+
     yield settings
 
     try:

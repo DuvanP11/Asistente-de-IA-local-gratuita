@@ -383,6 +383,28 @@ class TestCola:
         finally:
             cola.stop(timeout=2)
 
+    def test_se_persiste_antes_de_despertar_a_quien_espera(self, temp_home):
+        """`wait()` no puede retornar antes de que la tarea esté guardada.
+
+        Al revés era una carrera: quien esperaba una tarea y consultaba su
+        estado guardado podía leer el anterior. Se manifestaba como un test
+        intermitente, y era un fallo de verdad.
+        """
+        from nova.designer.tasks import TaskQueue
+        from nova.persistence.session import get_session_manager
+
+        cola = TaskQueue(workers=1)
+        try:
+            for i in range(15):
+                tarea = cola.submit("test", f"carrera {i}", lambda: "listo")
+                assert cola.wait(tarea.id, timeout=10) is not None
+                guardada = get_session_manager().get_task(tarea.id)
+                assert guardada is not None, \
+                    f"la vuelta {i} despertó antes de persistir"
+                assert guardada["status"] == "done"
+        finally:
+            cola.stop(timeout=2)
+
     def test_cancelar_solo_afecta_a_lo_que_no_empezo(self, temp_home):
         from nova.designer.tasks import TaskQueue, CANCELED
 
