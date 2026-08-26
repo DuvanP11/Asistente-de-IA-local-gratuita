@@ -230,7 +230,21 @@ def _designer_declarations() -> list:
         return []
 
 
+def _healing_declarations() -> list:
+    """Tools de autodiagnóstico, si el módulo está disponible y activo."""
+    try:
+        from nova.settings import get_settings
+        if not get_settings().enable_self_healing:
+            return []
+        from nova.healing.tools import HEALING_TOOL_DECLARATIONS
+        return list(HEALING_TOOL_DECLARATIONS)
+    except Exception as exc:
+        _log.debug("tools de self-healing no disponibles: %r", exc)
+        return []
+
+
 NOVA_TOOL_DECLARATIONS += _designer_declarations()
+NOVA_TOOL_DECLARATIONS += _healing_declarations()
 
 NOVA_TOOL_NAMES = {tool["name"] for tool in NOVA_TOOL_DECLARATIONS}
 
@@ -259,6 +273,12 @@ def _dispatch(name: str, args: dict) -> str:
                                          execute_designer_tool)
         if name in DESIGNER_TOOL_NAMES:
             return execute_designer_tool(name, args)
+
+    # La salud se atiende en su propio módulo por el mismo motivo: si el
+    # paquete `healing` falla, lo único que se pierde es saber cómo está.
+    if name == "nova_health":
+        from nova.healing.tools import execute_healing_tool
+        return execute_healing_tool(name, args)
 
     if name == "nova_recall":
         query = args.get("query", "")

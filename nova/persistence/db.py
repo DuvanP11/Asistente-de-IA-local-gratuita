@@ -34,7 +34,7 @@ from nova.logging_setup import get_logger
 
 _log = get_logger("app")
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # ──────────────────────────────────────────────────────────────────────
 #  Migraciones. La posición en la lista es el número de versión (1-based).
@@ -251,6 +251,47 @@ MIGRATIONS: list[str] = [
 
     CREATE VIRTUAL TABLE IF NOT EXISTS code_fts
         USING fts5(id UNINDEXED, texto, simbolo, archivo);
+    """,
+
+    # ── v7: memoria de incidentes del self-healing ────────────────────
+    # `firma` es la clave de todo: un hash estable del síntoma, para que el
+    # mismo fallo dos semanas después caiga en la misma fila y Nova pueda
+    # mirar qué funcionó la vez pasada antes de improvisar.
+    """
+    CREATE TABLE IF NOT EXISTS healing_incidents (
+        firma        TEXT PRIMARY KEY,
+        titulo       TEXT NOT NULL,
+        sintomas     TEXT NOT NULL DEFAULT '',
+        causa_raiz   TEXT NOT NULL DEFAULT '',
+        veces        INTEGER NOT NULL DEFAULT 1,
+        primera_vez  REAL NOT NULL,
+        ultima_vez   REAL NOT NULL,
+        resuelto     INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_healing_inc_ultima
+        ON healing_incidents(ultima_vez DESC);
+
+    CREATE TABLE IF NOT EXISTS healing_repairs (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        firma          TEXT NOT NULL,
+        event_id       TEXT NOT NULL DEFAULT '',
+        accion         TEXT NOT NULL,
+        parametros     TEXT NOT NULL DEFAULT '{}',
+        riesgo         TEXT NOT NULL DEFAULT 'LOW',
+        confianza      REAL NOT NULL DEFAULT 0.0,
+        diagnostico    TEXT NOT NULL DEFAULT '',
+        archivos       TEXT NOT NULL DEFAULT '[]',
+        comandos       TEXT NOT NULL DEFAULT '[]',
+        pruebas        TEXT NOT NULL DEFAULT '[]',
+        resultado      TEXT NOT NULL DEFAULT '',
+        rollback       INTEGER NOT NULL DEFAULT 0,
+        health_before  INTEGER,
+        health_after   INTEGER,
+        backup_dir     TEXT NOT NULL DEFAULT '',
+        created_at     REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_healing_rep_firma
+        ON healing_repairs(firma, created_at DESC);
     """,
 ]
 

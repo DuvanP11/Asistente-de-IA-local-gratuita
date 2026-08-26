@@ -190,6 +190,24 @@ class Settings:
     api_port: int = 8756
     api_token: str = ""                   # vacío → se genera uno al arrancar
 
+    # ── Self-healing (autodiagnóstico y reparación) ────────────────────
+    # Arranca en el modo más cobarde posible a propósito: mide y propone,
+    # pero no toca nada. `SELF_HEALING_AUTO_REPAIR=true` con
+    # `AUTO_REPAIR_MAX_RISK=LOW` es el primer escalón razonable.
+    enable_self_healing: bool = True
+    self_healing_auto_repair: bool = False
+    self_healing_auto_repair_max_risk: str = "LOW"
+    self_healing_max_repair_attempts: int = 3
+    self_healing_max_rollbacks: int = 2
+    self_healing_max_same_error: int = 3
+    # Cada cuánto mide el monitor, en segundos. 300 = 5 minutos: bastante
+    # para pillar una degradación, poco para notarse en el consumo.
+    self_healing_interval: float = 300.0
+    # Lecturas malas seguidas antes de dar un problema por real.
+    self_healing_histeresis: int = 2
+    # Días que se conservan los backups de reparación.
+    self_healing_backup_days: int = 30
+
     # ── Diseño 3D (módulo designer) ────────────────────────────────────
     # Todo apagable por separado: si el equipo no tiene Blender, o no se
     # quiere gastar disco en los modelos, se desactiva la pieza que sobra y
@@ -392,6 +410,28 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.api_host = str(get("API_HOST", s.api_host)).strip()
     s.api_port = _as_int(get("API_PORT"), s.api_port)
     s.api_token = str(get("API_TOKEN", s.api_token)).strip()
+
+    s.enable_self_healing = _as_bool(get("SELF_HEALING_ENABLED"),
+                                     s.enable_self_healing)
+    s.self_healing_auto_repair = _as_bool(get("SELF_HEALING_AUTO_REPAIR"),
+                                          s.self_healing_auto_repair)
+    # Un valor inválido cae a LOW, nunca a algo más permisivo: una errata
+    # en el .env no puede ser lo que autorice a Nova a tocar código.
+    _riesgo = str(get("AUTO_REPAIR_MAX_RISK", s.self_healing_auto_repair_max_risk)).strip().upper()
+    s.self_healing_auto_repair_max_risk = (
+        _riesgo if _riesgo in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else "LOW")
+    s.self_healing_max_repair_attempts = _as_int(
+        get("MAX_REPAIR_ATTEMPTS"), s.self_healing_max_repair_attempts)
+    s.self_healing_max_rollbacks = _as_int(
+        get("MAX_ROLLBACKS"), s.self_healing_max_rollbacks)
+    s.self_healing_max_same_error = _as_int(
+        get("MAX_SAME_ERROR"), s.self_healing_max_same_error)
+    s.self_healing_interval = _as_float(
+        get("SELF_HEALING_INTERVAL"), s.self_healing_interval)
+    s.self_healing_histeresis = _as_int(
+        get("SELF_HEALING_HISTERESIS"), s.self_healing_histeresis)
+    s.self_healing_backup_days = _as_int(
+        get("SELF_HEALING_BACKUP_DAYS"), s.self_healing_backup_days)
 
     s.enable_designer = _as_bool(get("ENABLE_DESIGNER"), s.enable_designer)
     s.enable_blender = _as_bool(get("ENABLE_BLENDER"), s.enable_blender)

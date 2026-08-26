@@ -1460,6 +1460,54 @@ class JarvisLive:
                                 print(f"[Nova] iniciativa falló: {exc!r}")
                             await asyncio.sleep(120)
                     tg.create_task(_iniciativa())
+                    async def _vigilar_salud():
+                        """Mide el estado de Nova cada tantos minutos.
+
+                        Corre en un hilo aparte (`to_thread`) porque las
+                        sondas hacen E/S de disco y de red: dentro del event
+                        loop cortarían el audio a mitad de frase, que es
+                        justo el fallo que este bucle viene a evitar.
+
+                        No habla nunca. Registra y, como mucho, deja el
+                        diagnóstico anotado para cuando alguien pregunte.
+                        Un monitor que interrumpe para decir que todo está
+                        bien es peor que no tener monitor.
+                        """
+                        try:
+                            from nova.healing import get_healing, is_available
+                            if not is_available():
+                                return
+                            healing = get_healing()
+                            intervalo = max(
+                                60.0,
+                                float(healing.settings.self_healing_interval))
+                        except Exception as exc:
+                            print(f"[Nova] self-healing no disponible: {exc!r}")
+                            return
+
+                        # Gracia: durante el arranque medio sistema está a
+                        # medias y todo parece roto.
+                        await asyncio.sleep(90)
+                        while True:
+                            try:
+                                informe = await asyncio.to_thread(healing.health)
+                                if informe.estado != "HEALTHY":
+                                    diag = await asyncio.to_thread(
+                                        healing.diagnosticar, informe)
+                                    reales = [d for d in diag if not d.benigno]
+                                    print(f"[Nova] 🩺 salud {informe.score}% "
+                                          f"({informe.estado}) · "
+                                          f"{len(reales)} problema(s)")
+                                    for d in reales[:3]:
+                                        print(f"[Nova]    · {d.problema} "
+                                              f"→ {d.reparacion or 'manual'} "
+                                              f"({d.riesgo})")
+                            except Exception as exc:
+                                print(f"[Nova] chequeo de salud falló: {exc!r}")
+                            await asyncio.sleep(intervalo)
+
+                    tg.create_task(_vigilar_salud())
+
 
             except Exception as e:
                 print(f"[Nova] ⚠️ {e}")
