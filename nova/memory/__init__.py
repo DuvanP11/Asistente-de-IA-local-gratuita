@@ -15,13 +15,13 @@ se indexa también en la semántica, sin cambiar ni una firma de la API vieja.
 
 from nova.memory.semantic import SemanticMemory, get_semantic_memory
 from nova.memory.bridge import (
-    remember, recall, forget, load_memory, update_memory,
+    remember, recall, forget, forget_topic, load_memory, update_memory,
     format_memory_for_prompt, build_context,
 )
 
 __all__ = [
     "SemanticMemory", "get_semantic_memory",
-    "remember", "recall", "forget",
+    "remember", "recall", "forget", "forget_topic",
     "load_memory", "update_memory", "format_memory_for_prompt",
     "build_context",
 ]

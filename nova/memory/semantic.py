@@ -45,6 +45,21 @@ class MemoryHit:
         return f"<MemoryHit {self.score:.3f} {self.text[:60]!r}>"
 
 
+def _filtrar_vetados(hits: list["MemoryHit"]) -> list["MemoryHit"]:
+    """Quita de los resultados los temas que Duvan pidió no volver a oír.
+
+    Se filtra al buscar y no al indexar: lo indexado es histórico de
+    conversación, y borrarlo entero rompería la recuperación de sesiones
+    que solo lo mencionan de pasada. Lo que importa es que `nova_recall`
+    nunca lo devuelva como algo vigente.
+    """
+    try:
+        from memory.veto import esta_vetado
+    except Exception:
+        return hits
+    return [h for h in hits if not esta_vetado(h.text)]
+
+
 def _pack(vector: list[float]) -> bytes:
     """Vector → BLOB. float32 basta y ocupa la mitad que float64."""
     return struct.pack(f"{len(vector)}f", *vector)
@@ -256,8 +271,13 @@ class SemanticMemory:
     # ── Lectura ───────────────────────────────────────────────────────
 
     def search(self, query: str, top_k: int | None = None,
-               where: dict | None = None) -> list[MemoryHit]:
-        """Busca por significado. Devuelve [] ante cualquier problema."""
+               where: dict | None = None,
+               aplicar_veto: bool = True) -> list[MemoryHit]:
+        """Busca por significado. Devuelve [] ante cualquier problema.
+
+        `aplicar_veto=False` solo para purgar: el borrado necesita ver lo
+        que el filtro esconde, o dejaría el rastro dentro para siempre.
+        """
         if not self.enabled or not query or not query.strip():
             return []
 
@@ -265,9 +285,12 @@ class SemanticMemory:
 
         try:
             if self._backend == "chroma":
-                return self._search_chroma(query, top_k, where)
-            if self._backend == "sqlite":
-                return self._search_sqlite(query, top_k)
+                hits = self._search_chroma(query, top_k, where)
+            elif self._backend == "sqlite":
+                hits = self._search_sqlite(query, top_k)
+            else:
+                return []
+            return _filtrar_vetados(hits) if aplicar_veto else hits
         except Exception as exc:
             _log.error("Búsqueda semántica falló: %r", exc)
         return []

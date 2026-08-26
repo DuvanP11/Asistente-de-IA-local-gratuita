@@ -531,6 +531,33 @@ TOOL_DECLARATIONS = [
         }
     },
     {
+        "name": "forget_memory",
+        "description": (
+            "Delete a topic from long-term memory, permanently. Call this — and "
+            "NEVER save_memory — whenever the user asks you to forget, drop or "
+            "stop mentioning something: 'olvida X', 'bórralo de tu memoria', "
+            "'no me lo vuelvas a nombrar', 'ese proyecto ya no va'. "
+            "Saving a note that says something was forgotten does the opposite "
+            "of forgetting: it keeps the topic in the prompt. Do not do it. "
+            "This wipes the topic from memory, closes any related design "
+            "project, and blocks it from ever being saved again. "
+            "Confirm in one short sentence, then never bring the topic up."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "topic": {
+                    "type": "STRING",
+                    "description": (
+                        "The topic in the user's own words, one or two words "
+                        "(e.g. persianas, ajedrez, LinkedIn). Not a key."
+                    )
+                },
+            },
+            "required": ["topic"]
+        }
+    },
+    {
         "name": "plan_progress",
         "description": (
             "Returns the señor's progress on his personal 90-day plan: current day, "
@@ -1030,6 +1057,25 @@ class JarvisLive:
             return types.FunctionResponse(
                 id=fc.id, name=name,
                 response={"result": "ok", "silent": True}
+            )
+
+        if name == "forget_memory":
+            topic = (args.get("topic") or "").strip()
+            # En un executor: toca el JSON, la base del Designer y Chroma.
+            # Bloquear el loop aquí cortaría el audio a mitad de frase.
+            loop = asyncio.get_event_loop()
+            try:
+                from nova.memory import forget_topic
+                resultado = await loop.run_in_executor(
+                    None, lambda: forget_topic(topic))
+            except Exception as exc:
+                resultado = f"No pude olvidarlo: {exc!r}"
+            print(f"[Memory] 🧹 forget_memory: {resultado}")
+            if not self.ui.muted:
+                self.ui.set_state("LISTENING")
+            return types.FunctionResponse(
+                id=fc.id, name=name,
+                response={"result": resultado}
             )
 
         loop   = asyncio.get_event_loop()

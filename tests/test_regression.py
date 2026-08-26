@@ -159,7 +159,9 @@ class TestArranqueSinNova:
             "sys.meta_path.insert(0, Bloqueo())\n"
             "import main\n"
             "assert main._nova is None, 'debería haber quedado a None'\n"
-            "assert len(main.TOOL_DECLARATIONS) == 29\n"
+            # 30 = las 29 originales + forget_memory. Es una tool base:
+            # Nova tiene que poder olvidar aunque el paquete nova falle.
+            "assert len(main.TOOL_DECLARATIONS) == 30\n"
             "print('OK_SIN_NOVA')\n"
         )
         proc = subprocess.run(

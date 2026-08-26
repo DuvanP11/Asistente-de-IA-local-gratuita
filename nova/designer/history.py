@@ -328,8 +328,15 @@ class ProjectStore:
         con tu proyecto» sobre un proyecto vacío es ruido, el mismo criterio
         que ya aplica `RecoverableSession.has_work`.
         """
+        from memory.veto import esta_vetado
+
         for project in self.list(status=ACTIVE, limit=5):
             if project.age_hours > max_age_hours:
+                continue
+            # Un proyecto vetado sigue en la base con sus archivos intactos,
+            # pero deja de ofrecerse al arrancar. Borrar la memoria del tema
+            # no bastaba: la oferta salía de aquí, no de long_term.json.
+            if esta_vetado(project.name, project.brief):
                 continue
             if project.concepts() or project.current_model or project.blend_file:
                 return project

@@ -95,6 +95,106 @@ def forget(key: str, category: str = "notes") -> str:
 forget_memory = forget      # alias que ya existía en el módulo original
 
 
+def forget_topic(topic: str, permanente: bool = True) -> str:
+    """Olvida un tema entero, lo busque donde lo busque.
+
+    `forget` exige categoría y clave exactas, y ese es justo el dato que no
+    se tiene cuando alguien dice "olvida lo de las persianas": el modelo se
+    inventa una clave nueva cada vez. Esto barre por texto, en los tres
+    sitios desde los que un tema puede reaparecer:
+
+      1. la memoria estructurada (lo que entra en el prompt de arranque),
+      2. los proyectos de diseño abiertos (la oferta de "¿lo retomamos?"),
+      3. la memoria semántica (lo que devuelve `nova_recall`).
+
+    Con `permanente`, además veta el término: sin eso, la siguiente frase
+    que lo mencione lo vuelve a guardar y volvemos a empezar.
+    """
+    topic = (topic or "").strip()
+    if not topic:
+        return "Dime qué tema quieres que olvide."
+
+    from memory.veto import vetar
+
+    borrados: list[str] = []
+
+    # 1. Memoria estructurada
+    try:
+        memoria = load_memory()
+        for categoria, entradas in list(memoria.items()):
+            if not isinstance(entradas, dict):
+                continue
+            for clave, entrada in list(entradas.items()):
+                valor = entrada.get("value") if isinstance(entrada, dict) else entrada
+                if _menciona(topic, clave, valor):
+                    del memoria[categoria][clave]
+                    borrados.append(f"{categoria}/{clave}")
+        if borrados:
+            save_memory(memoria)
+    except Exception as exc:
+        _log.error("olvido estructurado falló: %r", exc)
+
+    # 2. Proyectos de diseño
+    cerrados = 0
+    try:
+        from nova.designer import get_designer
+        store = get_designer().store
+        for proyecto in store.list(limit=50):
+            if _menciona(topic, proyecto.name, proyecto.brief):
+                proyecto.close()
+                cerrados += 1
+    except Exception as exc:
+        _log.debug("cierre de proyectos de diseño omitido: %r", exc)
+
+    # 3. Memoria semántica
+    #
+    # En vueltas y no en una sola búsqueda: un tema muy hablado deja más
+    # menciones que las que devuelve un top_k, y las que sobran son justo
+    # las que lo resucitan después. Se repite hasta que una vuelta no borre
+    # nada, con tope por si la búsqueda devuelve siempre lo mismo.
+    semanticos = 0
+    try:
+        from nova.memory.semantic import get_semantic_memory
+        memoria_sem = get_semantic_memory()
+        vistos: set[str] = set()
+        for _ in range(20):
+            borrados_vuelta = 0
+            for hit in memoria_sem.search(topic, top_k=50, aplicar_veto=False):
+                if hit.id in vistos:
+                    continue
+                vistos.add(hit.id)
+                if _menciona(topic, hit.text) and memoria_sem.delete(hit.id):
+                    semanticos += 1
+                    borrados_vuelta += 1
+            if not borrados_vuelta:
+                break
+    except Exception as exc:
+        _log.debug("olvido semántico omitido: %r", exc)
+
+    if permanente:
+        vetar(topic)
+
+    _log.info("forget_topic(%r): %d entradas, %d proyectos, %d semánticos",
+              topic, len(borrados), cerrados, semanticos)
+    return (f"Olvidado «{topic}»: {len(borrados)} recuerdo(s), "
+            f"{cerrados} proyecto(s) de diseño y {semanticos} nota(s). "
+            f"No lo vuelvo a sacar.")
+
+
+def _menciona(topic: str, *textos: object) -> bool:
+    """True si el tema aparece en alguno de los textos.
+
+    Sin tildes, sin mayúsculas y cubriendo el singular: quien dice "olvida
+    las persianas" quiere que se vaya también "la persiana".
+    """
+    from memory.veto import _normalizar, variantes
+    formas = variantes(topic)
+    if not formas:
+        return False
+    pajar = _normalizar(" ".join(str(t) for t in textos if t))
+    return any(forma in pajar for forma in formas)
+
+
 # ── Añadidos (no sustituyen a nada) ───────────────────────────────────
 
 def recall(query: str, top_k: int = 5) -> list:
@@ -158,6 +258,6 @@ def reindex_all() -> int:
 
 __all__ = [
     "load_memory", "save_memory", "update_memory", "format_memory_for_prompt",
-    "remember", "forget", "forget_memory", "recall", "note",
+    "remember", "forget", "forget_memory", "forget_topic", "recall", "note",
     "build_context", "reindex_all",
 ]
