@@ -1,0 +1,370 @@
+"""NovaCode: que el agente no se salga del proyecto, no se atasque y no
+escriba sin permiso.
+
+Ninguna prueba llama al modelo. Un 7B tarda segundos y no da dos veces la
+misma respuesta, así que una suite que dependiera de él sería lenta y
+además intermitente. Lo que se prueba aquí es el armazón: el parser, la
+poda de contexto, los límites de rutas, la puerta de los permisos y las
+recuperaciones. El modelo se sustituye por un guion fijo.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def proyecto(tmp_path, monkeypatch):
+    """Un proyecto de mentira, y NovaCode apuntando a él."""
+    from nova.novacode import tools
+
+    (tmp_path / "app.py").write_text(
+        "def cobrar(monto):\n    return monto * 1.19\n", encoding="utf-8")
+    (tmp_path / "notas.txt").write_text("hola\nadios\n", encoding="utf-8")
+    sub = tmp_path / "paquete"
+    sub.mkdir()
+    (sub / "util.py").write_text("VALOR = 1\n", encoding="utf-8")
+
+    tools.usar_proyecto(tmp_path)
+    return tmp_path
+
+
+class TestProtocolo:
+    def test_extrae_la_llamada(self):
+        from nova.novacode import protocol
+        ll = protocol.extraer(
+            'Ya voy.\n<tool>\n{"name":"leer","args":{"ruta":"a.py"}}\n</tool>')
+        assert len(ll) == 1
+        assert ll[0].nombre == "leer" and ll[0].args["ruta"] == "a.py"
+
+    def test_acepta_las_formas_torcidas_del_modelo(self):
+        """Un 7B falla la forma mucho más que el fondo."""
+        from nova.novacode import protocol
+        variantes = [
+            '<tool>{"name":"leer","arguments":{"ruta":"a.py"}}</tool>',
+            '<tool>{"name":"leer","ruta":"a.py"}</tool>',
+            '<tool>```json\n{"name":"leer","args":{"ruta":"a.py"}}\n```</tool>',
+            '<TOOL>{"nombre":"leer","args":{"ruta":"a.py"}}</TOOL>',
+        ]
+        for v in variantes:
+            ll = protocol.extraer(v)
+            assert ll and ll[0].nombre == "leer", v
+            assert ll[0].args.get("ruta") == "a.py", v
+
+    def test_un_json_roto_no_revienta(self):
+        from nova.novacode import protocol
+        assert protocol.extraer('<tool>{"name": "leer",,,}</tool>') == []
+
+    def test_sin_bloque_no_hay_llamada(self):
+        from nova.novacode import protocol
+        assert protocol.extraer("El resultado es 42.") == []
+
+    def test_el_bloque_no_se_ve_aunque_llegue_partido(self):
+        """Sin esto el usuario ve el JSON apareciendo letra a letra."""
+        from nova.novacode import protocol
+        f = protocol.FiltroProsa()
+        visible = ""
+        for trozo in ["Miro.", "\n<to", "ol>\n{\"na", "me\":\"leer\"}",
+                      "\n</to", "ol>", " Listo."]:
+            visible += f.alimentar(trozo)
+        visible += f.cerrar()
+        assert "leer" not in visible
+        assert "<tool" not in visible
+        assert "Miro." in visible and "Listo." in visible
+
+    def test_el_filtro_conserva_el_texto_completo(self):
+        from nova.novacode import protocol
+        f = protocol.FiltroProsa()
+        for t in ['<tool>{"name":', '"listar","args":{}}', "</tool>"]:
+            f.alimentar(t)
+        f.cerrar()
+        assert protocol.extraer(f.completo)[0].nombre == "listar"
+
+    def test_las_tool_calls_nativas_valen_igual(self):
+        from nova.novacode import protocol
+        ll = protocol.desde_nativas([
+            {"function": {"name": "leer", "arguments": {"ruta": "a.py"}}}])
+        assert ll[0].nombre == "leer"
+
+
+class TestLimitesDeRuta:
+    def test_no_se_sale_del_proyecto(self, proyecto):
+        from nova.novacode import tools
+        for fuga in ("../../../etc/passwd", "/etc/passwd", "../fuera.txt"):
+            r = tools._leer(fuga)
+            assert not r.ok and "fuera del proyecto" in r.salida
+
+    def test_dentro_si(self, proyecto):
+        from nova.novacode import tools
+        assert tools._leer("app.py").ok
+        assert tools._leer("paquete/util.py").ok
+
+    def test_escribir_tampoco_se_sale(self, proyecto):
+        from nova.novacode import tools
+        r = tools._escribir("../fuera.py", "x = 1")
+        assert not r.ok
+        assert not (proyecto.parent / "fuera.py").exists()
+
+
+class TestHerramientas:
+    def test_leer_numera_las_lineas(self, proyecto):
+        from nova.novacode import tools
+        r = tools._leer("app.py")
+        assert r.ok and "    1  def cobrar" in r.salida
+
+    def test_buscar_encuentra(self, proyecto):
+        from nova.novacode import tools
+        r = tools._buscar("cobrar")
+        assert r.ok and "app.py:1" in r.salida
+
+    def test_editar_exige_que_sea_unico(self, proyecto):
+        """Si el fragmento sale dos veces, no se puede saber cuál cambiar."""
+        from nova.novacode import tools
+        (proyecto / "dup.py").write_text("x = 1\ny = 2\nx = 1\n",
+                                         encoding="utf-8")
+        r = tools._editar("dup.py", "x = 1", "x = 9")
+        assert not r.ok and "2 veces" in r.salida
+        assert (proyecto / "dup.py").read_text().count("x = 1") == 2
+
+    def test_editar_cambia_y_devuelve_diff(self, proyecto):
+        from nova.novacode import tools
+        r = tools._editar("app.py", "monto * 1.19", "monto * 1.21")
+        assert r.ok and r.diff
+        assert "1.21" in (proyecto / "app.py").read_text()
+
+    def test_editar_avisa_si_no_encuentra(self, proyecto):
+        from nova.novacode import tools
+        r = tools._editar("app.py", "no existe esto", "x")
+        assert not r.ok and "no encuentro" in r.salida
+
+    def test_la_previsualizacion_no_escribe(self, proyecto):
+        """El diff se calcula antes de aprobar; el archivo no se toca."""
+        from nova.novacode import tools
+        antes = (proyecto / "app.py").read_text()
+        preparado = tools._preparar_editar("app.py", "1.19", "9.99")
+        assert not isinstance(preparado, tools.Resultado)
+        assert (proyecto / "app.py").read_text() == antes
+
+    def test_listar_ignora_la_basura(self, proyecto):
+        from nova.novacode import tools
+        (proyecto / "__pycache__").mkdir()
+        (proyecto / ".git").mkdir()
+        salida = tools._listar(".").salida
+        assert "__pycache__" not in salida and ".git" not in salida
+
+    def test_git_solo_lee(self):
+        """Nada de commit ni push desde una herramienta."""
+        from nova.novacode import tools
+        r = tools._git("commit")
+        assert not r.ok
+        r = tools._git("push")
+        assert not r.ok
+
+
+class TestPoda:
+    def test_respeta_el_presupuesto(self):
+        from nova.novacode.session import CHARS_POR_TOKEN, Sesion
+        s = Sesion(".", modelo="x")
+        s.usuario("arregla el bug")
+        for i in range(8):
+            s.herramienta("leer", "X" * 40000)
+            s.usuario(f"sigue {i}")
+        ctx = s.contexto()
+        coste = sum(len(m["content"]) / CHARS_POR_TOKEN for m in ctx)
+        assert coste <= s.presupuesto
+
+    def test_sobreviven_la_primera_y_la_ultima(self):
+        """Sin ellas el modelo trabaja sin saber para qué."""
+        from nova.novacode.session import Sesion
+        s = Sesion(".", modelo="x")
+        s.usuario("PRIMERA: arregla el import circular")
+        for i in range(8):
+            s.herramienta("leer", "Y" * 40000)
+            s.usuario(f"paso {i}")
+        s.usuario("ULTIMA: y ahora corre los tests")
+        todo = json.dumps(s.contexto(), ensure_ascii=False)
+        assert "PRIMERA" in todo and "ULTIMA" in todo
+
+    def test_los_resultados_de_herramienta_se_van_antes(self):
+        from nova.novacode.session import Sesion
+        s = Sesion(".", modelo="x")
+        s.usuario("hola")
+        s.asistente("respuesta corta que debe sobrevivir")
+        for _ in range(6):
+            s.herramienta("leer", "Z" * 30000)
+        todo = json.dumps(s.contexto(), ensure_ascii=False)
+        assert "respuesta corta que debe sobrevivir" in todo
+
+    def test_ida_y_vuelta_a_disco(self, tmp_path, monkeypatch):
+        from nova.novacode import session as mod
+        monkeypatch.setattr(mod, "_carpeta_sesiones", lambda: tmp_path)
+        s = mod.Sesion(".", modelo="qwen")
+        s.usuario("una pregunta")
+        s.asistente("una respuesta")
+        s.guardar()
+        vuelta = mod.Sesion.cargar(s.id)
+        assert vuelta is not None
+        assert [t.contenido for t in vuelta.turnos] == \
+            ["una pregunta", "una respuesta"]
+
+
+class TestAgente:
+    def _agente(self, raiz):
+        from nova.novacode.agent import Agente
+        return Agente(raiz, modelo="ninguno")
+
+    def test_rescata_los_nombres_casi_correctos(self, proyecto):
+        from nova.novacode import protocol
+        a = self._agente(proyecto)
+        for inventado, esperado in [("leer_archivo", "leer"),
+                                    ("ejecutar_comando", "ejecutar"),
+                                    ("buscar_texto", "buscar"),
+                                    ("listar_dir", "listar")]:
+            h, nueva = a._rescatar(protocol.Llamada(inventado, {}))
+            assert h is not None and nueva.nombre == esperado, inventado
+
+    def test_no_adivina_lo_que_no_se_parece(self, proyecto):
+        """«instalar» y «listar» comparten letras y no tienen que ver."""
+        from nova.novacode import protocol
+        a = self._agente(proyecto)
+        for inventado in ("instalar", "borrar", "rm", "desplegar",
+                          "send_email", "inventada_total"):
+            h, _ = a._rescatar(protocol.Llamada(inventado, {}))
+            assert h is None, f"{inventado} no debería rescatarse"
+
+    def test_endereza_el_nombre_metido_en_los_argumentos(self, proyecto):
+        from nova.novacode import protocol
+        a = self._agente(proyecto)
+        h, nueva = a._rescatar(
+            protocol.Llamada("test_carrito.py", {"accion": "ejecutar"}))
+        assert h is not None and nueva.nombre == "ejecutar"
+
+    def test_sin_permiso_no_se_escribe(self, proyecto, monkeypatch):
+        from nova.novacode import render
+        a = self._agente(proyecto)
+        monkeypatch.setattr(render, "pedir_permiso", lambda *a, **k: "n")
+        antes = (proyecto / "app.py").read_text()
+
+        a._ejecutar(_llamada("editar", {"ruta": "app.py",
+                                        "buscar": "1.19", "reemplazar": "0"}))
+        assert (proyecto / "app.py").read_text() == antes
+
+    def test_con_permiso_si(self, proyecto, monkeypatch):
+        from nova.novacode import render
+        a = self._agente(proyecto)
+        monkeypatch.setattr(render, "pedir_permiso", lambda *a, **k: "s")
+        a._ejecutar(_llamada("editar", {"ruta": "app.py",
+                                        "buscar": "1.19", "reemplazar": "1.21"}))
+        assert "1.21" in (proyecto / "app.py").read_text()
+
+    def test_siempre_deja_de_preguntar(self, proyecto, monkeypatch):
+        from nova.novacode import render
+        a = self._agente(proyecto)
+        llamadas = []
+
+        def falso(*args, **kwargs):
+            llamadas.append(1)
+            return "a"
+
+        monkeypatch.setattr(render, "pedir_permiso", falso)
+        a._ejecutar(_llamada("escribir", {"ruta": "uno.py", "contenido": "1"}))
+        a._ejecutar(_llamada("escribir", {"ruta": "dos.py", "contenido": "2"}))
+        assert len(llamadas) == 1, "la segunda no debía preguntar"
+        assert (proyecto / "dos.py").exists()
+
+    def test_leer_no_pide_permiso(self, proyecto, monkeypatch):
+        from nova.novacode import render
+
+        def no_deberia(*args, **kwargs):
+            raise AssertionError("leer no puede pedir permiso")
+
+        monkeypatch.setattr(render, "pedir_permiso", no_deberia)
+        self._agente(proyecto)._ejecutar(_llamada("leer", {"ruta": "app.py"}))
+
+    def test_el_eof_corta_el_turno(self, proyecto, monkeypatch):
+        """Sin nadie que conteste, preguntar otra vez es un bucle seguro."""
+        from nova.novacode import render
+        a = self._agente(proyecto)
+        monkeypatch.setattr(render, "pedir_permiso", lambda *a, **k: "x")
+        a._ejecutar(_llamada("escribir", {"ruta": "x.py", "contenido": "1"}))
+        assert a.estado.cancelado
+        assert not (proyecto / "x.py").exists()
+
+    def test_una_herramienta_inexistente_no_rompe_el_turno(self, proyecto):
+        a = self._agente(proyecto)
+        assert a._ejecutar(_llamada("no_existe_nada", {})) is True
+        assert a.sesion.turnos[-1].contenido.startswith("ERROR")
+
+    def test_argumentos_malos_se_explican(self, proyecto):
+        a = self._agente(proyecto)
+        a._ejecutar(_llamada("leer", {"argumento_inventado": 1}))
+        assert "argumentos" in a.sesion.turnos[-1].contenido.lower()
+
+
+class TestBucles:
+    def test_repetir_para_el_turno(self, proyecto, monkeypatch):
+        from nova.novacode.agent import Agente
+
+        a = Agente(proyecto, modelo="ninguno")
+        # El modelo pide siempre lo mismo, que es como se atasca un 7B.
+        monkeypatch.setattr(
+            a, "_stream",
+            lambda *args, **kwargs: iter(
+                ['<tool>{"name":"listar","args":{"ruta":"."}}</tool>']))
+        a.turno("lista la carpeta una y otra vez")
+        # Sin freno daría MAX_VUELTAS; con freno, tres como mucho.
+        assert a.estado.vueltas_totales <= 3
+
+    def test_tras_un_cambio_se_puede_repetir(self, proyecto, monkeypatch):
+        """Correr los tests DESPUÉS de arreglar no es una repetición."""
+        from nova.novacode import render
+        from nova.novacode.agent import Agente
+
+        a = Agente(proyecto, modelo="ninguno")
+        monkeypatch.setattr(render, "pedir_permiso", lambda *args, **k: "s")
+
+        # `turno()` es quien anota las huellas; aquí se simula esa parte.
+        a._huellas[("listar", "[('ruta', '.')]")] = 1
+        a._ejecutar(_llamada("listar", {"ruta": "."}))
+        assert a._huellas
+        a._ejecutar(_llamada("escribir", {"ruta": "nuevo.py",
+                                          "contenido": "x = 1"}))
+        assert not a._huellas, "un cambio invalida las huellas anteriores"
+
+
+class TestComandos:
+    def test_los_comandos_se_reconocen(self):
+        from nova.novacode import commands
+        assert commands.es_comando("/help")
+        assert not commands.es_comando("arregla el bug")
+
+    def test_uno_inventado_no_revienta(self, proyecto):
+        from nova.novacode import commands
+        from nova.novacode.agent import Agente
+        assert commands.ejecutar(Agente(proyecto, modelo="x"),
+                                 "/noexiste") is None
+
+    def test_clear_vacia(self, proyecto):
+        from nova.novacode import commands
+        from nova.novacode.agent import Agente
+        a = Agente(proyecto, modelo="x")
+        a.sesion.usuario("hola")
+        commands.ejecutar(a, "/clear")
+        assert not a.sesion.turnos
+
+    def test_auto_y_su_vuelta_atras(self, proyecto):
+        from nova.novacode import commands
+        from nova.novacode.agent import Agente
+        a = Agente(proyecto, modelo="x")
+        commands.ejecutar(a, "/auto")
+        assert "editar" in a.estado.siempre
+        commands.ejecutar(a, "/auto off")
+        assert not a.estado.siempre
+
+
+def _llamada(nombre, args):
+    from nova.novacode.protocol import Llamada
+    return Llamada(nombre, args)

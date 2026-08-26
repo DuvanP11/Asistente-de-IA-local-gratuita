@@ -1,0 +1,7 @@
+#!/bin/bash
+# NovaCode: el agente de programación de Nova.
+#
+# Usa el intérprete del venv siempre: chromadb, rich y el cliente de Ollama
+# solo están ahí, y con el Python del sistema NovaCode arrancaría a medias.
+NOVA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$NOVA_DIR/.venv/bin/python" -m nova.novacode.cli "$@"
