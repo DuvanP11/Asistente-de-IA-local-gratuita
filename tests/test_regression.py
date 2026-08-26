@@ -171,6 +171,69 @@ class TestArranqueSinNova:
         assert "OK_SIN_NOVA" in proc.stdout, (
             f"main.py no arranca sin el paquete nova:\n{proc.stdout}\n{proc.stderr[-2000:]}")
 
+    def test_nova_brain_no_importa_sus_submodulos_al_cargarse(self):
+        """El import ansioso de submódulos provocaba un deadlock real.
+
+        `_find_and_load` toma el lock del módulo completo ANTES de importar
+        su paquete padre. Con `nova/brain/__init__.py` importando sus
+        submódulos, dos hilos formaban un ciclo:
+
+            hilo:  lock(nova.brain.ollama_client) → espera lock(nova.brain)
+            main:  lock(nova.brain)               → espera lock(ollama_client)
+
+        Resultado: `_DeadlockError` en cada arranque y el cerebro local sin
+        arrancar, en silencio, durante días.
+        """
+        import ast
+        fuente = (ROOT / "nova" / "brain" / "__init__.py").read_text(
+            encoding="utf-8")
+        arbol = ast.parse(fuente)
+        for nodo in arbol.body:
+            if isinstance(nodo, ast.ImportFrom) and nodo.module:
+                assert not nodo.module.startswith("nova.brain."), (
+                    f"nova/brain/__init__.py importa {nodo.module} al "
+                    f"cargarse: eso reabre el deadlock del arranque")
+            if isinstance(nodo, ast.Import):
+                for alias in nodo.names:
+                    assert not alias.name.startswith("nova.brain."), alias.name
+
+    def test_importar_el_cerebro_desde_dos_hilos_no_bloquea(self):
+        """El mismo choque que hacía fallar el arranque, en un intérprete nuevo."""
+        script = (
+            "import sys, threading\n"
+            "fallos = []\n"
+            "listo = threading.Event()\n"
+            "def hilo():\n"
+            "    listo.wait()\n"
+            "    try:\n"
+            "        from nova.brain.ollama_client import get_ollama\n"
+            "    except BaseException as e:\n"
+            "        fallos.append(repr(e))\n"
+            "t = threading.Thread(target=hilo); t.start(); listo.set()\n"
+            "try:\n"
+            "    from nova.brain.router import get_router\n"
+            "except BaseException as e:\n"
+            "    fallos.append(repr(e))\n"
+            "t.join(timeout=30)\n"
+            "assert not fallos, fallos\n"
+            "print('OK_SIN_DEADLOCK')\n"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+        assert "OK_SIN_DEADLOCK" in proc.stdout, (
+            f"el import concurrente del cerebro falla:\n"
+            f"{proc.stdout}\n{proc.stderr[-1500:]}")
+
+    def test_la_api_del_cerebro_sigue_siendo_la_misma(self):
+        """Hacerlo perezoso no puede cambiar lo que exporta."""
+        import nova.brain as brain
+        for nombre in ("OllamaClient", "get_ollama", "OllamaError",
+                       "LLMRouter", "get_router", "think", "think_stream"):
+            assert hasattr(brain, nombre), nombre
+        with pytest.raises(AttributeError):
+            brain.atributo_que_no_existe
+
     def test_integracion_devuelve_las_tools_originales_si_falla(self):
         import nova.integration as integration
         originales = [{"name": "open_app"}, {"name": "web_search"}]
