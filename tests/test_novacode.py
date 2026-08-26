@@ -368,3 +368,52 @@ class TestComandos:
 def _llamada(nombre, args):
     from nova.novacode.protocol import Llamada
     return Llamada(nombre, args)
+
+
+class TestLanzador:
+    """El script `novacode` de la raíz, que es como se usa de verdad."""
+
+    def _script(self):
+        return Path(__file__).resolve().parent.parent / "novacode"
+
+    def test_existe_y_es_ejecutable(self):
+        import os
+        script = self._script()
+        assert script.exists()
+        assert os.access(script, os.X_OK)
+
+    def test_arranca_desde_otra_carpeta(self, tmp_path):
+        """`python -m` necesita el proyecto en el PYTHONPATH antes de arrancar.
+
+        Sin eso funcionaba solo desde la raíz de Nova —donde el cwd ya está
+        en sys.path— y daba ModuleNotFoundError desde cualquier otro sitio,
+        que es justo desde donde se usa.
+        """
+        import subprocess
+        r = subprocess.run([str(self._script()), "--help"], cwd=str(tmp_path),
+                           capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stderr[-500:]
+        assert "novacode" in r.stdout
+
+    def test_funciona_a_traves_de_un_symlink(self, tmp_path):
+        """Se instala con un enlace en ~/.local/bin, y `dirname $0` a través
+        de un enlace apunta al enlace, no al proyecto."""
+        import subprocess
+        enlace = tmp_path / "novacode"
+        enlace.symlink_to(self._script())
+        r = subprocess.run([str(enlace), "--help"], cwd=str(tmp_path),
+                           capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stderr[-500:]
+        assert "novacode" in r.stdout
+
+    def test_avisa_si_no_encuentra_el_venv(self, tmp_path):
+        """Si mueven la carpeta del proyecto, el enlace apunta a la nada."""
+        import subprocess
+        falso = tmp_path / "novacode"
+        falso.write_text(self._script().read_text(encoding="utf-8"),
+                         encoding="utf-8")
+        falso.chmod(0o755)
+        r = subprocess.run([str(falso)], cwd=str(tmp_path),
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 1
+        assert "No encuentro el entorno" in r.stderr
