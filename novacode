@@ -1,7 +1,15 @@
 #!/bin/bash
 # NovaCode: el agente de programación de Nova.
 #
-# Usa el intérprete del venv siempre: chromadb, rich y el cliente de Ollama
-# solo están ahí, y con el Python del sistema NovaCode arrancaría a medias.
-NOVA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Se puede llamar desde cualquier carpeta —y esa es la idea, porque trabaja
+# sobre el proyecto donde estés— así que el script tiene que resolver dos
+# cosas por su cuenta:
+#
+#   PYTHONPATH  `python -m nova.novacode.cli` necesita que `nova` sea
+#               importable ANTES de arrancar. Ponerlo desde dentro de cli.py
+#               llega tarde: para entonces el import ya falló.
+#   .venv       chromadb, rich y el cliente de Ollama solo están ahí. Con el
+#               Python del sistema NovaCode arrancaría a medias.
+NOVA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+export PYTHONPATH="$NOVA_DIR${PYTHONPATH:+:$PYTHONPATH}"
 exec "$NOVA_DIR/.venv/bin/python" -m nova.novacode.cli "$@"
