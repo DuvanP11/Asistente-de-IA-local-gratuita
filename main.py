@@ -1502,6 +1502,19 @@ class JarvisLive:
                                         print(f"[Nova]    · {d.problema} "
                                               f"→ {d.reparacion or 'manual'} "
                                               f"({d.riesgo})")
+
+                                    # Reparación automática. Con
+                                    # SELF_HEALING_AUTO_REPAIR=false —que es
+                                    # como viene— esto devuelve [] sin tocar
+                                    # nada. La decisión de reparar vive en la
+                                    # configuración, no en este bucle.
+                                    for r in await asyncio.to_thread(
+                                            healing.auto_reparar):
+                                        print(f"[Nova] 🔧 {r}")
+                                        if r.rollback:
+                                            print("[Nova]    revertido: la "
+                                                  "reparación no pasó las "
+                                                  "pruebas")
                             except Exception as exc:
                                 print(f"[Nova] chequeo de salud falló: {exc!r}")
                             await asyncio.sleep(intervalo)

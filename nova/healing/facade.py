@@ -121,13 +121,99 @@ class SelfHealing:
             return "El self-healing está desactivado."
         return get_diagnostic_agent().resumen(self.diagnosticar())
 
-    # ── Reparación (fases posteriores) ────────────────────────────────
+    # ── Reparación ────────────────────────────────────────────────────
 
-    def reparar(self, firma: str = "", *, confirmado: bool = False) -> str:
-        """Todavía no. Existe para no cambiar la API cuando llegue."""
-        return ("Las reparaciones automáticas aún no están activadas en esta "
-                "versión: por ahora Nova mide y diagnostica. Usa /diagnose "
-                "para ver qué propone y aplícalo tú.")
+    def reparar(self, firma: str = "", *, confirmado: bool = False,
+                dry_run: bool = False, con_tests: bool = True):
+        """Repara un incidente concreto, o el más grave si no se dice cuál."""
+        if not self.activo:
+            from nova.healing.repair import ResultadoReparacion
+            return ResultadoReparacion(
+                ok=False, fase="desactivada",
+                mensaje="El self-healing está desactivado.")
+
+        from nova.healing.repair import ResultadoReparacion, get_repair_agent
+
+        diagnosticos = self.diagnosticar(auditar=False)
+        candidatos = [d for d in diagnosticos if not d.benigno]
+        if firma:
+            candidatos = [d for d in candidatos if d.firma.startswith(firma)]
+
+        if not candidatos:
+            return ResultadoReparacion(
+                ok=True, fase="nada que hacer",
+                mensaje=("No hay nada que reparar." if not firma
+                         else f"No encuentro ningún problema con firma {firma}."))
+
+        # El más grave primero: el orden ya lo puso el diagnóstico.
+        return get_repair_agent().reparar(
+            candidatos[0], confirmado=confirmado, dry_run=dry_run,
+            con_tests=con_tests)
+
+    def reparar_texto(self, firma: str = "", *, confirmado: bool = False,
+                      dry_run: bool = False) -> str:
+        """Lo que responde `/repair`."""
+        r = self.reparar(firma, confirmado=confirmado, dry_run=dry_run)
+        lineas = [str(r)]
+        if r.necesita_confirmacion and r.accion and not r.pruebas:
+            from nova.healing import catalog
+            entrada = catalog.get(r.accion)
+            if entrada is not None and not entrada.siempre_confirmar:
+                lineas.append("")
+                lineas.append(f"Para autorizarla: salud.py repair --confirmar")
+        if r.pruebas.get("pruebas"):
+            lineas.append("")
+            for pr in r.pruebas["pruebas"]:
+                marca = "✓" if pr["ok"] else ("✗" if pr["critica"] else "!")
+                lineas.append(f"  {marca} {pr['nombre']}: {pr['detalle']}")
+        if r.commit:
+            lineas.append(f"\ncommit: {r.commit}")
+        if r.snapshot:
+            lineas.append(f"backup: {r.snapshot}")
+        return "\n".join(lineas)
+
+    def auto_reparar(self) -> list:
+        """El paso automático del §15: solo lo autorizado, y solo confirmado.
+
+        Devuelve la lista de resultados. Si `SELF_HEALING_AUTO_REPAIR` está
+        en false —que es como viene— no hace absolutamente nada y lo dice.
+        """
+        s = self.settings
+        if not (self.activo and s.self_healing_auto_repair):
+            return []
+
+        from nova.healing.breaker import get_breaker
+        if get_breaker().abierto:
+            return []
+
+        from nova.healing.repair import get_repair_agent
+        agente = get_repair_agent()
+        resultados = []
+        for d in self.diagnosticar(auditar=False):
+            if d.benigno or not d.accionable:
+                continue
+            # confirmado=False a propósito: que la puerta del riesgo la
+            # abra el .env y no este bucle. Si el riesgo no está
+            # autorizado, `reparar` lo rechaza y aquí solo se anota.
+            r = agente.reparar(d, confirmado=False, con_tests=True)
+            resultados.append(r)
+            if r.ok or r.rollback:
+                break        # una reparación por vuelta; ya habrá otra
+        return resultados
+
+    def rollback(self, id_snapshot: str = "", *, forzar: bool = False) -> str:
+        """Lo que responde `/rollback`."""
+        from nova.healing.repair import get_repair_agent
+        return get_repair_agent().revertir(id_snapshot, forzar=forzar)
+
+    def breaker_texto(self) -> str:
+        """Lo que responde `/repair_status`."""
+        from nova.healing.breaker import get_breaker
+        return get_breaker().informe()
+
+    def rearmar(self, quien: str = "manual") -> str:
+        from nova.healing.breaker import get_breaker
+        return get_breaker().rearmar(quien)
 
     # ── Estado agregado ───────────────────────────────────────────────
 
@@ -152,7 +238,25 @@ class SelfHealing:
             "diagnosticos": [d.to_dict() for d in diagnosticos],
             "ledger": stats_ledger,
             "auditoria": audit.resumen(),
+            "breaker": self._estado_breaker(),
+            "backups": self._estado_backups(),
         }
+
+    def _estado_breaker(self) -> dict:
+        try:
+            from nova.healing.breaker import get_breaker
+            return get_breaker().estado.to_dict()
+        except Exception:
+            return {}
+
+    def _estado_backups(self) -> dict:
+        try:
+            from nova.healing import backup
+            snaps = backup.listar(limite=5)
+            return {"total": len(backup.listar(limite=999)),
+                    "ultimos": [s.to_dict() for s in snaps]}
+        except Exception:
+            return {}
 
 
 _healing: SelfHealing | None = None

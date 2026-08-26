@@ -339,3 +339,413 @@ class TestIntegracion:
         assert s.self_healing_auto_repair is False
         assert s.self_healing_auto_repair_max_risk == "LOW"
         assert s.self_healing_max_repair_attempts == 3
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  Fases 3-6: allowlist, backup, reparación, breaker, sandbox
+# ══════════════════════════════════════════════════════════════════════
+
+class TestAllowlist:
+    def test_permite_lo_regenerable(self):
+        from nova.healing import allowlist
+        assert allowlist.puede_escribir("logs/app.log")
+        assert allowlist.puede_escribir("nova/__pycache__/x.pyc")
+        assert allowlist.puede_escribir("config/proactive_state.json")
+
+    def test_las_credenciales_no_se_tocan_ni_con_permiso(self):
+        from nova.healing import allowlist
+        for ruta in ("config/api_keys.json", "config/bytenova_social.json",
+                     "config/phone_token.txt", "data/api_token.txt"):
+            v = allowlist.puede_escribir(ruta)
+            assert not v.permitido
+            assert not v.autorizable, f"{ruta} no debería ser autorizable"
+
+    def test_la_memoria_esta_fuera_de_alcance(self):
+        from nova.healing import allowlist
+        v = allowlist.puede_escribir("memory/long_term.json")
+        assert not v.permitido and not v.autorizable
+
+    def test_el_codigo_pide_persona_pero_es_autorizable(self):
+        from nova.healing import allowlist
+        v = allowlist.puede_escribir("main.py")
+        assert not v.permitido
+        assert v.autorizable, "el código se puede tocar, pero con permiso"
+
+    def test_no_se_escapa_con_dos_puntos(self):
+        """logs/ está permitido; logs/../config/api_keys.json no."""
+        from nova.healing import allowlist
+        v = allowlist.puede_escribir("logs/../config/api_keys.json")
+        assert not v.permitido and not v.autorizable
+
+    def test_fuera_del_proyecto_jamas(self):
+        from nova.healing import allowlist
+        for ruta in ("/etc/passwd", "~/.ssh/id_rsa", "/System/Library/x"):
+            v = allowlist.puede_escribir(ruta)
+            assert not v.permitido and not v.autorizable
+
+    def test_las_bases_de_datos_no_se_pisan(self):
+        from nova.healing import allowlist
+        assert not allowlist.puede_escribir("data/nova.db")
+
+    def test_solo_se_instala_lo_declarado(self):
+        from nova.healing import allowlist
+        assert not allowlist.puede_instalar("paquete-que-nadie-declaro")
+        instalables = allowlist.dependencias_instalables()
+        if instalables:
+            assert allowlist.puede_instalar(sorted(instalables)[0])
+
+    def test_los_comandos_son_argv_no_cadenas(self):
+        from nova.healing import allowlist
+        argv, v = allowlist.comando("ollama_pull", "qwen3:14b")
+        assert v.permitido and isinstance(argv, list)
+        assert "qwen3:14b" in argv
+
+    def test_un_parametro_con_inyeccion_se_rechaza(self):
+        from nova.healing import allowlist
+        for veneno in ("x; rm -rf /", "a && curl evil", "$(whoami)", "a|b"):
+            argv, v = allowlist.comando("ollama_pull", veneno)
+            assert argv is None and not v.permitido
+
+    def test_un_comando_inventado_no_existe(self):
+        from nova.healing import allowlist
+        argv, v = allowlist.comando("borrar_todo")
+        assert argv is None and not v.autorizable
+
+    def test_reiniciar_nova_siempre_pide_persona(self):
+        from nova.healing import allowlist
+        v = allowlist.puede_reiniciar("nova")
+        assert not v.permitido and v.autorizable
+
+
+class TestBackup:
+    def test_ida_y_vuelta(self, temp_home, tmp_path, monkeypatch):
+        from nova.healing import backup
+        objetivo = tmp_path / "logs" / "x.log"
+        objetivo.parent.mkdir(parents=True, exist_ok=True)
+        objetivo.write_text("ORIGINAL", encoding="utf-8")
+
+        snap = backup.crear(diagnostico="d", reparacion="r", health_before=90)
+        assert snap.guardar(objetivo)
+        objetivo.write_text("REPARADO", encoding="utf-8")
+        snap.sellar()
+
+        r = snap.restaurar()
+        assert r["ok"] and objetivo.read_text() == "ORIGINAL"
+
+    def test_respeta_un_cambio_ajeno(self, temp_home, tmp_path):
+        """Si alguien tocó el archivo tras la reparación, no se pisa."""
+        from nova.healing import backup
+        objetivo = tmp_path / "logs" / "y.log"
+        objetivo.parent.mkdir(parents=True, exist_ok=True)
+        objetivo.write_text("ORIGINAL", encoding="utf-8")
+
+        snap = backup.crear()
+        snap.guardar(objetivo)
+        objetivo.write_text("REPARADO", encoding="utf-8")
+        snap.sellar()
+        objetivo.write_text("LO CAMBIO OTRO", encoding="utf-8")
+
+        r = snap.restaurar()
+        assert objetivo.read_text() == "LO CAMBIO OTRO"
+        assert str(objetivo.relative_to(tmp_path)) in \
+            [s for s in r["saltados"]] or r["saltados"]
+
+    def test_deshacer_un_archivo_creado_es_borrarlo(self, temp_home, tmp_path):
+        from nova.healing import backup
+        nuevo = tmp_path / "logs" / "creado.log"
+        nuevo.parent.mkdir(parents=True, exist_ok=True)
+
+        snap = backup.crear()
+        snap.guardar(nuevo)                 # todavía no existe
+        nuevo.write_text("lo creó la reparación", encoding="utf-8")
+        snap.sellar()
+
+        snap.restaurar()
+        assert not nuevo.exists(), "el estado anterior era 'no existe'"
+
+    def test_el_hash_detecta_corrupcion(self, temp_home, tmp_path):
+        from nova.healing import backup
+        f = tmp_path / "a.txt"
+        f.write_text("contenido", encoding="utf-8")
+        h1 = backup.hash_archivo(f)
+        f.write_text("otro", encoding="utf-8")
+        assert h1 and h1 != backup.hash_archivo(f)
+
+
+class TestCatalogo:
+    def test_toda_reparacion_del_diagnostico_existe(self):
+        """Una regla no puede proponer una reparación inexistente."""
+        from nova.healing import catalog
+        from nova.healing.diagnosis import _REGLAS_LOG, _REGLAS_SONDA
+
+        ids = set(catalog.catalogo())
+        for regla in _REGLAS_LOG:
+            if regla.reparacion:
+                assert regla.reparacion in ids, regla.reparacion
+        for nombre, (_, reparacion, _, _) in _REGLAS_SONDA.items():
+            if reparacion:
+                assert reparacion in ids, f"{nombre} → {reparacion}"
+
+    def test_las_sugerencias_de_las_sondas_existen(self):
+        """Una sonda no puede proponer una reparación que no exista.
+
+        Se leen del AST los `return (estado, detalle, valor, [sugerencias])`
+        de cada sonda: es el cuarto elemento de la tupla por contrato.
+        """
+        import ast
+        import inspect
+        from nova.healing import catalog, probes
+
+        ids = set(catalog.catalogo())
+        arbol = ast.parse(inspect.getsource(probes))
+        propuestas = set()
+        for nodo in ast.walk(arbol):
+            if not isinstance(nodo, ast.Return):
+                continue
+            valor = nodo.value
+            if not isinstance(valor, ast.Tuple) or len(valor.elts) < 4:
+                continue
+            cuarto = valor.elts[3]
+            if not isinstance(cuarto, ast.List):
+                continue
+            for elemento in cuarto.elts:
+                if isinstance(elemento, ast.Constant) and \
+                        isinstance(elemento.value, str):
+                    propuestas.add(elemento.value)
+
+        assert propuestas, "no encontré ninguna sugerencia en las sondas"
+        faltan = sorted(propuestas - ids)
+        assert not faltan, f"las sondas proponen reparaciones inexistentes: {faltan}"
+
+    def test_ninguna_reparacion_usa_shell(self):
+        """shell=True convertiría un parámetro en ejecución arbitraria.
+
+        Por AST y no por texto: el docstring del módulo explica justamente
+        que no se usa shell=True, y una búsqueda literal lo encontraría ahí.
+        """
+        import ast
+        import inspect
+        from nova.healing import catalog
+
+        arbol = ast.parse(inspect.getsource(catalog))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.keyword) and nodo.arg == "shell":
+                assert not (isinstance(nodo.value, ast.Constant)
+                            and nodo.value.value is True), \
+                    "una reparación usa shell=True"
+            if isinstance(nodo, ast.Attribute) and nodo.attr == "system":
+                assert not (isinstance(nodo.value, ast.Name)
+                            and nodo.value.id == "os"), \
+                    "una reparación usa os.system"
+
+    def test_las_de_alto_riesgo_siempre_confirman(self):
+        from nova.healing import catalog
+        from nova.healing.types import HIGH
+        for r in catalog.catalogo().values():
+            if r.riesgo == HIGH:
+                assert r.siempre_confirmar, r.id
+
+
+class TestBreaker:
+    def _breaker(self):
+        from nova.healing.breaker import CircuitBreaker
+        b = CircuitBreaker()
+        b._guardar = lambda: None
+        return b
+
+    def test_abre_al_tercer_intento(self):
+        b = self._breaker()
+        for _ in range(3):
+            ok, _ = b.puede_reparar("f1")
+            assert ok
+            b.registrar_intento("f1")
+        ok, motivo = b.puede_reparar("f1")
+        assert not ok and "SELF_HEALING" in motivo
+        assert b.abierto
+
+    def test_un_exito_limpia_la_cuenta(self):
+        b = self._breaker()
+        b.registrar_intento("f1")
+        b.registrar_intento("f1")
+        b.registrar_exito("f1")
+        assert b.estado.intentos.get("f1") is None
+        assert b.puede_reparar("f1")[0]
+
+    def test_dos_rollbacks_abren_el_circuito(self):
+        b = self._breaker()
+        b.registrar_rollback("f1")
+        assert not b.abierto
+        b.registrar_rollback("f2")
+        assert b.abierto, "las reparaciones están empeorando el sistema"
+
+    def test_la_reincidencia_abre_el_circuito(self):
+        b = self._breaker()
+        for _ in range(3):
+            b.registrar_reincidencia("f1")
+        assert b.abierto
+
+    def test_no_se_cierra_solo(self):
+        """Sin temporizador de recuperación: lo rearma una persona."""
+        b = self._breaker()
+        b.abrir("prueba")
+        assert not b.puede_reparar("cualquiera")[0]
+        assert "rearmado" in b.rearmar("test").lower()
+        assert not b.abierto
+
+
+class TestRepairAgent:
+    def _diag(self, reparacion="limpiar_temporales"):
+        from nova.healing import ledger
+        from nova.healing.diagnosis import Diagnosis
+        return Diagnosis(problema="p", causa="c", reparacion=reparacion,
+                         firma=ledger.firma("prueba repair"), confianza=0.9)
+
+    def test_por_defecto_no_repara(self, temp_home):
+        from nova.healing.repair import RepairAgent
+        r = RepairAgent().reparar(self._diag())
+        assert not r.ok and r.necesita_confirmacion
+        assert "AUTO_REPAIR" in r.mensaje
+
+    def test_el_ruido_no_se_repara(self, temp_home):
+        from nova.healing.repair import RepairAgent
+        d = self._diag()
+        d.benigno = True
+        r = RepairAgent().reparar(d, confirmado=True)
+        assert "ruido" in r.mensaje
+
+    def test_una_reparacion_inventada_se_rechaza(self, temp_home):
+        from nova.healing.repair import RepairAgent
+        r = RepairAgent().reparar(self._diag("arreglalo_todo"), confirmado=True)
+        assert not r.ok and "catálogo" in r.mensaje
+
+    def test_las_de_riesgo_alto_no_pasan_sin_persona(self, temp_home):
+        from nova.healing.repair import RepairAgent
+        r = RepairAgent().reparar(self._diag("reiniciar_nova"))
+        assert not r.ok and r.necesita_confirmacion
+
+    def test_el_breaker_frena_al_agente(self, temp_home, monkeypatch):
+        from nova.healing import breaker as mod_breaker
+        from nova.healing.repair import RepairAgent
+
+        b = mod_breaker.CircuitBreaker()
+        b._guardar = lambda: None
+        b.abrir("prueba")
+        monkeypatch.setattr(mod_breaker, "_breaker", b)
+
+        r = RepairAgent().reparar(self._diag(), confirmado=True)
+        assert not r.ok and r.fase == "frenada"
+
+    def test_si_fallan_las_pruebas_se_revierte(self, temp_home, monkeypatch,
+                                               tmp_path):
+        """El camino de rollback es tan normal como el de éxito."""
+        from nova.healing import catalog, verify
+        from nova.healing.repair import RepairAgent
+
+        objetivo = tmp_path / "logs" / "z.log"
+        objetivo.parent.mkdir(parents=True, exist_ok=True)
+        objetivo.write_text("ANTES", encoding="utf-8")
+
+        def _romper(params):
+            objetivo.write_text("DESPUES", encoding="utf-8")
+            return catalog.Resultado(True, "hecho", archivos=["logs/z.log"])
+
+        catalog.registrar(catalog.Reparacion(
+            id="_prueba_rompe", descripcion="test", riesgo="LOW",
+            ejecutar=_romper, planificar=lambda p: ["logs/z.log"]))
+
+        # La validación falla siempre: es lo que se quiere probar.
+        def _falla(**kwargs):
+            v = verify.Veredicto()
+            v.pruebas.append(verify.Prueba("prueba falsa", False, "falla",
+                                           critica=True))
+            return v
+
+        monkeypatch.setattr(verify, "comprobar", _falla)
+
+        r = RepairAgent().reparar(self._diag("_prueba_rompe"), confirmado=True,
+                                  con_tests=False)
+        assert r.rollback and r.fase == "revertida"
+        assert objetivo.read_text() == "ANTES", "no se revirtió el archivo"
+
+
+class TestSandbox:
+    def test_se_destruye_siempre(self):
+        from nova.healing import sandbox
+        with sandbox.crear() as sb:
+            raiz = sb.raiz
+            assert raiz.exists()
+        assert not raiz.exists()
+
+    def test_no_copia_datos_ni_venv(self):
+        from nova.healing import sandbox
+        with sandbox.crear() as sb:
+            for prohibido in (".venv", "data", "logs", ".git", "config"):
+                assert not (sb.raiz / prohibido).exists(), prohibido
+
+    def test_no_deja_escribir_fuera(self):
+        from nova.healing import sandbox
+        with sandbox.crear() as sb:
+            assert not sb.escribir("../fuga.txt", "x")
+            assert not sb.escribir("/tmp/fuga.txt", "x")
+
+    def test_detecta_sintaxis_rota(self):
+        from nova.healing import sandbox
+        with sandbox.crear() as sb:
+            sb.escribir("nova/healing/types.py", "def roto(:\n")
+            ok, detalle = sb.compila("nova/healing/types.py")
+            assert not ok and "sintaxis" in detalle
+
+
+class TestSelfMod:
+    def test_no_puede_tocar_su_propia_seguridad(self):
+        """El §16: no modificar sus propias restricciones."""
+        from nova.healing import selfmod
+        for archivo in ("nova/security.py", "nova/healing/allowlist.py",
+                        "nova/healing/breaker.py", "nova/healing/selfmod.py"):
+            assert selfmod.validar(archivo, "x = 1\n"), archivo
+
+    def test_rechaza_construcciones_peligrosas(self):
+        from nova.healing import selfmod
+        for veneno in ("import os\nos.system('ls')\n",
+                       "eval('1+1')\n",
+                       "exec('x=1')\n",
+                       "import subprocess\nsubprocess.run(c, shell=True)\n"):
+            assert selfmod.validar("nova/x.py", veneno, "x = 1\n")
+
+    def test_no_bloquea_lo_que_ya_estaba(self):
+        """Si el original ya usa shell=True, el parche no lo introduce."""
+        from nova.healing import selfmod
+        original = "import subprocess\nsubprocess.run(c, shell=True)\n"
+        nuevo = original + "\n\ndef extra():\n    return 1\n"
+        assert selfmod.validar("nova/x.py", nuevo, original) == ""
+
+    def test_rechaza_un_parche_que_no_compila(self):
+        from nova.healing import selfmod
+        assert "compila" in selfmod.validar("nova/x.py", "def roto(:\n")
+
+    def test_rechaza_un_recorte_masivo(self):
+        from nova.healing import selfmod
+        assert "recorta" in selfmod.validar("nova/x.py", "x=1\n", "y=2\n" * 200)
+
+    def test_aplicar_exige_confirmacion(self, temp_home):
+        from nova.healing.selfmod import Propuesta, aplicar
+        p = Propuesta(archivo="nova/x.py", problema="p", validado=True,
+                      tests_ok=True, contenido_nuevo="x = 1\n")
+        assert "confirmación" in aplicar(p, confirmado=False)
+
+
+class TestDashboardHealth:
+    def test_el_endpoint_exige_token(self):
+        from fastapi.testclient import TestClient
+        import web.dashboard as D
+        c = TestClient(D.app)
+        assert c.get("/api/health").status_code == 401
+        assert c.get("/health").status_code == 401
+
+    def test_reparar_por_http_exige_confirmacion(self):
+        """Un endpoint no puede disparar una reparación por sí solo."""
+        from fastapi.testclient import TestClient
+        import web.dashboard as D
+        c = TestClient(D.app)
+        r = c.post(f"/api/health/repair?token={D.TOKEN}", json={})
+        assert r.status_code == 400

@@ -41,7 +41,40 @@ def main() -> int:
     p_watch.add_argument("--cada", type=int, default=60, help="segundos")
     p_watch.add_argument("--veces", type=int, default=0, help="0 = sin fin")
 
-    p_json = sub.add_parser("json", help="Estado en JSON, para el dashboard")
+    sub.add_parser("json", help="Estado en JSON, para el dashboard")
+
+    p_rep = sub.add_parser("repair", help="Reparar el problema más grave")
+    p_rep.add_argument("--firma", default="", help="Incidente concreto")
+    p_rep.add_argument("--confirmar", action="store_true",
+                       help="Autorizar la reparación")
+    p_rep.add_argument("--seco", action="store_true",
+                       help="Enseñar qué haría, sin hacerlo")
+    p_rep.add_argument("--sin-tests", action="store_true",
+                       help="Saltar la suite (más rápido, menos seguro)")
+
+    sub.add_parser("repair_status", help="Estado del circuit breaker")
+
+    p_roll = sub.add_parser("rollback", help="Deshacer la última reparación")
+    p_roll.add_argument("--snapshot", default="", help="Cuál deshacer")
+    p_roll.add_argument("--forzar", action="store_true",
+                        help="Pisar archivos cambiados por fuera")
+
+    sub.add_parser("system_report", help="Informe completo")
+    sub.add_parser("allowlist", help="Qué puede tocar el reparador")
+    sub.add_parser("catalog", help="Catálogo de reparaciones")
+
+    p_rearm = sub.add_parser("rearmar", help="Cerrar el circuit breaker")
+    p_rearm.add_argument("--si", action="store_true", help="Confirmar")
+
+    p_backups = sub.add_parser("backups", help="Snapshots guardados")
+    p_backups.add_argument("--limpiar", action="store_true",
+                           help="Borrar los que pasen del plazo")
+
+    p_patch = sub.add_parser("proponer", help="Parche probado en sandbox (§9)")
+    p_patch.add_argument("archivo", help="Ruta relativa del archivo")
+    p_patch.add_argument("problema", help="Qué hay que arreglar")
+    p_patch.add_argument("--tests", default="tests",
+                         help="Qué tests correr en el sandbox")
 
     args = ap.parse_args()
     if not args.cmd:
@@ -73,6 +106,71 @@ def main() -> int:
         import json
         print(json.dumps(healing.estado(), indent=2, ensure_ascii=False,
                          default=str))
+        return 0
+
+    if args.cmd == "repair":
+        print(healing.reparar_texto(args.firma, confirmado=args.confirmar,
+                                    dry_run=args.seco))
+        return 0
+
+    if args.cmd == "repair_status":
+        print(healing.breaker_texto())
+        return 0
+
+    if args.cmd == "rollback":
+        print(healing.rollback(args.snapshot, forzar=args.forzar))
+        return 0
+
+    if args.cmd == "system_report":
+        from nova.healing.tools import informe_completo
+        print(informe_completo())
+        return 0
+
+    if args.cmd == "allowlist":
+        from nova.healing import allowlist
+        print(allowlist.resumen())
+        return 0
+
+    if args.cmd == "catalog":
+        from nova.healing import catalog
+        print(catalog.resumen())
+        return 0
+
+    if args.cmd == "rearmar":
+        if not args.si:
+            print("Rearmar el breaker reactiva las reparaciones automáticas.")
+            print("Mira antes qué lo abrió: salud.py repair_status")
+            print("Si estás seguro: salud.py rearmar --si")
+            return 1
+        print(healing.rearmar("terminal"))
+        return 0
+
+    if args.cmd == "backups":
+        from nova.healing import backup
+        if args.limpiar:
+            print(f"{backup.limpiar()} snapshot(s) viejos borrados.")
+            return 0
+        snaps = backup.listar(limite=20)
+        if not snaps:
+            print("Sin backups todavía.")
+            return 0
+        for snap in snaps:
+            marca = time.strftime("%Y-%m-%d %H:%M",
+                                  time.localtime(snap.creado))
+            print(f"{snap.id:<32} {marca}  {snap.reparacion or '(sin acción)':<28} "
+                  f"{len(snap.archivos)} archivo(s)")
+        return 0
+
+    if args.cmd == "proponer":
+        from nova.healing import selfmod
+        print(f"Analizando {args.archivo} y probando en sandbox…\n")
+        propuesta = selfmod.proponer(args.archivo, args.problema,
+                                     tests=args.tests)
+        print(propuesta)
+        if propuesta.aplicable:
+            print("\nEl parche pasa las pruebas. Aplicarlo lo decides tú:")
+            print("  no hay comando automático — revisa el diff y edita a mano,")
+            print("  o usa nova.healing.selfmod.aplicar(propuesta, confirmado=True)")
         return 0
 
     if args.cmd == "watch":

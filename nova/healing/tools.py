@@ -33,9 +33,14 @@ HEALING_TOOL_DECLARATIONS = [
         "parameters": {
             "type": "OBJECT",
             "properties": {
+                "firma": {"type": "STRING",
+                          "description": "Incidente concreto (repair)"},
+                "snapshot": {"type": "STRING",
+                             "description": "Backup a deshacer (rollback)"},
                 "action": {
                     "type": "STRING",
-                    "description": "check | diagnose | report | history",
+                    "description": ("check | diagnose | report | history "
+                                    "| repair | status | rollback"),
                 },
             },
             "required": ["action"],
@@ -75,8 +80,22 @@ def _ejecutar(name: str, args: dict) -> str:
     if accion in ("history", "historial", "incidentes"):
         return historial()
 
+    if accion in ("repair", "reparar", "arreglar"):
+        # confirmado=False siempre: Nova no puede autoconcederse permiso
+        # llamando a su propia tool. Lo que autoriza es el .env, y para lo
+        # que no, hace falta una persona en la terminal.
+        return healing.reparar_texto(str(args.get("firma") or ""),
+                                     confirmado=False)
+
+    if accion in ("status", "estado_reparaciones", "breaker"):
+        return healing.breaker_texto()
+
+    if accion in ("rollback", "revertir", "deshacer"):
+        return healing.rollback(str(args.get("snapshot") or ""))
+
     return ("Puedo: check (cómo estoy), diagnose (qué falla), "
-            "report (informe completo), history (incidentes anteriores).")
+            "repair (intentar arreglarlo), status (si sigo activa), "
+            "rollback (deshacer), report (informe), history (incidentes).")
 
 
 def informe_completo() -> str:
