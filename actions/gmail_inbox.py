@@ -1,5 +1,5 @@
 """
-ByteNova — lector de bandeja de Gmail (bytenova38@gmail.com).
+Lector de bandeja de Gmail para la cuenta de marca.
 
 Lee los correos recientes de la bandeja de entrada y los clasifica para el
 portal. La señal más valiosa son las reservas de Calendly (alguien agendó un

@@ -13,9 +13,16 @@ __pycache__/
 # bytenova_social.json, tls.crt, tls.key, plan_90d.pdf, etc.
 config/*
 !config/__init__.py
+# La plantilla sí se versiona; perfil.json (con los datos reales) no.
+!config/perfil.example.json
 
 # ── Memoria personal del asistente ──
 memory/long_term.json
+# Copias que deja la migración al vault de Obsidian: mismo contenido personal.
+memory/long_term.*.bak.json
+# El vault vive fuera del repo (~/Documents/Obsidian Vault por defecto), así
+# que no hace falta ignorarlo. Si alguien lo mueve dentro del proyecto, que lo
+# añada aquí: son recuerdos personales, no código.
 
 # ── Logs ──
 *.log
@@ -61,3 +68,6 @@ workspace/
 
 # Caché de embeddings
 .cache/
+
+# ── Respaldos de la memoria personal ──
+memory/*.bak.json

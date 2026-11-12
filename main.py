@@ -13,9 +13,22 @@ import sounddevice as sd
 from google import genai
 from google.genai import types
 from ui import JarvisUI
-from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
-)
+# La memoria vive en el vault de Obsidian; `nova.memory` elige almacén y cae
+# al JSON de siempre si la carpeta no está accesible. El try/except es por si
+# el paquete modular entero falla: antes que arrancar sin memoria, se arranca
+# con la de antes.
+try:
+    from nova.memory import (
+        load_memory, update_memory, format_memory_for_prompt, recall,
+    )
+except Exception as _mem_exc:                       # pragma: no cover
+    print(f"[Memory] ⚠️ paquete modular no disponible ({_mem_exc!r}); uso el JSON")
+    from memory.memory_manager import (
+        load_memory, update_memory, format_memory_for_prompt,
+    )
+
+    def recall(query: str, top_k: int = 5) -> list:
+        return []
 
 from actions.file_processor import file_processor
 from actions.flight_finder     import flight_finder
@@ -531,6 +544,55 @@ TOOL_DECLARATIONS = [
         }
     },
     {
+        "name": "forget_memory",
+        "description": (
+            "Delete a topic from long-term memory, permanently. Call this — and "
+            "NEVER save_memory — whenever the user asks you to forget, drop or "
+            "stop mentioning something: 'olvida X', 'bórralo de tu memoria', "
+            "'no me lo vuelvas a nombrar', 'ese proyecto ya no va'. "
+            "Saving a note that says something was forgotten does the opposite "
+            "of forgetting: it keeps the topic in the prompt. Do not do it. "
+            "This wipes the topic from memory, closes any related design "
+            "project, and blocks it from ever being saved again. "
+            "Confirm in one short sentence, then never bring the topic up."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "topic": {
+                    "type": "STRING",
+                    "description": (
+                        "The topic in the user's own words, one or two words "
+                        "(e.g. persianas, ajedrez, LinkedIn). Not a key."
+                    )
+                },
+            },
+            "required": ["topic"]
+        }
+    },
+    {
+        "name": "search_memory",
+        "description": (
+            "Search long-term memory for something you do not see in your context. "
+            "Only part of the memory fits in the prompt — the rest lives in the vault "
+            "and is reachable ONLY through this tool. "
+            "Call it whenever the user refers to something from the past that you do "
+            "not recognise ('lo que te conté', 'el proyecto ese', 'como te dije'), "
+            "BEFORE saying you do not remember. Saying 'no me acuerdo' without having "
+            "called this tool first is a mistake."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "query": {
+                    "type": "STRING",
+                    "description": "What to look for, in natural language (e.g. 'portal de fraude', 'su hermana')"
+                },
+            },
+            "required": ["query"]
+        }
+    },
+    {
         "name": "plan_progress",
         "description": (
             "Returns the señor's progress on his personal 90-day plan: current day, "
@@ -1032,6 +1094,43 @@ class JarvisLive:
                 response={"result": "ok", "silent": True}
             )
 
+        if name == "forget_memory":
+            topic = (args.get("topic") or "").strip()
+            # En un executor: toca el JSON, la base del Designer y Chroma.
+            # Bloquear el loop aquí cortaría el audio a mitad de frase.
+            loop = asyncio.get_event_loop()
+            try:
+                from nova.memory import forget_topic
+                resultado = await loop.run_in_executor(
+                    None, lambda: forget_topic(topic))
+            except Exception as exc:
+                resultado = f"No pude olvidarlo: {exc!r}"
+            print(f"[Memory] 🧹 forget_memory: {resultado}")
+            if not self.ui.muted:
+                self.ui.set_state("LISTENING")
+            return types.FunctionResponse(
+                id=fc.id, name=name,
+                response={"result": resultado}
+            )
+
+        if name == "search_memory":
+            query   = args.get("query", "")
+            # La búsqueda va a disco (y quizá a Ollama para el embedding), así
+            # que fuera del hilo del bucle de audio: bloquearlo cortaría la voz.
+            loop    = asyncio.get_event_loop()
+            hits    = await loop.run_in_executor(None, lambda: recall(query, top_k=6))
+            results = [h.text for h in hits] if hits else []
+            print(f"[Memory] 🔎 search_memory({query!r}) → {len(results)} resultado(s)")
+            if not self.ui.muted:
+                self.ui.set_state("LISTENING")
+            return types.FunctionResponse(
+                id=fc.id, name=name,
+                response={
+                    "result": results or "Nada en la memoria sobre eso.",
+                    "silent": True,
+                }
+            )
+
         loop   = asyncio.get_event_loop()
         result = "Done."
 
@@ -1414,6 +1513,67 @@ class JarvisLive:
                                 print(f"[Nova] iniciativa falló: {exc!r}")
                             await asyncio.sleep(120)
                     tg.create_task(_iniciativa())
+                    async def _vigilar_salud():
+                        """Mide el estado de Nova cada tantos minutos.
+
+                        Corre en un hilo aparte (`to_thread`) porque las
+                        sondas hacen E/S de disco y de red: dentro del event
+                        loop cortarían el audio a mitad de frase, que es
+                        justo el fallo que este bucle viene a evitar.
+
+                        No habla nunca. Registra y, como mucho, deja el
+                        diagnóstico anotado para cuando alguien pregunte.
+                        Un monitor que interrumpe para decir que todo está
+                        bien es peor que no tener monitor.
+                        """
+                        try:
+                            from nova.healing import get_healing, is_available
+                            if not is_available():
+                                return
+                            healing = get_healing()
+                            intervalo = max(
+                                60.0,
+                                float(healing.settings.self_healing_interval))
+                        except Exception as exc:
+                            print(f"[Nova] self-healing no disponible: {exc!r}")
+                            return
+
+                        # Gracia: durante el arranque medio sistema está a
+                        # medias y todo parece roto.
+                        await asyncio.sleep(90)
+                        while True:
+                            try:
+                                informe = await asyncio.to_thread(healing.health)
+                                if informe.estado != "HEALTHY":
+                                    diag = await asyncio.to_thread(
+                                        healing.diagnosticar, informe)
+                                    reales = [d for d in diag if not d.benigno]
+                                    print(f"[Nova] 🩺 salud {informe.score}% "
+                                          f"({informe.estado}) · "
+                                          f"{len(reales)} problema(s)")
+                                    for d in reales[:3]:
+                                        print(f"[Nova]    · {d.problema} "
+                                              f"→ {d.reparacion or 'manual'} "
+                                              f"({d.riesgo})")
+
+                                    # Reparación automática. Con
+                                    # SELF_HEALING_AUTO_REPAIR=false —que es
+                                    # como viene— esto devuelve [] sin tocar
+                                    # nada. La decisión de reparar vive en la
+                                    # configuración, no en este bucle.
+                                    for r in await asyncio.to_thread(
+                                            healing.auto_reparar):
+                                        print(f"[Nova] 🔧 {r}")
+                                        if r.rollback:
+                                            print("[Nova]    revertido: la "
+                                                  "reparación no pasó las "
+                                                  "pruebas")
+                            except Exception as exc:
+                                print(f"[Nova] chequeo de salud falló: {exc!r}")
+                            await asyncio.sleep(intervalo)
+
+                    tg.create_task(_vigilar_salud())
+
 
             except Exception as e:
                 print(f"[Nova] ⚠️ {e}")

@@ -1,0 +1,35 @@
+#!/bin/bash
+# NovaCode: el agente de programación de Nova.
+#
+# Se llama desde cualquier carpeta —esa es la idea, porque trabaja sobre el
+# proyecto donde estés— y normalmente a través de un symlink en
+# ~/.local/bin. De ahí las tres cosas que resuelve por su cuenta:
+#
+#   symlink     `dirname $0` a través de un enlace da ~/.local/bin, no la
+#               carpeta de Nova. Hay que seguir el enlace hasta el archivo
+#               real o el script buscaría el proyecto donde no está.
+#   PYTHONPATH  `python -m nova.novacode.cli` necesita que `nova` sea
+#               importable ANTES de arrancar. Hacerlo desde dentro de cli.py
+#               llega tarde: para entonces el import ya falló.
+#   .venv       chromadb, rich y el cliente de Ollama solo están ahí. Con el
+#               Python del sistema NovaCode arrancaría a medias.
+
+# readlink -f no existe en el macOS de serie; se sigue la cadena a mano.
+FUENTE="${BASH_SOURCE[0]}"
+while [ -L "$FUENTE" ]; do
+    DIR="$(cd -P "$(dirname "$FUENTE")" && pwd)"
+    FUENTE="$(readlink "$FUENTE")"
+    # Un enlace relativo se resuelve contra la carpeta donde vivía.
+    [[ "$FUENTE" != /* ]] && FUENTE="$DIR/$FUENTE"
+done
+NOVA_DIR="$(cd -P "$(dirname "$FUENTE")" && pwd)"
+
+if [ ! -x "$NOVA_DIR/.venv/bin/python" ]; then
+    echo "No encuentro el entorno de Nova en $NOVA_DIR/.venv" >&2
+    echo "¿Se movió la carpeta del proyecto? Rehaz el enlace:" >&2
+    echo "  ln -sf <ruta-de-nova>/novacode ~/.local/bin/novacode" >&2
+    exit 1
+fi
+
+export PYTHONPATH="$NOVA_DIR${PYTHONPATH:+:$PYTHONPATH}"
+exec "$NOVA_DIR/.venv/bin/python" -m nova.novacode.cli "$@"

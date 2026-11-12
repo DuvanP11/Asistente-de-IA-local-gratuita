@@ -101,6 +101,12 @@ class Settings:
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "qwen3:14b"
     ollama_embed_model: str = "nomic-embed-text"
+    # Modelo dedicado a tareas de código. Aparte del general a propósito: un
+    # 7B especializado programa mejor que un 14B generalista, y sobre todo
+    # ocupa 4,7 GB en vez de 9,3. En 16 GB de RAM esa diferencia decide si
+    # Nova puede tener el modelo cargado mientras hace otra cosa.
+    # Vacío = usar `ollama_model` para todo, como antes.
+    ollama_code_model: str = "qwen2.5-coder:7b"
     ollama_timeout: int = 120
     ollama_connect_timeout: int = 5
     ollama_retries: int = 2
@@ -129,12 +135,32 @@ class Settings:
     vector_backend: str = "auto"          # auto | chroma | sqlite | off
     semantic_top_k: int = 5
 
+    # ── Memoria en Obsidian ────────────────────────────────────────────
+    # El vault es la fuente de verdad de la memoria a largo plazo. Si se
+    # apaga, o si la carpeta no está accesible, se vuelve solo al JSON.
+    enable_obsidian_memory: bool = True
+    obsidian_vault: str = "~/Documents/Obsidian Vault"
+    obsidian_subdir: str = "Nova"
+    # Respalda el vault en su repo privado cuando la memoria cambia. Lo hace
+    # Nova y no launchd porque TCC bloquea a los agentes el acceso a
+    # ~/Documents; ver `_schedule_sync` en nova/memory/obsidian.py.
+    obsidian_autosync: bool = True
+    # Segundos de espera para agrupar cambios seguidos en un solo respaldo.
+    obsidian_autosync_delay: int = 120
+    # Tope de lo que se INYECTA en el prompt, no de lo que se guarda. Lo que
+    # no cabe se omite del prompt; en el vault se queda entero.
+    memory_prompt_budget: int = 6000
+
     # ── Ejecución de código y control del equipo ───────────────────────
     max_fix_attempts: int = 3
     exec_timeout: int = 120
     require_confirm_dangerous: bool = True
     allow_outside_project: bool = False
     interpreter_backend: str = "native"   # native | open-interpreter
+    # Cada tarea de código deja rama y commit propios cuando el archivo está
+    # dentro de un repo git. Es estrictamente más seguro que sobrescribir sin
+    # historial, que es lo que se hacía antes.
+    code_git_integration: bool = True
 
     # ── Navegador ──────────────────────────────────────────────────────
     browser_channel: str = "chrome"       # chrome | chromium | msedge
@@ -180,6 +206,62 @@ class Settings:
     api_port: int = 8756
     api_token: str = ""                   # vacío → se genera uno al arrancar
 
+    # ── Self-healing (autodiagnóstico y reparación) ────────────────────
+    # Arranca en el modo más cobarde posible a propósito: mide y propone,
+    # pero no toca nada. `SELF_HEALING_AUTO_REPAIR=true` con
+    # `AUTO_REPAIR_MAX_RISK=LOW` es el primer escalón razonable.
+    enable_self_healing: bool = True
+    self_healing_auto_repair: bool = False
+    self_healing_auto_repair_max_risk: str = "LOW"
+    self_healing_max_repair_attempts: int = 3
+    self_healing_max_rollbacks: int = 2
+    self_healing_max_same_error: int = 3
+    # Cada cuánto mide el monitor, en segundos. 300 = 5 minutos: bastante
+    # para pillar una degradación, poco para notarse en el consumo.
+    self_healing_interval: float = 300.0
+    # Lecturas malas seguidas antes de dar un problema por real.
+    self_healing_histeresis: int = 2
+    # Días que se conservan los backups de reparación.
+    self_healing_backup_days: int = 30
+
+    # ── Diseño 3D (módulo designer) ────────────────────────────────────
+    # Todo apagable por separado: si el equipo no tiene Blender, o no se
+    # quiere gastar disco en los modelos, se desactiva la pieza que sobra y
+    # el resto del Designer sigue funcionando.
+    enable_designer: bool = True
+    enable_blender: bool = True
+    enable_image_to_3d: bool = True
+    enable_webgl_viewer: bool = False     # etapa 4 opcional; la captura no
+
+    # Generador de imágenes. `designer_sd_api` es un WebUI del usuario
+    # (A1111/Forge/SD.Next); si no responde, Nova levanta el suyo en
+    # `designer_sd_port` con `designer_python`.
+    designer_sd_api: str = "http://127.0.0.1:7860"
+    designer_sd_port: int = 7861
+    designer_sd_model: str = "~/.nova-designer/models/v1-5-pruned-emaonly.safetensors"
+    designer_sd_timeout: int = 900
+    designer_autostart_sd: bool = True
+
+    # Intérprete aparte donde vive torch. NUNCA es el de Nova: esa separación
+    # es lo que impide que una actualización de PyTorch rompa el asistente.
+    designer_python: str = "~/.nova-designer/designer-venv/bin/python"
+    designer_triposr_dir: str = "~/.nova-designer/triposr"
+    designer_mc_resolution: int = 256     # rejilla de marching cubes
+    designer_3d_timeout: int = 900
+
+    # Blender
+    blender_path: str = ""                # vacío → se busca en los sitios de siempre
+    # 8767 y no 8765: el 8765 ya lo usa `web/dashboard.py` (DEFAULT_PORT) y
+    # también el callback de `setup_linkedin.py`. Poner ahí el puente haría
+    # que Nova se peleara consigo misma según qué arrancara primero.
+    blender_port: int = 8767
+    blender_autostart: bool = True
+
+    # Un solo worker: SD, TripoSR y Cycles se pelean por los mismos núcleos.
+    designer_workers: int = 1
+    # Captura del viewport tras cada acción (etapa 4). Cuesta ~0,3 s.
+    designer_autocapture: bool = True
+
     # ── Credenciales ───────────────────────────────────────────────────
     bitwarden_session_env: str = "BW_SESSION"
     credential_cache_ttl: int = 900       # 15 min en RAM, nunca en disco
@@ -207,6 +289,19 @@ class Settings:
     @property
     def vector_dir(self) -> Path:
         return self.data_dir / "chroma"
+
+    @property
+    def obsidian_vault_dir(self) -> Path:
+        return Path(self.obsidian_vault).expanduser()
+
+    @property
+    def obsidian_nova_dir(self) -> Path:
+        """Subcarpeta de Nova dentro del vault.
+
+        Va en su propia carpeta a propósito: el vault es del usuario y Nova no
+        tiene por qué ensuciar la raíz con sus notas.
+        """
+        return self.obsidian_vault_dir / self.obsidian_subdir
 
     @property
     def faces_dir(self) -> Path:
@@ -282,6 +377,7 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.ollama_host = str(get("OLLAMA_HOST", s.ollama_host)).rstrip("/")
     s.ollama_model = str(get("OLLAMA_MODEL", s.ollama_model))
     s.ollama_embed_model = str(get("OLLAMA_EMBED_MODEL", s.ollama_embed_model))
+    s.ollama_code_model = str(get("OLLAMA_CODE_MODEL", s.ollama_code_model)).strip()
     s.ollama_timeout = _as_int(get("OLLAMA_TIMEOUT"), s.ollama_timeout)
     s.ollama_connect_timeout = _as_int(get("OLLAMA_CONNECT_TIMEOUT"), s.ollama_connect_timeout)
     s.ollama_retries = _as_int(get("OLLAMA_RETRIES"), s.ollama_retries)
@@ -306,11 +402,20 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.vector_backend = str(get("VECTOR_BACKEND", s.vector_backend)).lower().strip()
     s.semantic_top_k = _as_int(get("SEMANTIC_TOP_K"), s.semantic_top_k)
 
+    s.enable_obsidian_memory = _as_bool(get("ENABLE_OBSIDIAN_MEMORY"), s.enable_obsidian_memory)
+    s.obsidian_vault = str(get("OBSIDIAN_VAULT", s.obsidian_vault)).strip()
+    s.obsidian_subdir = str(get("OBSIDIAN_SUBDIR", s.obsidian_subdir)).strip() or "Nova"
+    s.obsidian_autosync = _as_bool(get("OBSIDIAN_AUTOSYNC"), s.obsidian_autosync)
+    s.obsidian_autosync_delay = max(
+        5, _as_int(get("OBSIDIAN_AUTOSYNC_DELAY"), s.obsidian_autosync_delay))
+    s.memory_prompt_budget = _as_int(get("MEMORY_PROMPT_BUDGET"), s.memory_prompt_budget)
+
     s.max_fix_attempts = _as_int(get("MAX_FIX_ATTEMPTS"), s.max_fix_attempts)
     s.exec_timeout = _as_int(get("EXEC_TIMEOUT"), s.exec_timeout)
     s.require_confirm_dangerous = _as_bool(get("REQUIRE_CONFIRM_DANGEROUS"), s.require_confirm_dangerous)
     s.allow_outside_project = _as_bool(get("ALLOW_OUTSIDE_PROJECT"), s.allow_outside_project)
     s.interpreter_backend = str(get("INTERPRETER_BACKEND", s.interpreter_backend)).lower().strip()
+    s.code_git_integration = _as_bool(get("CODE_GIT_INTEGRATION"), s.code_git_integration)
 
     s.browser_channel = str(get("BROWSER_CHANNEL", s.browser_channel)).lower().strip()
     s.browser_headless = _as_bool(get("BROWSER_HEADLESS"), s.browser_headless)
@@ -343,6 +448,53 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.api_port = _as_int(get("API_PORT"), s.api_port)
     s.api_token = str(get("API_TOKEN", s.api_token)).strip()
 
+    s.enable_self_healing = _as_bool(get("SELF_HEALING_ENABLED"),
+                                     s.enable_self_healing)
+    s.self_healing_auto_repair = _as_bool(get("SELF_HEALING_AUTO_REPAIR"),
+                                          s.self_healing_auto_repair)
+    # Un valor inválido cae a LOW, nunca a algo más permisivo: una errata
+    # en el .env no puede ser lo que autorice a Nova a tocar código.
+    _riesgo = str(get("AUTO_REPAIR_MAX_RISK", s.self_healing_auto_repair_max_risk)).strip().upper()
+    s.self_healing_auto_repair_max_risk = (
+        _riesgo if _riesgo in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else "LOW")
+    s.self_healing_max_repair_attempts = _as_int(
+        get("MAX_REPAIR_ATTEMPTS"), s.self_healing_max_repair_attempts)
+    s.self_healing_max_rollbacks = _as_int(
+        get("MAX_ROLLBACKS"), s.self_healing_max_rollbacks)
+    s.self_healing_max_same_error = _as_int(
+        get("MAX_SAME_ERROR"), s.self_healing_max_same_error)
+    s.self_healing_interval = _as_float(
+        get("SELF_HEALING_INTERVAL"), s.self_healing_interval)
+    s.self_healing_histeresis = _as_int(
+        get("SELF_HEALING_HISTERESIS"), s.self_healing_histeresis)
+    s.self_healing_backup_days = _as_int(
+        get("SELF_HEALING_BACKUP_DAYS"), s.self_healing_backup_days)
+
+    s.enable_designer = _as_bool(get("ENABLE_DESIGNER"), s.enable_designer)
+    s.enable_blender = _as_bool(get("ENABLE_BLENDER"), s.enable_blender)
+    s.enable_image_to_3d = _as_bool(get("ENABLE_IMAGE_TO_3D"), s.enable_image_to_3d)
+    s.enable_webgl_viewer = _as_bool(get("ENABLE_WEBGL_VIEWER"), s.enable_webgl_viewer)
+    # SD_API es el nombre que pide el pliego; DESIGNER_SD_API se acepta como
+    # alias para quien prefiera el prefijo del módulo.
+    s.designer_sd_api = str(get("SD_API", get("DESIGNER_SD_API",
+                                              s.designer_sd_api))).rstrip("/")
+    s.designer_sd_port = _as_int(get("DESIGNER_SD_PORT"), s.designer_sd_port)
+    s.designer_sd_model = str(get("DESIGNER_SD_MODEL", s.designer_sd_model))
+    s.designer_sd_timeout = _as_int(get("DESIGNER_SD_TIMEOUT"), s.designer_sd_timeout)
+    s.designer_autostart_sd = _as_bool(get("DESIGNER_AUTOSTART_SD"),
+                                       s.designer_autostart_sd)
+    s.designer_python = str(get("DESIGNER_PYTHON", s.designer_python))
+    s.designer_triposr_dir = str(get("DESIGNER_TRIPOSR_DIR", s.designer_triposr_dir))
+    s.designer_mc_resolution = _as_int(get("DESIGNER_MC_RESOLUTION"),
+                                       s.designer_mc_resolution)
+    s.designer_3d_timeout = _as_int(get("DESIGNER_3D_TIMEOUT"), s.designer_3d_timeout)
+    s.blender_path = str(get("BLENDER_PATH", s.blender_path))
+    s.blender_port = _as_int(get("BLENDER_PORT"), s.blender_port)
+    s.blender_autostart = _as_bool(get("BLENDER_AUTOSTART"), s.blender_autostart)
+    s.designer_workers = max(1, _as_int(get("DESIGNER_WORKERS"), s.designer_workers))
+    s.designer_autocapture = _as_bool(get("DESIGNER_AUTOCAPTURE"),
+                                      s.designer_autocapture)
+
     s.bitwarden_session_env = str(get("BITWARDEN_SESSION_ENV", s.bitwarden_session_env))
     s.credential_cache_ttl = _as_int(get("CREDENTIAL_CACHE_TTL"), s.credential_cache_ttl)
 
@@ -352,6 +504,9 @@ def load_settings(base_dir: Path | None = None) -> Settings:
         s.llm_backend = "auto"
     if s.vector_backend not in ("auto", "chroma", "sqlite", "off"):
         s.vector_backend = "auto"
+    # Un presupuesto ridículo dejaría a Nova sin identidad en el prompt; uno
+    # enorme empujaría fuera al prompt del sistema. Se acota a un rango sano.
+    s.memory_prompt_budget = max(1000, min(20000, s.memory_prompt_budget))
 
     return s
 

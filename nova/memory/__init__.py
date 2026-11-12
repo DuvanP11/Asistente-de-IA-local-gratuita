@@ -1,27 +1,33 @@
 """
-Memoria de Nova, en dos capas que no compiten entre sí.
+Memoria de Nova, en tres capas que no compiten entre sí.
 
-* **Memoria estructurada** — la de siempre: `memory/long_term.json`, con sus
-  categorías (identity, preferences, projects…) y su tope de 2200 caracteres
-  porque va dentro del prompt del sistema en cada conexión. No se toca.
+* **Memoria en Obsidian** (`obsidian.py`) — la fuente de verdad. Un Markdown
+  por recuerdo dentro del vault, sin tope de tamaño, editable a mano desde
+  Obsidian. Lo que no cabe en el prompt se omite del prompt, nunca se borra.
 
-* **Memoria semántica** — nueva y sin tope: todo lo que Nova ve y hace se
-  indexa para poder recuperarlo por significado. No entra en el prompt salvo
-  lo que se recupere para la consulta concreta.
+* **Memoria en JSON** (`memory/memory_manager.py`) — el almacén anterior.
+  Se queda como red de seguridad para cuando el vault no esté accesible.
 
-`bridge.py` mantiene ambas sincronizadas: lo que se guarda en la estructurada
-se indexa también en la semántica, sin cambiar ni una firma de la API vieja.
+* **Memoria semántica** (`semantic.py`) — índice para recuperar por
+  significado. Es lo que permite encontrar un recuerdo que no entró en el
+  prompt de esta conexión.
+
+`bridge.py` es el único punto de entrada: elige almacén, mantiene el índice
+semántico al día y expone exactamente las mismas firmas de siempre.
 """
 
 from nova.memory.semantic import SemanticMemory, get_semantic_memory
 from nova.memory.bridge import (
-    remember, recall, forget, load_memory, update_memory,
-    format_memory_for_prompt, build_context,
+    remember, recall, forget, forget_memory, forget_topic, note,
+    load_memory, save_memory, update_memory,
+    format_memory_for_prompt, build_context, reindex_all,
+    active_backend, stats,
 )
 
 __all__ = [
     "SemanticMemory", "get_semantic_memory",
-    "remember", "recall", "forget",
-    "load_memory", "update_memory", "format_memory_for_prompt",
-    "build_context",
+    "remember", "recall", "forget", "forget_memory", "forget_topic", "note",
+    "load_memory", "save_memory", "update_memory",
+    "format_memory_for_prompt", "build_context", "reindex_all",
+    "active_backend", "stats",
 ]

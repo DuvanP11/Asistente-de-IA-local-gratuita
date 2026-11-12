@@ -284,6 +284,147 @@ def build_app():
         from nova.vision import get_camera
         return {"events": get_camera().recent_events(limit)}
 
+    # ── Diseño 3D (etapa 9 del Designer) ──────────────────────────────
+    #
+    # Las operaciones pesadas devuelven `task_id` en vez de bloquear: un
+    # render con Cycles puede tardar minutos y ningún cliente HTTP razonable
+    # espera tanto. Se consulta el progreso en /designer/tasks.
+
+    class ConceptIn(BaseModel):
+        brief: str = Field(..., min_length=1, max_length=2000)
+        count: int = Field(default=4, ge=1, le=8)
+        style: str = ""
+        name: str = ""
+        wait: bool = False          # True: bloquea hasta terminar
+
+    class ImageTo3DIn(BaseModel):
+        image: Optional[str] = None     # ruta; por defecto, el concepto elegido
+        format: str = "glb"
+        wait: bool = False
+
+    class BlenderCommandIn(BaseModel):
+        command: str = Field(..., min_length=1, max_length=500)
+
+    class RenderIn(BaseModel):
+        engine: str = "fast"            # fast | realista
+        width: int = Field(default=1280, ge=64, le=7680)
+        height: int = Field(default=720, ge=64, le=4320)
+        transparent: bool = False
+        wait: bool = False
+
+    class ExportIn(BaseModel):
+        format: str = "stl"
+        path: Optional[str] = None
+
+    def _designer():
+        nova = get_nova()
+        if not nova.settings.enable_designer:
+            raise HTTPException(status_code=503,
+                                detail="el Designer está desactivado (.env)")
+        return nova.designer
+
+    @app.post("/designer/concept", dependencies=protegido)
+    async def designer_concept(body: ConceptIn):
+        import anyio
+        designer = _designer()
+
+        def _run():
+            if body.name:
+                designer.new_project(body.name, brief=body.brief, style=body.style)
+            return designer.concepts(body.brief, count=body.count,
+                                     style=body.style, background=not body.wait)
+
+        resultado = await anyio.to_thread.run_sync(_run)
+        if not resultado.get("ok"):
+            return JSONResponse(status_code=422, content=resultado)
+        return resultado
+
+    @app.post("/designer/image-to-3d", dependencies=protegido)
+    async def designer_image_to_3d(body: ImageTo3DIn):
+        import anyio
+        designer = _designer()
+        resultado = await anyio.to_thread.run_sync(
+            lambda: designer.to_3d(source=body.image or "", fmt=body.format,
+                                   background=not body.wait))
+        if not resultado.get("ok"):
+            return JSONResponse(status_code=422, content=resultado)
+        return resultado
+
+    @app.post("/designer/blender/command", dependencies=protegido)
+    async def designer_blender_command(body: BlenderCommandIn):
+        import anyio
+        designer = _designer()
+        resultado = await anyio.to_thread.run_sync(designer.command, body.command)
+        if resultado.get("unparsed"):
+            # 422 y no 400: la petición es válida, lo que no se entiende es la
+            # orden. El cuerpo lleva el vocabulario admitido.
+            return JSONResponse(status_code=422, content=resultado)
+        if not resultado.get("ok"):
+            return JSONResponse(status_code=500, content=resultado)
+        return resultado
+
+    @app.post("/designer/render", dependencies=protegido)
+    async def designer_render(body: RenderIn):
+        import anyio
+        designer = _designer()
+
+        def _run():
+            orden = (f"render {'realista' if body.engine != 'fast' else 'rápido'} "
+                     f"{body.width}x{body.height}"
+                     + (" fondo transparente" if body.transparent else ""))
+            # Se pasa por el mismo camino que la voz para que el resultado, el
+            # historial y la captura sean idénticos vengan de donde vengan.
+            return designer.command(orden)
+
+        resultado = await anyio.to_thread.run_sync(_run)
+        if not resultado.get("ok"):
+            return JSONResponse(status_code=500, content=resultado)
+        if body.wait and resultado.get("task"):
+            tarea = await anyio.to_thread.run_sync(
+                designer.queue.wait, resultado["task"], 1800.0)
+            return tarea.as_dict() if tarea else resultado
+        return resultado
+
+    @app.post("/designer/export", dependencies=protegido)
+    async def designer_export(body: ExportIn):
+        import anyio
+        designer = _designer()
+
+        def _run():
+            proyecto = designer.project(create_if_missing=False)
+            if proyecto is None:
+                raise HTTPException(status_code=404,
+                                    detail="no hay ningún diseño en curso")
+            from nova.designer import exports
+            ruta = exports.export(proyecto, body.format, destino=body.path,
+                                  bridge=designer.bridge)
+            return {"ok": True, "path": str(ruta), "format": body.format,
+                    "bytes": ruta.stat().st_size}
+
+        try:
+            return await anyio.to_thread.run_sync(_run)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            return JSONResponse(status_code=422,
+                                content={"ok": False, "error": str(exc)})
+
+    @app.get("/designer/session", dependencies=protegido)
+    async def designer_session():
+        designer = _designer()
+        proyecto = designer.project(create_if_missing=False)
+        return {
+            "ok": True,
+            "project": proyecto.as_dict() if proyecto else None,
+            "operations": proyecto.operations(limit=20) if proyecto else [],
+            "tasks": designer.task_status(),
+            "status": designer.status(),
+        }
+
+    @app.get("/designer/tasks", dependencies=protegido)
+    async def designer_tasks(task_id: str = ""):
+        return _designer().task_status(task_id)
+
     # ── Memoria y estado ──────────────────────────────────────────────
 
     @app.get("/memory/search", dependencies=protegido)

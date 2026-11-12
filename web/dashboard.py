@@ -1594,6 +1594,160 @@ async def api_portal_onepager(request: Request, format: str = "pdf"):
     )
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  SYSTEM HEALTH — autodiagnóstico de Nova
+# ══════════════════════════════════════════════════════════════════════
+#
+# La página se pinta en el cliente desde /api/health. Se hace así y no con
+# una plantilla en el servidor porque medir cuesta ~1 s: servir el HTML al
+# instante y rellenarlo después hace que la página abra ya, en vez de
+# quedarse en blanco mientras corren veintitrés sondas.
+
+
+@app.get("/api/health")
+async def api_health(request: Request) -> dict[str, Any]:
+    """Estado completo del self-healing."""
+    _check_token(request)
+    try:
+        from nova.healing import get_healing
+        healing = get_healing()
+        healing.health()          # mide fresco
+        healing.diagnosticar(auditar=False)
+        return healing.estado()
+    except Exception as exc:
+        return {"activo": False, "error": f"{exc.__class__.__name__}: {exc}"}
+
+
+@app.post("/api/health/repair")
+async def api_health_repair(request: Request) -> dict[str, Any]:
+    """Lanza una reparación. Siempre con confirmación explícita en el cuerpo.
+
+    Nunca repara por el hecho de que llamen al endpoint: el dashboard es una
+    superficie de red, y una reparación disparada por una petición suelta es
+    justo lo que el §16 no quiere. `confirmado` tiene que venir en el JSON.
+    """
+    _check_token(request)
+    try:
+        cuerpo = await request.json()
+    except Exception:
+        cuerpo = {}
+    if not cuerpo.get("confirmado"):
+        raise HTTPException(status_code=400,
+                            detail="falta 'confirmado': true en el cuerpo")
+    try:
+        from nova.healing import get_healing
+        r = get_healing().reparar(str(cuerpo.get("firma") or ""),
+                                  confirmado=True,
+                                  dry_run=bool(cuerpo.get("seco")))
+        return r.to_dict()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+_HEALTH_HTML = """<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova · System Health</title><style>
+:root{--bg:#0b1020;--card:#141a2e;--fg:#e6ecff;--dim:#8a96b8;--line:#232b45;
+--ok:#37d67a;--warn:#f5a623;--crit:#f2536d;--unk:#5a6a90}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+background:var(--bg);color:var(--fg);padding:24px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 10px}
+.score{font-size:44px;font-weight:700;line-height:1}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.HEALTHY{background:rgba(55,214,122,.15);color:var(--ok)}
+.DEGRADED{background:rgba(245,166,35,.15);color:var(--warn)}
+.WARNING{background:rgba(245,166,35,.2);color:var(--warn)}
+.CRITICAL{background:rgba(242,83,109,.18);color:var(--crit)}
+table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+td:last-child{text-align:right;color:var(--dim)}tr:last-child td{border-bottom:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.d-OK{background:var(--ok)}.d-WARNING{background:var(--warn)}
+.d-CRITICAL{background:var(--crit)}.d-UNKNOWN{background:#5a6a90}
+.prob{border-left:3px solid var(--warn);padding:8px 12px;margin:8px 0;background:rgba(245,166,35,.06);border-radius:0 8px 8px 0}
+.prob b{display:block;font-size:13px}.prob span{font-size:12px;color:var(--dim)}
+.err{color:var(--crit)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+</style></head><body>
+<h1>Nova · System Health</h1>
+<div class="sub" id="sub">midiendo…</div>
+<div class="grid" id="grid"></div>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const E = (t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!==undefined)e.innerHTML=h; return e;};
+function card(t,body){const c=E('div','card'); c.appendChild(E('h2',null,t)); c.appendChild(body); return c;}
+function tabla(filas){const t=E('table');
+  filas.forEach(([a,b,estado])=>{const tr=E('tr');
+    const d = estado?`<span class="dot d-${estado}"></span>`:'';
+    tr.appendChild(E('td',null,d+a)); tr.appendChild(E('td',null,b??'')); t.appendChild(tr);});
+  return t;}
+async function cargar(){
+  let d;
+  try{ const r = await fetch('/api/health?token='+encodeURIComponent(token));
+       if(!r.ok) throw new Error('HTTP '+r.status); d = await r.json(); }
+  catch(e){ document.getElementById('sub').innerHTML='<span class="err">No pude leer el estado: '+e.message+'</span>'; return; }
+  const g = document.getElementById('grid'); g.innerHTML='';
+  if(d.error){ document.getElementById('sub').innerHTML='<span class="err">'+d.error+'</span>'; return; }
+  const inf = (d.monitor && d.monitor.informe) || {};
+  const checks = inf.checks || [];
+  document.getElementById('sub').textContent =
+    checks.length+' sondas · tendencia '+(d.monitor?d.monitor.tendencia:'?')+
+    ' · '+(d.auto_repair?('reparación automática hasta '+d.max_riesgo):'solo diagnóstico');
+
+  const s=E('div'); s.appendChild(E('div','score',(d.score??'—')+'%'));
+  s.appendChild(E('div','badge '+(d.estado||''),d.estado||'sin medir'));
+  g.appendChild(card('Health Score',s));
+
+  const areas={}; checks.forEach(c=>{ (areas[c.area]=areas[c.area]||[]).push(c); });
+  const orden={CRITICAL:0,WARNING:1,UNKNOWN:2,OK:3};
+  Object.keys(areas).sort().forEach(a=>{
+    const filas = areas[a].sort((x,y)=>orden[x.estado]-orden[y.estado])
+      .map(c=>[c.name, c.detalle, c.estado]);
+    g.appendChild(card(a, tabla(filas)));
+  });
+
+  const box=E('div');
+  const diags=(d.diagnosticos||[]).filter(x=>!x.benigno);
+  if(!diags.length) box.appendChild(E('div',null,'<span class="dot d-OK"></span>Sin problemas confirmados.'));
+  diags.forEach(x=>{const p=E('div','prob');
+    p.appendChild(E('b',null,x.problema));
+    p.appendChild(E('span',null,x.causa+'<br>reparación: <span class="mono">'+
+      (x.reparacion||'manual')+'</span> · riesgo '+x.riesgo+' · confianza '+
+      Math.round((x.confianza||0)*100)+'%'));
+    box.appendChild(p);});
+  g.appendChild(card('Último diagnóstico',box));
+
+  const a=d.auditoria||{}, l=d.ledger||{}, b=d.breaker||{};
+  g.appendChild(card('Reparaciones', tabla([
+    ['exitosas', a.exitosas??0],['fallidas', a.fallidas??0],
+    ['rollbacks', a.rollbacks??0],['incidentes', l.incidentes??0],
+    ['abiertos', (l.incidentes??0)-(l.resueltos??0)],
+    ['circuit breaker', b.abierto?'ABIERTO':'cerrado', b.abierto?'CRITICAL':'OK'],
+  ])));
+  if(b.abierto) g.appendChild(card('Self-healing detenido',
+    E('div','prob','<b>SELF_HEALING_DISABLED</b><span>'+(b.motivo||'')+'</span>')));
+  const bk=d.backups||{};
+  g.appendChild(card('Backups', tabla(
+    [['snapshots', bk.total??0]].concat((bk.ultimos||[]).slice(0,4)
+      .map(x=>[x.id, x.reparacion||'—'])))));
+}
+cargar(); setInterval(cargar, 60000);
+</script></body></html>"""
+
+
+@app.get("/health", response_class=HTMLResponse)
+async def health_page(request: Request) -> HTMLResponse:
+    if request.query_params.get("token") != TOKEN:
+        return HTMLResponse(
+            content=("<html><body style='font-family:sans-serif;"
+                     "background:#0b1020;color:#e6ecff;padding:32px;'>"
+                     "<h2>Nova · System Health</h2><p>Token inválido.</p>"
+                     "</body></html>"),
+            status_code=401)
+    return HTMLResponse(content=_HEALTH_HTML)
+
+
 @app.get("/portal", response_class=HTMLResponse)
 async def portal(request: Request) -> HTMLResponse:
     if request.query_params.get("token") != TOKEN:

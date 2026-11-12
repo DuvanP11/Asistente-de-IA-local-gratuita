@@ -7,6 +7,22 @@ A real-time voice AI that can hear, see, understand, and control your computer �
 
 ---
 
+## 🧭 Nova, NovaCode e instalación
+
+Este repositorio incluye la arquitectura modular **Nova**: memoria persistente, visión, control del equipo, API local,
+**NovaCode** (agente de programación en la terminal), **Nova Designer** (3D), **self-healing** y la app de teléfono.
+
+| Quiero… | Ir a |
+|---|---|
+| **Instalarlo en otro computador** (paso a paso) | [`INSTALAR.md`](INSTALAR.md) |
+| Entender cómo está hecho Nova | [`README_NOVA.md`](README_NOVA.md) |
+| Usar el agente de programación | [`nova/novacode/README.md`](nova/novacode/README.md) |
+
+Inicio rápido: `./start_nova.sh --setup` y luego `./start_nova.sh`. NovaCode:
+`ln -sf "$PWD/novacode" ~/.local/bin/novacode` y `novacode` desde cualquier proyecto.
+
+---
+
 ## ✨ Overview
 
 MARK XXXIX represents the pinnacle of the Jarvis series, evolving into a more flexible and robust system. It bridges the gap between the operating system and human intent. Through natural dialogue, Mark 39 analyzes your screen, processes uploaded documents, and executes complex workflows with a brand-new, adaptive interface.

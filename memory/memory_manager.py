@@ -4,6 +4,8 @@ from threading import Lock
 from pathlib import Path
 import sys
 
+from memory.veto import esta_vetado
+
 
 def get_base_dir() -> Path:
     if getattr(sys, "frozen", False):
@@ -100,6 +102,11 @@ def _recursive_update(target: dict, updates: dict) -> bool:
                 changed = True
         else:
             new_val  = _truncate_value(str(value["value"] if isinstance(value, dict) else value))
+            # Un tema vetado no se guarda, ni siquiera para decir que se
+            # olvidó: esa entrada es justo la que lo mantenía vivo.
+            if esta_vetado(key, new_val):
+                print(f"[Memory] 🚫 Vetado, no se guarda: {key}")
+                continue
             entry    = {"value": new_val, "updated": datetime.now().strftime("%Y-%m-%d")}
             existing = target.get(key, {})
             if not isinstance(existing, dict) or existing.get("value") != new_val:
@@ -117,10 +124,32 @@ def update_memory(memory_update: dict) -> dict:
         print(f"[Memory] 💾 Saved: {list(memory_update.keys())}")
     return memory
 
+def _sin_vetados(memory: dict) -> dict:
+    """Copia de la memoria sin los temas vetados.
+
+    Se filtra al leer, no solo al guardar: así el arranque sale limpio
+    aunque el JSON todavía traiga entradas viejas de antes del veto.
+    """
+    limpia = {}
+    for cat, items in memory.items():
+        if not isinstance(items, dict):
+            limpia[cat] = items
+            continue
+        limpia[cat] = {
+            key: entry for key, entry in items.items()
+            if not esta_vetado(
+                key,
+                entry.get("value") if isinstance(entry, dict) else entry,
+            )
+        }
+    return limpia
+
+
 def format_memory_for_prompt(memory: dict | None) -> str:
     if not memory:
         return ""
 
+    memory = _sin_vetados(memory)
     lines = []
 
     identity  = memory.get("identity", {})

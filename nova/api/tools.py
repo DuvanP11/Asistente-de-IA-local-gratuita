@@ -91,6 +91,36 @@ NOVA_TOOL_DECLARATIONS = [
         },
     },
     {
+        "name": "nova_buscar_codigo",
+        "description": (
+            "Busca dentro de un PROYECTO DE CÓDIGO por significado, no por "
+            "palabra exacta: 'dónde se valida el token', 'qué maneja los "
+            "reintentos'. Devuelve archivo, línea y el fragmento. "
+            "Úsala ANTES de responder sobre el código de un proyecto o de "
+            "proponer un cambio: leer archivos al azar no escala y esta "
+            "búsqueda ya sabe dónde está cada cosa. "
+            "La primera vez sobre un proyecto tarda (lo indexa entero); "
+            "después es instantánea porque solo reprocesa lo que cambió. "
+            "No sirve para buscar recuerdos personales — para eso, nova_recall."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "consulta": {
+                    "type": "STRING",
+                    "description": "Qué buscar, en lenguaje natural",
+                },
+                "proyecto": {
+                    "type": "STRING",
+                    "description": (
+                        "Ruta del proyecto. Si se omite, se usa el de Nova."
+                    ),
+                },
+            },
+            "required": ["consulta"],
+        },
+    },
+    {
         "name": "nova_browser",
         "description": (
             "Automatiza el navegador de Nova, que mantiene las sesiones "
@@ -182,6 +212,40 @@ NOVA_TOOL_DECLARATIONS = [
     },
 ]
 
+def _designer_declarations() -> list:
+    """Tools de diseño 3D, si el módulo está disponible y activo.
+
+    Se cargan aparte y dentro de un try por la misma razón que estas se
+    separaron de las 29 originales: si el paquete `designer` falla al
+    importar, lo único que se pierde son sus tres tools.
+    """
+    try:
+        from nova.settings import get_settings
+        if not get_settings().enable_designer:
+            return []
+        from nova.designer.tools import DESIGNER_TOOL_DECLARATIONS
+        return list(DESIGNER_TOOL_DECLARATIONS)
+    except Exception as exc:
+        _log.debug("tools del Designer no disponibles: %r", exc)
+        return []
+
+
+def _healing_declarations() -> list:
+    """Tools de autodiagnóstico, si el módulo está disponible y activo."""
+    try:
+        from nova.settings import get_settings
+        if not get_settings().enable_self_healing:
+            return []
+        from nova.healing.tools import HEALING_TOOL_DECLARATIONS
+        return list(HEALING_TOOL_DECLARATIONS)
+    except Exception as exc:
+        _log.debug("tools de self-healing no disponibles: %r", exc)
+        return []
+
+
+NOVA_TOOL_DECLARATIONS += _designer_declarations()
+NOVA_TOOL_DECLARATIONS += _healing_declarations()
+
 NOVA_TOOL_NAMES = {tool["name"] for tool in NOVA_TOOL_DECLARATIONS}
 
 
@@ -201,6 +265,20 @@ def execute_nova_tool(name: str, args: dict) -> str:
 def _dispatch(name: str, args: dict) -> str:
     from nova.api.facade import get_nova
     nova = get_nova()
+
+    # Las de diseño se atienden en su propio módulo, que sabe de proyectos,
+    # cola y Blender. Aquí solo se reenvía.
+    if name.startswith(("nova_design", "nova_model3d", "nova_blender")):
+        from nova.designer.tools import (DESIGNER_TOOL_NAMES,
+                                         execute_designer_tool)
+        if name in DESIGNER_TOOL_NAMES:
+            return execute_designer_tool(name, args)
+
+    # La salud se atiende en su propio módulo por el mismo motivo: si el
+    # paquete `healing` falla, lo único que se pierde es saber cómo está.
+    if name == "nova_health":
+        from nova.healing.tools import execute_healing_tool
+        return execute_healing_tool(name, args)
 
     if name == "nova_recall":
         query = args.get("query", "")
@@ -225,6 +303,9 @@ def _dispatch(name: str, args: dict) -> str:
         result = nova.code.run(
             args.get("task", ""), save_to=args.get("save_to") or None)
         return result.summary()
+
+    if name == "nova_buscar_codigo":
+        return _buscar_codigo(args)
 
     if name == "nova_browser":
         return _browser_tool(nova, args)
@@ -367,6 +448,51 @@ def _vision_tool(nova, args: dict) -> str:
 
     return (f"No conozco esa acción de visión: {action!r}. "
             f"Puedo: who, start, stop, register, compare, identify, people, forget.")
+
+
+def _buscar_codigo(args: dict) -> str:
+    """Búsqueda semántica dentro de un proyecto.
+
+    Indexa al vuelo si hace falta. La primera vez sobre un proyecto grande
+    tarda un minuto largo; después el hash de cada archivo evita reprocesar
+    lo que no cambió, así que la búsqueda es inmediata.
+
+    Devuelve texto plano y no JSON porque quien lee esto es el modelo de voz:
+    `archivo:línea` es lo que necesita para hablar del código y para pasárselo
+    después a nova_code.
+    """
+    consulta = (args.get("consulta") or "").strip()
+    if not consulta:
+        return "Necesito qué buscar."
+
+    try:
+        from nova.code import CodeIndex
+        from nova.settings import get_settings
+        raiz = args.get("proyecto") or str(get_settings().base_dir)
+        indice = CodeIndex(raiz)
+
+        stats = indice.stats()
+        if not stats.get("trozos"):
+            informe = indice.indexar()
+            if not informe.get("ok", True):
+                return (f"Indexé {informe['proyecto']} pero {informe['fallidos']} "
+                        f"fragmentos no se guardaron. Revisa el log.")
+
+        hits = indice.buscar(consulta, top_k=6)
+        if not hits:
+            return f"No encontré nada sobre «{consulta}» en {indice.proyecto}."
+
+        lineas = [f"En {indice.proyecto}, sobre «{consulta}»:"]
+        for h in hits:
+            simbolo = f" — {h.simbolo}" if h.simbolo else ""
+            lineas.append(f"\n▸ {h.ubicacion()}{simbolo}")
+            fragmento = h.texto.strip()
+            if len(fragmento) > 500:
+                fragmento = fragmento[:500] + "\n…"
+            lineas.append(fragmento)
+        return "\n".join(lineas)
+    except Exception as exc:
+        return f"No pude buscar en el código: {exc}"
 
 
 def _browser_tool(nova, args: dict) -> str:

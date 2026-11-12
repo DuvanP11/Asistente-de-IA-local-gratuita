@@ -2,7 +2,7 @@
 Exporta el one-pager de Servicios de ByteNova a PDF y PNG.
 
 Uso:  python export_onepager.py
-Salida:  C:\\Users\\Picap\\Desktop\\ByteNova\\ByteNova-Servicios.pdf  (y .png)
+Salida:  <Escritorio>\\ByteNova\\ByteNova-Servicios.pdf  (y .png)
 
 Re-ejecútalo cada vez que edites web/servicios_onepager.html.
 """
@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 _BASE   = pathlib.Path(__file__).resolve().parent
 _SOURCE = _BASE / "web" / "servicios_onepager.html"
-_OUTDIR = pathlib.Path(r"C:\Users\Picap\Desktop\ByteNova")
+_OUTDIR = pathlib.Path.home() / "Desktop" / "ByteNova"
 
 
 def main() -> None:

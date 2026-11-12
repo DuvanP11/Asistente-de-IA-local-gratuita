@@ -21,6 +21,37 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+@pytest.fixture(autouse=True)
+def vault_aislado(tmp_path, monkeypatch):
+    """Ningún test puede escribir en el vault de Obsidian real.
+
+    Va con `autouse` a propósito, y no dentro de `temp_home`. El vault no
+    cuelga de `base_dir` sino de una ruta absoluta del .env, así que un test
+    que no pidiera `temp_home` escribiría en las notas del usuario sin que
+    nada lo impidiera — que es exactamente lo que pasó al migrar la memoria a
+    Obsidian: un test de regresión dejó una nota «nova: asistente local»
+    dentro del vault de verdad.
+
+    Se parchea `get_vault_dir` y no la variable de entorno porque `Settings`
+    es un singleton: un test que no lo recargue seguiría leyendo la ruta real.
+    """
+    import nova.memory.obsidian as obsidian_module
+
+    vault = tmp_path / "vault-test" / "Nova"
+    for folder in obsidian_module.CATEGORIES.values():
+        (vault / folder).mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(obsidian_module, "get_vault_dir", lambda: vault)
+    monkeypatch.setenv("OBSIDIAN_VAULT", str(tmp_path / "vault-test"))
+
+    # Y que ningún test dispare un respaldo de verdad: `update_memory` programa
+    # uno en cada guardado, y eso lanzaría git y push contra el repo real.
+    monkeypatch.setattr(obsidian_module, "_schedule_sync", lambda: None)
+    monkeypatch.setenv("OBSIDIAN_AUTOSYNC", "false")
+
+    yield vault
+
+
 @pytest.fixture
 def temp_home(tmp_path, monkeypatch):
     """Un Nova entero en un directorio desechable.
@@ -61,6 +92,24 @@ def temp_home(tmp_path, monkeypatch):
     for nombre, atributo in singletons:
         modulo = importlib.import_module(nombre)
         monkeypatch.setattr(modulo, atributo, None)
+
+    # Los loggers también. `get_logger` cachea sus handlers la primera vez,
+    # así que un logger creado antes del fixture sigue escribiendo en el
+    # logs/app.log de verdad — y ahí un ERROR de prueba es indistinguible de
+    # uno real. La sonda `errores_recientes` del self-healing los cuenta:
+    # sin esto, correr la suite deja a Nova "enferma" durante una hora.
+    import logging
+    import nova.logging_setup as logging_setup
+
+    for logger in list(logging_setup._configured.values()):
+        for handler in list(logger.handlers):
+            if isinstance(handler, logging.FileHandler):
+                logger.removeHandler(handler)
+                try:
+                    handler.close()
+                except Exception:
+                    pass
+    monkeypatch.setattr(logging_setup, "_configured", {})
 
     yield settings
 

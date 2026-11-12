@@ -29,6 +29,23 @@ dashboard móvil y portal ByteNova) sigue funcionando exactamente igual. Ver
 
 ---
 
+## Lo que se ha agregado desde entonces
+
+| Pieza | Qué es | Dónde se lee más |
+|---|---|---|
+| **NovaCode** | Agente de programación en la terminal, sobre modelos locales (Ollama) con Gemini de respaldo. Protocolo de texto, permisos declarativos, compactación de contexto, instrucciones por proyecto | [`nova/novacode/README.md`](nova/novacode/README.md), [`PROJECT_STATUS.md`](PROJECT_STATUS.md), [`docs/`](docs/) |
+| **Self-healing** | 23 sondas, score de salud, diagnóstico por reglas, reparaciones tipadas con respaldo y rollback, circuit breaker y dashboard | [`nova/healing/README.md`](nova/healing/README.md) |
+| **Nova Designer** | Describes un objeto y Nova genera conceptos, la malla 3D, la abre en Blender y exporta el STL | [`nova/designer/README.md`](nova/designer/README.md) |
+| **Programación avanzada** | Índice semántico de proyectos, modelo especializado para código sin desplazar al general, ciclo de código versionado y capa Git segura | `nova/code/`, `nova/vcs/` |
+| **Memoria en Obsidian** | El vault es la fuente de verdad (una nota por recuerdo, editable a mano); respaldo automático a un repo privado aparte; la herramienta `search_memory` alcanza lo que no cabe en el prompt | `nova/memory/obsidian.py`, `scripts/sync_vault.sh`, `scripts/migrate_memory_to_obsidian.py` |
+| **Olvidar** | La tool `forget_memory` (también sobre el vault: mueve a `Papelera/`), una lista de temas vetados que ni el vault ni el JSON vuelven a guardar, y `scripts/purgar_tema.py` | `nova/memory/`, `memory/veto.py` |
+| **Nova en el teléfono** | App Android + `phone_bridge.py` (puente por red local, con su propio token) | [`nova-phone/README.md`](nova-phone/README.md) |
+| **Privacidad** | Datos personales fuera del código (`config/perfil.json`, no versionado) | `config/perfil.example.json` |
+
+Cómo instalar todo en otro equipo: [`INSTALAR.md`](INSTALAR.md).
+
+---
+
 ## Principio de diseño
 
 **Ningún fallo de `nova/` puede tumbar a Nova.**
@@ -45,6 +62,8 @@ un test que lo verifica en cada ejecución de la suite.
 ---
 
 ## Instalar en una máquina nueva
+
+> **Guía completa paso a paso** (Nova + NovaCode + Designer + app del teléfono, permisos de macOS y cómo llevarte tu memoria): [`INSTALAR.md`](INSTALAR.md). Lo de abajo es el resumen.
 
 ```bash
 git clone https://github.com/DuvanP11/Asistente-de-IA-local-gratuita.git
@@ -130,6 +149,12 @@ nova/
 ├── workflows/         Flujos compuestos
 │   ├── code_loop.py       Escribir → ejecutar → corregir (3 intentos)
 │   └── reports.py         PDF, DOCX, gráficos
+│
+├── vcs/               Capa Git segura (la única que toca el repositorio)
+├── code/              Índice semántico de proyectos para buscar código
+├── designer/          Diseño 3D conversacional (ver nova/designer/README.md)
+├── healing/           Autodiagnóstico y reparación (ver nova/healing/README.md)
+├── novacode/          Agente de programación en la terminal (ver su README)
 │
 └── api/               Fachada y API
     ├── facade.py          Punto de entrada único: get_nova()

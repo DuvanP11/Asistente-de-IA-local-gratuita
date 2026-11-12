@@ -1,0 +1,9 @@
+# Lo que se regenera o es de cada máquina
+build/
+.gradle/
+.idea/
+local.properties
+*.apk
+
+# Modelo de voz: se baja con ./bajar-modelo-vosk.sh
+app/src/main/assets/model-es/
