@@ -260,19 +260,49 @@ El puente sirve el APK desde `/apk`; si lo guardaste en otra ruta, exporta `NOVA
 
 ## 9. Llevarte tu memoria y tus datos del equipo viejo
 
-El repositorio **no incluye** lo personal (está en `.gitignore`). Para que el equipo nuevo "sea el mismo Nova",
-copia a mano estas rutas desde el viejo (AirDrop, USB, `scp`):
+Nova guarda lo que sabe de ti en un **vault de Obsidian**: una nota Markdown por recuerdo, que también puedes
+abrir y editar a mano. Por defecto vive en `~/Documents/Obsidian Vault/Nova/` (`OBSIDIAN_VAULT` y `OBSIDIAN_SUBDIR` en `.env`).
+**El vault no viaja en el repositorio de código**: son recuerdos personales (salud, trabajo, relaciones). Si el vault
+no está, Nova no se rompe, pero arranca sin recuerdos (cae a `memory/long_term.json`).
+
+### La memoria (vault)
+
+**Opción A — copiar la carpeta (la más simple).** En el equipo viejo copia `~/Documents/Obsidian Vault/Nova/`
+(AirDrop, USB o `scp`) y déjala en la **misma ruta** del equipo nuevo antes de arrancar Nova.
+
+**Opción B — un repositorio privado aparte, que Nova mantiene al día solo.** Sirve para llevar la memoria a cualquier
+equipo y como respaldo:
+
+```bash
+# en el equipo viejo (una vez): crea un repo PRIVADO vacío en GitHub y enlázalo
+cd "$HOME/Documents/Obsidian Vault"
+git init && git remote add origin git@github.com:TU-USUARIO/nova-vault.git
+cd -  && scripts/sync_vault.sh            # primera subida
+scripts/sync_vault.sh --status            # qué está respaldado y qué no
+
+# en el equipo nuevo, ANTES de arrancar Nova
+git clone git@github.com:TU-USUARIO/nova-vault.git "$HOME/Documents/Obsidian Vault"
+```
+
+Con `OBSIDIAN_AUTOSYNC=true` (valor por defecto) Nova sube los cambios sola, agrupándolos cada ~2 minutos.
+`sync_vault.sh` **se niega a subir a un repositorio público** y, si no puede comprobar que es privado, tampoco sube.
+Mira `--status` de vez en cuando: avisa de las notas que **no** se respaldan (las que excluyes en el `.gitignore` del vault).
+
+En Nova, lo que no cabe en el prompt sigue alcanzable con la herramienta `search_memory`. Lo que Nova olvida
+(`forget_memory`) va a `Nova/Papelera/` y se puede rescatar arrastrándolo de vuelta desde Obsidian.
+
+### El resto de datos personales
 
 | Copiar | Qué contiene | Si no lo copias |
 |---|---|---|
-| `config/` (salvo lo que prefieras regenerar) | Claves y credenciales (`api_keys.json`, tokens de Google…), `perfil.json` | Nova pide la clave de Gemini al arrancar |
+| `config/` | Claves y credenciales (`api_keys.json`, tokens de Google…), `perfil.json` | Nova pide la clave de Gemini al arrancar |
 | `.env` | Tu configuración | `--setup` crea uno desde `.env.example` |
-| `memory/long_term.json` | Lo que Nova recuerda de ti | Empieza sin recuerdos |
-| `data/` | Base de datos de Nova, rostros registrados | Se crea vacía; hay que volver a registrar rostros |
+| `data/` | Base de datos de Nova, memoria semántica (Chroma), rostros registrados | Se crea vacía; hay que volver a registrar rostros |
 | `config/phone_token.txt` | Token del teléfono | Se genera uno nuevo y hay que reescribirlo en la app |
+| `memory/long_term.json` | Memoria de antes del vault (solo respaldo) | Nada: el vault manda |
 
-> **Cuidado:** `config/` y `memory/` tienen datos privados y claves. Muévelos por un canal que controles y
-> **nunca los subas a GitHub**. No copies `.venv/` (se recrea con `--setup`) ni `browser_profiles/`
+> **Cuidado:** `config/`, `data/` y el vault tienen datos privados y claves. Muévelos por un canal que controles y
+> **nunca los subas a un repositorio público**. No copies `.venv/` (se recrea con `--setup`) ni `browser_profiles/`
 > (guarda sesiones de WhatsApp/Gmail y se rehace iniciando sesión de nuevo).
 
 Para los datos personales del generador de mensajes, copia `config/perfil.example.json` a
@@ -286,7 +316,7 @@ Para los datos personales del generador de mensajes, copia `config/perfil.exampl
 ./start_nova.sh --test        # toda la suite
 ```
 
-Al escribir esta guía la suite daba **594 pruebas, todas en verde**. Un número parecido (o mayor) indica que el equipo
+Al escribir esta guía la suite daba **598 pruebas, todas en verde**. Un número parecido (o mayor) indica que el equipo
 quedó bien. Si alguna falla, mira la sección 11 antes de asumir que algo está roto.
 
 Para probar solo NovaCode:
@@ -304,6 +334,7 @@ Para probar solo NovaCode:
 | `Nova necesita Python 3.11 o superior` | Instala un Python más nuevo y borra `.venv/` antes de repetir `--setup` |
 | La instalación de dependencias falla | Lee el paquete que da error. Con un Python muy nuevo o muy viejo puede faltar una rueda precompilada: prueba otra versión 3.11 o superior (borra `.venv/` antes de repetir) |
 | `--setup` dice "no pude instalar Chromium" | Es solo el navegador de Nova (descarga de ~100 MB) y el script oculta la causa, que suele ser la red. Repite a mano: `./.venv/bin/python -m playwright install chromium` |
+| Nova arranca "sin recordarte" | Falta el vault en `OBSIDIAN_VAULT/Nova/` (sección 9). Compruébalo con `ls "$HOME/Documents/Obsidian Vault/Nova"` |
 | Ollama no responde | Abre Ollama.app o `ollama serve`; `./start_nova.sh` también lo intenta arrancar |
 | El modelo no aparece | `ollama list`; si falta, `ollama pull <modelo>` (sección 3) |
 | La cámara o el micrófono no funcionan | Permisos de la sección 4 |

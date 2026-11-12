@@ -135,6 +135,22 @@ class Settings:
     vector_backend: str = "auto"          # auto | chroma | sqlite | off
     semantic_top_k: int = 5
 
+    # ── Memoria en Obsidian ────────────────────────────────────────────
+    # El vault es la fuente de verdad de la memoria a largo plazo. Si se
+    # apaga, o si la carpeta no está accesible, se vuelve solo al JSON.
+    enable_obsidian_memory: bool = True
+    obsidian_vault: str = "~/Documents/Obsidian Vault"
+    obsidian_subdir: str = "Nova"
+    # Respalda el vault en su repo privado cuando la memoria cambia. Lo hace
+    # Nova y no launchd porque TCC bloquea a los agentes el acceso a
+    # ~/Documents; ver `_schedule_sync` en nova/memory/obsidian.py.
+    obsidian_autosync: bool = True
+    # Segundos de espera para agrupar cambios seguidos en un solo respaldo.
+    obsidian_autosync_delay: int = 120
+    # Tope de lo que se INYECTA en el prompt, no de lo que se guarda. Lo que
+    # no cabe se omite del prompt; en el vault se queda entero.
+    memory_prompt_budget: int = 6000
+
     # ── Ejecución de código y control del equipo ───────────────────────
     max_fix_attempts: int = 3
     exec_timeout: int = 120
@@ -275,6 +291,19 @@ class Settings:
         return self.data_dir / "chroma"
 
     @property
+    def obsidian_vault_dir(self) -> Path:
+        return Path(self.obsidian_vault).expanduser()
+
+    @property
+    def obsidian_nova_dir(self) -> Path:
+        """Subcarpeta de Nova dentro del vault.
+
+        Va en su propia carpeta a propósito: el vault es del usuario y Nova no
+        tiene por qué ensuciar la raíz con sus notas.
+        """
+        return self.obsidian_vault_dir / self.obsidian_subdir
+
+    @property
     def faces_dir(self) -> Path:
         return self.data_dir / "faces"
 
@@ -373,6 +402,14 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.vector_backend = str(get("VECTOR_BACKEND", s.vector_backend)).lower().strip()
     s.semantic_top_k = _as_int(get("SEMANTIC_TOP_K"), s.semantic_top_k)
 
+    s.enable_obsidian_memory = _as_bool(get("ENABLE_OBSIDIAN_MEMORY"), s.enable_obsidian_memory)
+    s.obsidian_vault = str(get("OBSIDIAN_VAULT", s.obsidian_vault)).strip()
+    s.obsidian_subdir = str(get("OBSIDIAN_SUBDIR", s.obsidian_subdir)).strip() or "Nova"
+    s.obsidian_autosync = _as_bool(get("OBSIDIAN_AUTOSYNC"), s.obsidian_autosync)
+    s.obsidian_autosync_delay = max(
+        5, _as_int(get("OBSIDIAN_AUTOSYNC_DELAY"), s.obsidian_autosync_delay))
+    s.memory_prompt_budget = _as_int(get("MEMORY_PROMPT_BUDGET"), s.memory_prompt_budget)
+
     s.max_fix_attempts = _as_int(get("MAX_FIX_ATTEMPTS"), s.max_fix_attempts)
     s.exec_timeout = _as_int(get("EXEC_TIMEOUT"), s.exec_timeout)
     s.require_confirm_dangerous = _as_bool(get("REQUIRE_CONFIRM_DANGEROUS"), s.require_confirm_dangerous)
@@ -467,6 +504,9 @@ def load_settings(base_dir: Path | None = None) -> Settings:
         s.llm_backend = "auto"
     if s.vector_backend not in ("auto", "chroma", "sqlite", "off"):
         s.vector_backend = "auto"
+    # Un presupuesto ridículo dejaría a Nova sin identidad en el prompt; uno
+    # enorme empujaría fuera al prompt del sistema. Se acota a un rango sano.
+    s.memory_prompt_budget = max(1000, min(20000, s.memory_prompt_budget))
 
     return s
 

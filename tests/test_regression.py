@@ -110,13 +110,42 @@ class TestMemoriaCompatible:
             actual = list(inspect.signature(fn).parameters)
             assert actual == params, f"{nombre}{actual} cambió de firma"
 
-    def test_bridge_reexporta_lo_mismo(self):
-        from memory import memory_manager
+    def test_bridge_mantiene_las_firmas(self):
+        """El puente ya no reexporta: despacha. Pero la API no puede moverse.
+
+        Antes este test comprobaba identidad de objeto (`bridge.load_memory is
+        memory_manager.load_memory`). Dejó de tener sentido cuando la fuente de
+        verdad pasó a ser el vault de Obsidian: el puente elige almacén en cada
+        llamada, así que ya no *puede* ser la misma función. Lo que sí hay que
+        proteger, y es lo que se comprueba aquí, es que `main.py` pueda seguir
+        llamando exactamente igual que siempre.
+        """
         from nova.memory import bridge
 
-        for nombre in ("load_memory", "save_memory", "format_memory_for_prompt"):
-            assert getattr(bridge, nombre) is getattr(memory_manager, nombre), (
-                f"{nombre} no es la función original: el puente la sustituyó")
+        esperado = {
+            "load_memory": [],
+            "save_memory": ["memory"],
+            "update_memory": ["memory_update"],
+            "format_memory_for_prompt": ["memory"],
+            "remember": ["key", "value", "category"],
+            "forget": ["key", "category"],
+        }
+        for nombre, params in esperado.items():
+            fn = getattr(bridge, nombre, None)
+            assert fn is not None, f"{nombre} desapareció del puente"
+            actual = list(inspect.signature(fn).parameters)
+            assert actual == params, f"bridge.{nombre}{actual} cambió de firma"
+
+    def test_bridge_cae_al_json_si_no_hay_vault(self, monkeypatch):
+        """Sin vault accesible, el puente vuelve al almacén de siempre."""
+        from nova.memory import bridge, obsidian
+
+        monkeypatch.setattr(obsidian, "is_available", lambda: False)
+        assert bridge.active_backend() == "json"
+        assert bridge.load_memory is not None
+        # Y con vault, manda el vault.
+        monkeypatch.setattr(obsidian, "is_available", lambda: True)
+        assert bridge.active_backend() == "obsidian"
 
     def test_update_memory_del_bridge_guarda_igual(self, temp_home, monkeypatch):
         """El puente añade indexado, pero el guardado se comporta idéntico."""
@@ -159,9 +188,10 @@ class TestArranqueSinNova:
             "sys.meta_path.insert(0, Bloqueo())\n"
             "import main\n"
             "assert main._nova is None, 'debería haber quedado a None'\n"
-            # 30 = las 29 originales + forget_memory. Es una tool base:
-            # Nova tiene que poder olvidar aunque el paquete nova falle.
-            "assert len(main.TOOL_DECLARATIONS) == 30\n"
+            # 31 = las 29 de siempre + forget_memory (Nova tiene que poder olvidar
+            # aunque el paquete nova falle) + search_memory (parte de los recuerdos
+            # ya no cabe en el prompt y sin ella serían inalcanzables).
+            "assert len(main.TOOL_DECLARATIONS) == 31, len(main.TOOL_DECLARATIONS)\n"
             "print('OK_SIN_NOVA')\n"
         )
         proc = subprocess.run(

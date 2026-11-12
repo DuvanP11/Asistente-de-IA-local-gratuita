@@ -123,6 +123,7 @@ def bridge_aislado(temp_home, memoria_temporal, monkeypatch):
     monkeypatch.setattr(history, "_store", None)
     monkeypatch.setattr(bridge, "load_memory", memoria_temporal.load_memory)
     monkeypatch.setattr(bridge, "save_memory", memoria_temporal.save_memory)
+    monkeypatch.setattr(bridge, "forget", memoria_temporal.forget)
     return bridge
 
 
@@ -158,3 +159,51 @@ class TestForgetTopic:
     def test_sin_tema_no_hace_nada(self, veto_temporal):
         import nova.memory.bridge as bridge
         assert "Dime qué tema" in bridge.forget_topic("  ")
+
+
+class TestOlvidoEnElVault:
+    """Con el vault de Obsidian como almacén, olvidar tiene que seguir funcionando.
+
+    `save_memory` del vault solo añade: nunca borra lo que falta en el dict.
+    Un "del + save_memory" dejaba las notas en Obsidian y el tema seguía
+    saliendo en el prompt. Estas pruebas corren contra el vault desechable que
+    deja `conftest.vault_aislado`.
+    """
+
+    @pytest.fixture
+    def nova_vault(self, temp_home, veto_temporal, monkeypatch):
+        import nova.memory.bridge as bridge
+        import nova.designer.history as history
+        monkeypatch.setattr(history, "_store", None)
+        assert bridge.active_backend() == "obsidian"
+        return bridge
+
+    def _notas(self, bridge, categoria="projects"):
+        return {k for k in bridge.load_memory().get(categoria, {})}
+
+    def test_olvidar_saca_el_tema_del_vault(self, nova_vault):
+        nova_vault._vault.update_memory({"projects": {
+            "proyecto_ajedrez": {"value": "torneo de club"},
+            "portal": {"value": "métricas de fraude"},
+        }})
+        assert self._notas(nova_vault) == {"proyecto_ajedrez", "portal"}
+
+        nova_vault.forget_topic("ajedrez")
+
+        assert self._notas(nova_vault) == {"portal"}
+
+    def test_lo_olvidado_va_a_la_papelera_y_no_se_pierde(self, nova_vault):
+        nova_vault._vault.update_memory(
+            {"projects": {"proyecto_ajedrez": {"value": "torneo"}}})
+        nova_vault.forget_topic("ajedrez")
+
+        papelera = nova_vault._vault.get_vault_dir() / nova_vault._vault.TRASH_DIR
+        assert any("ajedrez" in f.name for f in papelera.iterdir())
+
+    def test_un_tema_vetado_no_se_vuelve_a_guardar_en_el_vault(self, nova_vault):
+        nova_vault.forget_topic("ajedrez")
+
+        nova_vault._vault.update_memory(
+            {"projects": {"proyecto_ajedrez": {"value": "retomar"}}})
+
+        assert self._notas(nova_vault) == set()

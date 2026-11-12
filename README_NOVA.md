@@ -37,7 +37,8 @@ dashboard móvil y portal ByteNova) sigue funcionando exactamente igual. Ver
 | **Self-healing** | 23 sondas, score de salud, diagnóstico por reglas, reparaciones tipadas con respaldo y rollback, circuit breaker y dashboard | [`nova/healing/README.md`](nova/healing/README.md) |
 | **Nova Designer** | Describes un objeto y Nova genera conceptos, la malla 3D, la abre en Blender y exporta el STL | [`nova/designer/README.md`](nova/designer/README.md) |
 | **Programación avanzada** | Índice semántico de proyectos, modelo especializado para código sin desplazar al general, ciclo de código versionado y capa Git segura | `nova/code/`, `nova/vcs/` |
-| **Olvidar** | La tool `forget_memory`, una lista de temas vetados y `scripts/purgar_tema.py` para limpiar lo viejo | `nova/memory/`, `memory/veto.py` |
+| **Memoria en Obsidian** | El vault es la fuente de verdad (una nota por recuerdo, editable a mano); respaldo automático a un repo privado aparte; la herramienta `search_memory` alcanza lo que no cabe en el prompt | `nova/memory/obsidian.py`, `scripts/sync_vault.sh`, `scripts/migrate_memory_to_obsidian.py` |
+| **Olvidar** | La tool `forget_memory` (también sobre el vault: mueve a `Papelera/`), una lista de temas vetados que ni el vault ni el JSON vuelven a guardar, y `scripts/purgar_tema.py` | `nova/memory/`, `memory/veto.py` |
 | **Nova en el teléfono** | App Android + `phone_bridge.py` (puente por red local, con su propio token) | [`nova-phone/README.md`](nova-phone/README.md) |
 | **Privacidad** | Datos personales fuera del código (`config/perfil.json`, no versionado) | `config/perfil.example.json` |
 
