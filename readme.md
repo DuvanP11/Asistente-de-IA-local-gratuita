@@ -1,8 +1,16 @@
-# Nova — asistente de IA local · con NovaCode
+# 🤖 NOVA BY BYTENOVA
+### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
 
-> Este repositorio parte de **MARK XXXIX** (abajo, el proyecto base) y le suma la arquitectura modular **Nova**:
-> memoria persistente, visión, control del equipo, API local, **NovaCode** (agente de programación en la terminal),
-> **Nova Designer** (3D), **self-healing** y la app de teléfono.
+> 📺 **[Watch the full setup video on YouTube](https://youtu.be/ej1f5OE3SNQ?si=lCxDhJix9ungq1Ry)**
+
+A real-time voice AI that can hear, see, understand, and control your computer — on any OS. Supporting Windows, macOS, and Linux. Local execution. Zero subscriptions. Engineered for total autonomy.
+
+---
+
+## 🧭 Nova, NovaCode e instalación
+
+Este repositorio incluye la arquitectura modular **Nova**: memoria persistente, visión, control del equipo, API local,
+**NovaCode** (agente de programación en la terminal), **Nova Designer** (3D), **self-healing** y la app de teléfono.
 
 | Quiero… | Ir a |
 |---|---|
@@ -12,15 +20,6 @@
 
 Inicio rápido: `./start_nova.sh --setup` y luego `./start_nova.sh`. NovaCode:
 `ln -sf "$PWD/novacode" ~/.local/bin/novacode` y `novacode` desde cualquier proyecto.
-
----
-
-# 🤖 MARK XXXIX (39)
-### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
-
-> 📺 **[Watch the full setup video on YouTube](https://youtu.be/ej1f5OE3SNQ?si=lCxDhJix9ungq1Ry)**
-
-A real-time voice AI that can hear, see, understand, and control your computer — on any OS. Supporting Windows, macOS, and Linux. Local execution. Zero subscriptions. Engineered for total autonomy.
 
 ---
 

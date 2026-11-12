@@ -3,9 +3,9 @@ Shared Google OAuth helper for JARVIS.
 
 Handles TWO independent Google accounts:
 
-  • The "main" account (dperilla@pibox.app) — Calendar + Chat.
+  • The "main" account — Calendar + Chat.
     Token cached at config/google_token.json
-  • The "ByteNova" account (bytenova38@gmail.com) — Gmail inbox monitoring.
+  • The "brand" account — Gmail inbox monitoring.
     Token cached at config/gmail_token.json
 
 Both reuse the same OAuth client (config/credentials.json). The first call for
@@ -98,7 +98,8 @@ def get_credentials(interactive: bool = True) -> Credentials:
 def get_gmail_credentials(interactive: bool = True) -> Credentials:
     """Authorized credentials for the BYTENOVA Gmail account.
 
-    First call opens a browser — log in with bytenova38@gmail.com there.
+    First call opens a browser — log in with the brand account there
+    (see `cuentas_google` in config/perfil.json).
     """
     return _credentials(_GMAIL_TOKEN_PATH, GMAIL_SCOPES, interactive)
 
@@ -122,7 +123,8 @@ if __name__ == "__main__":
     import sys
     which = sys.argv[1] if len(sys.argv) > 1 else "main"
     if which == "gmail":
-        print("Flujo OAuth de Gmail (ByteNova) — logueate con bytenova38@gmail.com")
+        print("Flujo OAuth de Gmail — logueate con la cuenta de marca")
+        print("(la tienes en config/perfil.json → cuentas_google.marca)")
         creds = get_gmail_credentials(interactive=True)
         print(f"OK. Token en {_GMAIL_TOKEN_PATH}")
         print(f"  Scopes: {creds.scopes}")

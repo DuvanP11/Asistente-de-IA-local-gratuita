@@ -20,8 +20,40 @@ from typing import Any
 _BASE = Path(__file__).resolve().parent.parent
 _API_CONFIG = _BASE / "config" / "api_keys.json"
 
-CALENDLY_LINK = "https://calendly.com/bytenova38/30min"
-GEMINI_MODEL  = "gemini-2.5-flash"
+_PERFIL_PATH = _BASE / "config" / "perfil.json"
+GEMINI_MODEL = "gemini-2.5-flash"
+
+
+def _cargar_perfil() -> dict[str, Any]:
+    """Datos personales del usuario, desde `config/perfil.json`.
+
+    Viven fuera del código a propósito: este repositorio es público y el cargo,
+    la empresa actual y los logros de alguien no tienen por qué estar en él.
+    `config/` entero está en .gitignore; la plantilla es `perfil.example.json`.
+
+    Si el archivo falta, se devuelven valores neutros en vez de fallar: el
+    módulo sigue generando mensajes, solo que genéricos, y el aviso dice qué
+    hacer. Romper la funcionalidad por un archivo de configuración ausente
+    sería peor que generar un mensaje soso.
+    """
+    try:
+        datos = json.loads(_PERFIL_PATH.read_text(encoding="utf-8"))
+        if isinstance(datos, dict):
+            return datos
+    except FileNotFoundError:
+        print("[Mensajes] ⚠️ Falta config/perfil.json — mensajes genéricos.")
+        print("           Créalo con: cp config/perfil.example.json config/perfil.json")
+    except Exception as exc:
+        print(f"[Mensajes] ⚠️ config/perfil.json ilegible ({exc!r}); mensajes genéricos.")
+    return {}
+
+
+def _perfil_como_texto(perfil: dict[str, Any]) -> str:
+    lineas = perfil.get("perfil_profesional") or []
+    if isinstance(lineas, str):
+        lineas = [lineas]
+    lineas = [f"- {l}" for l in lineas if isinstance(l, str) and l.strip()]
+    return "\n".join(lineas) if lineas else "- (sin perfil configurado)"
 
 # Plantillas base (plan de 90 días, sección 06). Gemini las personaliza.
 _TEMPLATES = """\
@@ -43,13 +75,10 @@ digo, y si no, también. Aquí mi calendario: [link]"
 """
 
 _PROMPT = """\
-Eres un asistente que redacta mensajes de prospección B2B en LinkedIn para Duvan Perilla.
+Eres un asistente que redacta mensajes de prospección B2B en LinkedIn para {autor}.
 
-CONTEXTO DE DUVAN:
-- Analista de Datos y Fraude con más de 4 años de experiencia. ACTUALMENTE trabaja en Picap (movilidad/logística) — habla en presente de su rol.
-- De forma independiente, bajo la marca "ByteNova", ofrece sprints de automatización de 2 semanas a empresas.
-- Especialista en: detección de fraude, automatización de procesos, Python, SQL, dashboards ejecutivos, machine learning.
-- Logros reales y verificables: redujo incidentes de fraude hasta 87-95%, eliminó más de 160 horas/mes de trabajo manual, bajó el tiempo de detección de 48 horas a 10 minutos.
+CONTEXTO DEL AUTOR:
+{perfil}
 - Su enlace para agendar: {calendly}
 
 PROSPECTO AL QUE ESCRIBIRLE:
@@ -106,6 +135,7 @@ def generate_messages(name: str,
     if not name:
         return {"ok": False, "error": "El prospecto necesita al menos un nombre."}
 
+    perfil = _cargar_perfil()
     extra = f"- Contexto adicional: {extra_context.strip()}" if extra_context.strip() else ""
     prompt = _PROMPT.format(
         name=name,
@@ -113,7 +143,9 @@ def generate_messages(name: str,
         role=role.strip() or "(no especificado)",
         extra=extra,
         templates=_TEMPLATES,
-        calendly=CALENDLY_LINK,
+        autor=perfil.get("nombre_completo") or "el usuario",
+        perfil=_perfil_como_texto(perfil),
+        calendly=perfil.get("calendly") or "(sin enlace configurado)",
     )
 
     try:
