@@ -1,3 +1,20 @@
+# Nova — asistente de IA local · con NovaCode
+
+> Este repositorio parte de **MARK XXXIX** (abajo, el proyecto base) y le suma la arquitectura modular **Nova**:
+> memoria persistente, visión, control del equipo, API local, **NovaCode** (agente de programación en la terminal),
+> **Nova Designer** (3D), **self-healing** y la app de teléfono.
+
+| Quiero… | Ir a |
+|---|---|
+| **Instalarlo en otro computador** (paso a paso) | [`INSTALAR.md`](INSTALAR.md) |
+| Entender cómo está hecho Nova | [`README_NOVA.md`](README_NOVA.md) |
+| Usar el agente de programación | [`nova/novacode/README.md`](nova/novacode/README.md) |
+
+Inicio rápido: `./start_nova.sh --setup` y luego `./start_nova.sh`. NovaCode:
+`ln -sf "$PWD/novacode" ~/.local/bin/novacode` y `novacode` desde cualquier proyecto.
+
+---
+
 # 🤖 MARK XXXIX (39)
 ### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
 

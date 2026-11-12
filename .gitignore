@@ -61,3 +61,6 @@ workspace/
 
 # Caché de embeddings
 .cache/
+
+# ── Respaldos de la memoria personal ──
+memory/*.bak.json

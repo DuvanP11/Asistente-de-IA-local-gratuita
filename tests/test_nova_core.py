@@ -20,8 +20,12 @@ class TestSettings:
         assert temp_home.autosave_interval > 0
         assert temp_home.max_fix_attempts == 3
 
-    def test_lee_el_dotenv(self, tmp_path):
+    def test_lee_el_dotenv(self, tmp_path, monkeypatch):
         from nova.settings import load_settings
+        # El entorno del proceso manda sobre el .env: si quien corre la prueba
+        # tiene OLLAMA_MODEL (u otra) exportada, el resultado dependía de su shell.
+        for var in ("OLLAMA_MODEL", "ENABLE_BROWSER", "BROWSER_CHANNEL", "SEMANTIC_TOP_K"):
+            monkeypatch.delenv(var, raising=False)
         (tmp_path / ".env").write_text(
             "OLLAMA_MODEL=llama3:8b\n"
             "# un comentario\n"
