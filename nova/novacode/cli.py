@@ -41,11 +41,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"«{raiz}» no es una carpeta")
         return 1
 
-    from nova.novacode import commands, render, tools
+    from nova.novacode import commands, config, render, tools
     from nova.novacode.agent import Agente
+    from nova.novacode.config import ConfigInvalida
+    from nova.novacode.permissions import PermisoInvalido
     from nova.novacode.session import Sesion
 
-    agente = Agente(raiz, modelo=args.model)
+    try:
+        agente = Agente(raiz, modelo=args.model)
+    except (ConfigInvalida, PermisoInvalido, OSError, ValueError) as exc:
+        # Un archivo de configuración mal escrito se arregla en un segundo;
+        # arrancar ignorándolo haría creer que las reglas están activas.
+        print(f"novacode.json inválido: {exc}")
+        return 2
+
+    for aviso in agente.avisos_config():
+        render.aviso(aviso)
+
+    auto = args.auto or agente.config.auto
 
     id_sesion = args.resume
     if args.continuar and not id_sesion:
@@ -59,22 +72,34 @@ def main(argv: list[str] | None = None) -> int:
         if cargada is None:
             print(f"No encuentro la sesión {id_sesion}")
             return 1
+        # Mismo camino que `/resume`: valida el novacode.json del proyecto
+        # retomado, no hereda las autorizaciones «siempre» del arranque y, si
+        # el archivo está roto, sale con error limpio en vez de traceback.
+        try:
+            agente.cambiar_proyecto(cargada.raiz)
+        except (config.ConfigInvalida, PermisoInvalido, OSError,
+                ValueError) as exc:
+            print(f"no retomo {cargada.id}: novacode.json inválido ({exc})")
+            return 2
         agente.sesion = cargada
-        agente.proyecto = tools.usar_proyecto(cargada.raiz)
+        agente.estado.previos = dict(getattr(cargada, "previos", {}))
 
-    if args.auto:
+    if auto:
         agente.estado.siempre.update(
             h.nombre for h in tools.catalogo().values() if h.muta)
 
     # ── Modo de un solo tiro ──────────────────────────────────────────
     if args.pedido:
-        agente.turno(args.pedido)
-        agente.sesion.guardar()
+        try:
+            agente.turno(args.pedido, automatico=True)
+            agente.sesion.guardar()
+        finally:
+            tools._detener_preview()
         return 0
 
     # ── REPL ──────────────────────────────────────────────────────────
     render.banner(agente.proyecto.raiz, agente.modelo)
-    if args.auto:
+    if auto:
         render.aviso("Modo --auto: no voy a preguntar antes de escribir.")
     if agente.sesion.turnos:
         render.info(f"Sesión {agente.sesion.id} retomada, "
@@ -98,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         try:
-            agente.turno(linea)
+            agente.turno(linea, automatico=auto)
         except KeyboardInterrupt:
             render.console.print()
             render.aviso("Cortado.")
@@ -108,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             agente.sesion.guardar()
 
     agente.sesion.guardar()
+    tools._detener_preview()
     render.info(f"Hasta luego. Sesión {agente.sesion.id} guardada.")
     return 0
 

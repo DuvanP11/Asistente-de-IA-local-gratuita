@@ -23,8 +23,13 @@ al menos se ve por qué.
 from __future__ import annotations
 
 import json
+import base64
+import binascii
+import os
+import re
 import time
 import uuid
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,6 +42,11 @@ _log = get_logger("interpreter")
 # código mezclados. Contar tokens de verdad exigiría el tokenizador del
 # modelo, que cambia con el modelo; el margen de seguridad sale más barato.
 CHARS_POR_TOKEN = 3.6
+MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
+MAX_SNAPSHOTS = 256
+MAX_TURNOS = 10_000
+MAX_CONTENIDO_TURNO = 2 * 1024 * 1024
+MAX_RESUMEN = 2 * 1024 * 1024
 
 
 @dataclass
@@ -72,6 +82,11 @@ class Sesion:
         self.turnos: list[Turno] = []
         self.creada = time.time()
         self.podados = 0
+        # Compactación: el resumen sustituye a los turnos anteriores a
+        # `corte` en el contexto, pero los originales siguen en `turnos`.
+        self.resumen = ""
+        self.corte = 0
+        self.compactada = 0.0
         self._contexto_proyecto = ""
 
         if not max_tokens_contexto:
@@ -119,8 +134,16 @@ class Sesion:
     # ── Contexto para el modelo ───────────────────────────────────────
 
     def contexto(self) -> list[dict]:
-        """Los mensajes que van al modelo, ya podados."""
-        vivos = list(self.turnos)
+        """Los mensajes que van al modelo, ya podados y compactados."""
+        if self.resumen and 0 < self.corte <= len(self.turnos):
+            # El primer mensaje se conserva literal: el resumen puede
+            # perderlo, y es el único que dice para qué se trabaja.
+            vivos = ([self.turnos[0]] if self.turnos else []) + [
+                Turno("system", "[resumen de la conversación anterior]\n"
+                       + self.resumen, podable=False),
+            ] + list(self.turnos[self.corte:])
+        else:
+            vivos = list(self.turnos)
         podados_ahora = 0
 
         def coste_total(lista) -> int:
@@ -185,22 +208,33 @@ class Sesion:
 
     # ── Contexto del proyecto ─────────────────────────────────────────
 
-    def contexto_proyecto(self, refrescar: bool = False) -> str:
-        """Cuatro datos del repo para que el modelo no empiece a ciegas."""
+    def contexto_proyecto(self, refrescar: bool = False,
+                          filtro=None) -> str:
+        """Cuatro datos del repo para que el modelo no empiece a ciegas.
+
+        `filtro` recibe la ruta relativa y devuelve si puede leerse. Se aplica
+        al listado de la raíz y a README/AGENTS: sin él, un `denegar leer`
+        sobre esos archivos se saltaba por la puerta del system prompt.
+        """
         if self._contexto_proyecto and not refrescar:
             return self._contexto_proyecto
 
         partes = []
         try:
             import subprocess
-            r = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            # Igual que en `tools._git`: la config del repo no se ejecuta.
+            entorno = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1",
+                       "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1"}
+            r = subprocess.run(["git", "-c", "core.fsmonitor=false",
+                                "rev-parse", "--abbrev-ref", "HEAD"],
                                cwd=str(self.raiz), capture_output=True,
-                               text=True, timeout=5)
+                               text=True, timeout=5, env=entorno)
             if r.returncode == 0:
                 partes.append(f"Rama de git: {r.stdout.strip()}")
-                s = subprocess.run(["git", "status", "--short"],
+                s = subprocess.run(["git", "-c", "core.fsmonitor=false",
+                                    "status", "--short"],
                                    cwd=str(self.raiz), capture_output=True,
-                                   text=True, timeout=5)
+                                   text=True, timeout=5, env=entorno)
                 sucio = [l for l in (s.stdout or "").splitlines() if l.strip()]
                 if sucio:
                     partes.append(f"Archivos modificados sin commitear: {len(sucio)}")
@@ -214,15 +248,27 @@ class Sesion:
                 p.name + ("/" if p.is_dir() else "")
                 for p in self.raiz.iterdir()
                 if not p.name.startswith(".") and p.name not in
-                ("node_modules", "__pycache__", "venv"))[:25]
+                ("node_modules", "__pycache__", "venv")
+                and (filtro is None or filtro(p.name)))[:25]
             partes.append("En la raíz: " + ", ".join(raiz_items))
         except OSError:
             pass
 
         for nombre in ("README.md", "readme.md", "CLAUDE.md", "AGENTS.md"):
             p = self.raiz / nombre
+            if filtro is not None and not filtro(nombre):
+                continue
             if p.exists():
                 try:
+                    # Un README que es enlace a una ruta denegada (o fuera del
+                    # proyecto) inyectaba el contenido saltándose la regla.
+                    real = p.resolve()
+                    raiz = self.raiz.resolve()
+                    if raiz != real and raiz not in real.parents:
+                        continue
+                    if filtro is not None and real != raiz and not filtro(
+                            real.relative_to(raiz).as_posix()):
+                        continue
                     cabeza = p.read_text(encoding="utf-8",
                                          errors="replace")[:700].strip()
                     partes.append(f"\n--- {nombre} (principio) ---\n{cabeza}")
@@ -237,6 +283,11 @@ class Sesion:
 
     def guardar(self) -> Path:
         """Deja la conversación en disco para poder retomarla."""
+        if not _ID_VALIDO(self.id):
+            # Un id cargado de un JSON ajeno no debe decidir la ruta de
+            # escritura (`../../escape.json`).
+            _log.warning("id de sesión inválido, no guardo: %r", self.id)
+            return _carpeta_sesiones() / "invalida.json"
         carpeta = _carpeta_sesiones()
         ruta = carpeta / f"{self.id}.json"
         datos = {
@@ -244,6 +295,11 @@ class Sesion:
             "creada": self.creada, "actualizada": time.time(),
             "turnos": [{"rol": t.rol, "contenido": t.contenido, "ts": t.ts,
                         "herramienta": t.herramienta} for t in self.turnos],
+            "resumen": self.resumen, "corte": self.corte,
+            "compactada": self.compactada,
+            "previos": {ruta: (None if contenido is None else
+                                base64.b64encode(contenido).decode("ascii"))
+                        for ruta, contenido in getattr(self, "previos", {}).items()},
         }
         try:
             ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=1),
@@ -254,26 +310,109 @@ class Sesion:
 
     @classmethod
     def cargar(cls, id_sesion: str) -> "Sesion | None":
+        # `/resume ../../loquesea` leía cualquier JSON del disco: el id venía
+        # del teclado y se pegaba a la carpeta de sesiones sin comprobar.
+        if not _ID_VALIDO(id_sesion):
+            return None
         ruta = _carpeta_sesiones() / f"{id_sesion}.json"
-        if not ruta.exists():
+        if not ruta.is_file() or ruta.is_symlink():
             return None
         try:
             datos = json.loads(ruta.read_text(encoding="utf-8"))
         except Exception:
             return None
-        s = cls(datos.get("raiz", "."), modelo=datos.get("modelo", ""))
-        s.id = datos.get("id", s.id)
-        s.creada = datos.get("creada", s.creada)
-        for t in datos.get("turnos", []):
-            s.turnos.append(Turno(t.get("rol", "user"), t.get("contenido", ""),
-                                  ts=t.get("ts", 0.0),
-                                  herramienta=t.get("herramienta", "")))
+        if not isinstance(datos, dict):
+            return None
+        # El JSON también se valida: un archivo plantado en data/novacode/
+        # con `"raiz": "/"` convertía `/resume` en acceso a todo el disco, y
+        # un `id` con `../` escribía fuera de la carpeta de sesiones.
+        if not _ID_VALIDO(datos.get("id")):
+            return None
+        raiz_raw = datos.get("raiz")
+        if not isinstance(raiz_raw, str) or not raiz_raw.strip():
+            return None
+        raiz = Path(raiz_raw).expanduser()
+        if not raiz.is_dir():
+            return None
+        raiz = raiz.resolve()
+        if raiz in (Path(raiz.anchor), Path.home().resolve()):
+            return None
+        modelo = datos.get("modelo", "")
+        if not isinstance(modelo, str) or len(modelo) > 256:
+            return None
+        s = cls(raiz, modelo=modelo)
+        s.id = datos["id"]
+        creada = datos.get("creada", s.creada)
+        if not isinstance(creada, (int, float)) or isinstance(creada, bool) \
+                or not math.isfinite(creada):
+            return None
+        turnos = datos.get("turnos", [])
+        if not isinstance(turnos, list) or len(turnos) > MAX_TURNOS:
+            return None
+        for t in turnos:
+            if not isinstance(t, dict):
+                return None
+            rol = t.get("rol", "user")
+            contenido = t.get("contenido", "")
+            ts = t.get("ts", 0.0)
+            herramienta = t.get("herramienta", "")
+            if (rol not in {"user", "assistant", "tool"}
+                    or not isinstance(contenido, str)
+                    or len(contenido) > MAX_CONTENIDO_TURNO
+                    or not isinstance(herramienta, str)
+                    or len(herramienta) > 256
+                    or not isinstance(ts, (int, float)) or isinstance(ts, bool)
+                    or not math.isfinite(ts)):
+                return None
+            s.turnos.append(Turno(rol, contenido, ts=ts,
+                                  herramienta=herramienta))
+        s.creada = creada
+        resumen = datos.get("resumen", "")
+        corte = datos.get("corte", 0)
+        if (isinstance(resumen, str) and len(resumen) <= MAX_RESUMEN
+                and isinstance(corte, int) and not isinstance(corte, bool)) \
+                and 0 < corte <= len(s.turnos):
+            s.resumen = resumen
+            s.corte = corte
+            compactada = datos.get("compactada", 0.0)
+            if isinstance(compactada, (int, float)):
+                s.compactada = float(compactada)
         s._marcar_podables()
+        previos = datos.get("previos", {})
+        if not isinstance(previos, dict) or len(previos) > MAX_SNAPSHOTS:
+            return None
+        try:
+            snapshots = {}
+            total = 0
+            for rel, valor in previos.items():
+                if (not isinstance(rel, str) or not rel or Path(rel).is_absolute()
+                        or ".." in Path(rel).parts
+                        or Path(rel) == Path(".") or "\x00" in rel
+                        or (valor is not None and not isinstance(valor, str))):
+                    return None
+                if (isinstance(valor, str)
+                        and len(valor) > ((MAX_SNAPSHOT_BYTES + 2) // 3) * 4):
+                    return None
+                contenido = None if valor is None else base64.b64decode(
+                    valor, validate=True)
+                total += len(contenido or b"")
+                if total > MAX_SNAPSHOT_BYTES:
+                    return None
+                snapshots[rel] = contenido
+            s.previos = snapshots
+        except (ValueError, TypeError, binascii.Error):
+            return None
         return s
 
     def limpiar(self) -> None:
         self.turnos.clear()
         self.podados = 0
+
+
+def _ID_VALIDO(valor: object) -> bool:
+    """Un id de sesión es nombre de archivo, no una ruta."""
+    return isinstance(valor, str) and bool(
+        re.fullmatch(r"[A-Za-z0-9_-]{1,64}", valor))
 
 
 def _carpeta_sesiones() -> Path:

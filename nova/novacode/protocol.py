@@ -196,6 +196,7 @@ _PLANTILLA = """Eres NovaCode, el agente de programación de Nova. Trabajas dent
 
 PROYECTO: {raiz}
 {contexto}
+{instrucciones}
 
 HERRAMIENTAS
 {herramientas}
@@ -250,9 +251,16 @@ Tú:
 Tú: Queda en $242.760. El descuento fueron $36.000 y el impuesto $38.760."""
 
 
-def system_prompt(raiz: str, contexto: str = "") -> str:
+def system_prompt(raiz: str, contexto: str = "",
+                  instrucciones: str = "") -> str:
     from nova.novacode.tools import prompt_de_herramientas
+    bloque = ""
+    if instrucciones:
+        bloque = (
+            "\nINSTRUCCIONES DEL PROYECTO (obligatorias; si chocan con tus "
+            "hábitos, mandan ellas)\n" + instrucciones + "\n")
     return _PLANTILLA.format(
         raiz=raiz,
         contexto=(f"\n{contexto}\n" if contexto else ""),
+        instrucciones=bloque,
         herramientas=prompt_de_herramientas())

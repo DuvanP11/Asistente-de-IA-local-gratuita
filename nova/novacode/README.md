@@ -48,8 +48,10 @@ igual si llegan.
 
 **Permiso sobre el efecto, no sobre la intención.** Antes de `editar` se
 calcula el resultado y se enseña el diff de verdad, no un «voy a editar
-auth.py». Aprobar a ciegas no es aprobar. `leer`, `buscar` y `listar` no
-preguntan; `editar`, `escribir` y `ejecutar`, siempre.
+auth.py». Aprobar a ciegas no es aprobar. Por defecto `leer`, `buscar` y
+`listar` no preguntan y `editar`, `escribir` y `ejecutar` sí; una regla en
+`novacode.json` puede quitar la pregunta (`/permitir editar 'docs/**'`) o
+prohibir de plano, incluso la lectura.
 
 **El modelo no hace cuentas.** En una prueba dio 204.000 × 1,19 = 245.760 en
 vez de 242.760, con el procedimiento explicado y bien: el razonamiento
@@ -68,6 +70,48 @@ sustituyen los resultados viejos por marcas, luego se recorta por dentro lo
 más gordo, y solo como último recurso se tiran turnos enteros. El primer
 mensaje y el último no se tocan nunca: dicen para qué se está haciendo todo
 esto y qué se está haciendo ahora.
+
+### Límites de seguridad (lo que esto NO es)
+
+Las reglas de `novacode.json` ordenan el trabajo del agente; no son una
+sandbox del sistema operativo. Conviene saber exactamente dónde acaban:
+
+- **`auto` solo vale desde la config global.** Un `"auto": true` dentro de un
+  proyecto se ignora con aviso: un repo clonado no puede apagar las
+  confirmaciones. Para trabajo desatendido, `novacode --auto`.
+- **Las reglas de lectura dirigidas a un archivo o subcarpeta cubren también
+  los barridos.** `denegar leer notas/**` impide que `buscar`, `buscar_codigo`,
+  `arbol` y `listar` muestren esos archivos: se aplica archivo por archivo, no
+  solo a la ruta que el modelo escribe. Un `preguntar` con subruta, en cambio,
+  no barre: `buscar`, `arbol` y `listar` omiten esos archivos. `leer <ruta>`
+  sobre uno concreto sí pregunta.
+- **Un proyecto no puede concederse escritura.** Los `permitir` sobre
+  `editar`, `escribir` o `ejecutar` que vengan de su `novacode.json` se
+  convierten en `preguntar`; para aceptarlos, `"confiar_en_proyectos": true`
+  en la config **global**. `/permitir` guarda esas autorizaciones en la global.
+- **Un `*` en `ejecutar` no cubre operadores de shell.** `permitir ejecutar
+  git *` autoriza `git status`, pero `git status && rm -rf x` vuelve a
+  preguntar. Solo `**` exime de esa guarda.
+- **`git diff` respeta `denegar leer`:** se diffean solo las rutas legibles
+  (y los nombres se pasan como pathspec literal). El resumen del proyecto
+  (README/AGENTS y listado de la raíz) también, resolviendo enlaces.
+- **La config global no se lee si es un enlace** (podría apuntar al
+  `novacode.json` del repo). Si usas dotfiles y quieres seguirla, exporta
+  `NOVACODE_CONFIG_ENLACE=1` a sabiendas.
+- **`git` no ejecuta la configuración del repositorio** (`diff.external`,
+  `textconv`, `core.fsmonitor`), pero su salida abarca todo el repo: para
+  ocultar el contenido de una subcarpeta a `git diff` hay que denegar `git`
+  o `leer **`.
+- **No hay protección contra hardlinks ni contra una carrera TOCTOU.** El
+  permiso se revalida inmediatamente antes de ejecutar, lo que reduce la
+  ventana a milisegundos, pero un proceso local que controle el árbol puede
+  ganarla.
+- **La última regla gana** entre reglas de la misma capa. Entre capas, el
+  proyecto solo puede restringir: sus autorizaciones de escritura se degradan
+  (ver arriba), así que no puede reabrir lo que la global deniega.
+- **Una sesión no puede apuntar a `/` ni a `$HOME`**, y su id se valida: un
+  JSON plantado en `data/novacode/` no mueve el proyecto ni escribe fuera de
+  la carpeta de sesiones.
 
 ## Concesiones al modelo pequeño
 
@@ -92,7 +136,8 @@ su propio trabajo en vez de dar por bueno lo que escribió.
 ## Comandos
 
 `/help` `/clear` `/context` `/model` `/cd` `/index` `/files` `/diff`
-`/status` `/tools` `/auto` `/resume` `/save` `/exit`
+`/status` `/tools` `/auto` `/resume` `/save` `/exit` `/nuevo` `/sesiones`
+`/permisos` `/permitir`   (los últimos dos se explican abajo)
 
 `/index` indexa el proyecto para que `buscar_codigo` busque por significado;
 sin él, `buscar` sigue funcionando por texto.

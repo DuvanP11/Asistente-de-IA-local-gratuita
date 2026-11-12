@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+from rich.padding import Padding
 from rich.syntax import Syntax
+from rich.table import Table
 from rich.text import Text
 
 # Paleta corta a propósito. Cada color significa una cosa y solo una.
@@ -32,20 +34,34 @@ console = Console(highlight=False, soft_wrap=False)
 
 
 def banner(raiz: Path, modelo: str, backend: str = "") -> None:
-    console.print()
-    console.print(f"  [{APAGADO}]{_ruta_corta(raiz)}[/]")
-    linea = Text("  NovaCode", style=f"bold {PRINCIPAL}")
-    linea.append(f"  ·  {modelo or 'sin modelo'}", style=APAGADO)
+    """La mascota de Nova (mascota.py) a la izquierda y los datos a su lado."""
+    from nova.novacode import mascota
+
+    titulo = Text("NovaCode", style=f"bold {PRINCIPAL}")
+    detalle = Text(modelo or "sin modelo", style=APAGADO)
     if backend:
-        linea.append(f"  ·  {backend}", style=APAGADO)
-    linea.append("  ·  /help", style=APAGADO)
-    console.print(linea)
-    console.print()
+        detalle.append(f"  ·  {backend}", style=APAGADO)
+    texto = [titulo, detalle, Text(_ruta_corta(raiz), style=APAGADO),
+             Text("/help", style=APAGADO)]
+
+    def pintar(dibujo: list[Text]) -> Padding:
+        # El texto va centrado en vertical contra la mascota.
+        arriba = (len(dibujo) - len(texto)) // 2
+        columna = [Text()] * arriba + texto
+        rejilla = Table.grid(padding=(0, 3))
+        rejilla.add_column()
+        rejilla.add_column()
+        for i, linea in enumerate(dibujo):
+            rejilla.add_row(linea, columna[i] if i < len(columna) else "")
+        return Padding(rejilla, (1, 0, 1, 2))
+
+    mascota.animar(pintar)
 
 
 def _ruta_corta(p: Path) -> str:
     try:
-        return "~/" + str(Path(p).resolve().relative_to(Path.home()))
+        relativa = Path(p).resolve().relative_to(Path.home())
+        return "~" if relativa == Path(".") else f"~/{relativa}"
     except ValueError:
         return str(p)
 
@@ -207,6 +223,17 @@ def pedir_permiso(accion: str, hay_diff: bool = False) -> str:
         if hay_diff and r in ("d", "diff", "ver"):
             return "d"
         console.print(f"    [{APAGADO}]responde {opciones}[/]")
+
+
+def pedir_continuacion() -> bool:
+    """Pregunta si se continúa después del bloque seguro de 12 pasos."""
+    try:
+        respuesta = console.input(
+            f"  [{AVISO}]He llegado a 12 pasos. ¿Sigo? [s/n][/] "
+        ).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return respuesta in ("", "s", "si", "sí", "y", "yes", "sigo")
 
 
 def separador() -> None:
