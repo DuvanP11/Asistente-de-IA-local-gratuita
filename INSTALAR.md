@@ -286,7 +286,7 @@ Para los datos personales del generador de mensajes, copia `config/perfil.exampl
 ./start_nova.sh --test        # toda la suite
 ```
 
-Al escribir esta guía la suite daba **591 pruebas, todas en verde**. Un número parecido (o mayor) indica que el equipo
+Al escribir esta guía la suite daba **594 pruebas, todas en verde**. Un número parecido (o mayor) indica que el equipo
 quedó bien. Si alguna falla, mira la sección 11 antes de asumir que algo está roto.
 
 Para probar solo NovaCode:
@@ -303,6 +303,7 @@ Para probar solo NovaCode:
 |---|---|
 | `Nova necesita Python 3.11 o superior` | Instala un Python más nuevo y borra `.venv/` antes de repetir `--setup` |
 | La instalación de dependencias falla | Lee el paquete que da error. Con un Python muy nuevo o muy viejo puede faltar una rueda precompilada: prueba otra versión 3.11 o superior (borra `.venv/` antes de repetir) |
+| `--setup` dice "no pude instalar Chromium" | Es solo el navegador de Nova (descarga de ~100 MB) y el script oculta la causa, que suele ser la red. Repite a mano: `./.venv/bin/python -m playwright install chromium` |
 | Ollama no responde | Abre Ollama.app o `ollama serve`; `./start_nova.sh` también lo intenta arrancar |
 | El modelo no aparece | `ollama list`; si falta, `ollama pull <modelo>` (sección 3) |
 | La cámara o el micrófono no funcionan | Permisos de la sección 4 |
