@@ -1,7 +1,7 @@
 """
 Logging estructurado con rotación automática, por canal.
 
-Problema que resuelve: hoy Nova depende de `print()` con emojis. Cuando algo
+Problema que resuelve: hoy Flux depende de `print()` con emojis. Cuando algo
 falla en un hilo de fondo (mic, dashboard, iniciativa) el rastro se pierde en
 cuanto se cierra la terminal, y no hay forma de saber qué pasó ayer.
 
@@ -12,7 +12,7 @@ Canales (uno por archivo, como pidió el pliego):
     logs/memory.log       — memoria semántica y checkpoints
 
 Cada canal rota a los 5 MB y guarda 5 archivos históricos. Los mensajes
-también salen por consola para no perder la experiencia actual de ver a Nova
+también salen por consola para no perder la experiencia actual de ver a Flux
 trabajar en vivo.
 """
 
@@ -121,10 +121,10 @@ def get_logger(channel: str = "app") -> logging.Logger:
                 file_handler.setFormatter(formatter)
                 logger.addHandler(file_handler)
             except Exception as exc:
-                print(f"[Nova/logging] sin archivo de log para {channel}: {exc!r}")
+                print(f"[Flux/logging] sin archivo de log para {channel}: {exc!r}")
 
             console = _SafeStreamHandler(stream=sys.stdout)
-            console.setFormatter(logging.Formatter("[Nova/%(name)s] %(message)s"))
+            console.setFormatter(logging.Formatter("[Flux/%(name)s] %(message)s"))
             console.setLevel(max(level, logging.INFO))
             logger.addHandler(console)
 
@@ -136,19 +136,19 @@ def log_exception(channel: str, message: str, exc: BaseException) -> None:
     """Registra una excepción con traza completa.
 
     Existe para sustituir el antipatrón `except Exception: pass` que aparece
-    en varios puntos del proyecto: ahora el fallo se sigue tragando (Nova no
+    en varios puntos del proyecto: ahora el fallo se sigue tragando (Flux no
     se cae) pero queda escrito con su traza en el log del canal.
     """
     try:
         get_logger(channel).error("%s: %r", message, exc, exc_info=True)
     except Exception:
-        print(f"[Nova/{channel}] {message}: {exc!r}")
+        print(f"[Flux/{channel}] {message}: {exc!r}")
 
 
 def install_global_excepthook() -> None:
     """Captura excepciones no manejadas, incluidas las de hilos.
 
-    Antes, una excepción en un hilo daemon mataba ese hilo en silencio y Nova
+    Antes, una excepción en un hilo daemon mataba ese hilo en silencio y Flux
     quedaba a medio funcionar sin señal alguna. Ahora queda en app.log.
     """
     logger = get_logger("app")
@@ -172,4 +172,4 @@ def install_global_excepthook() -> None:
         sys.excepthook = _hook
         threading.excepthook = _thread_hook
     except Exception as exc:
-        print(f"[Nova/logging] no pude instalar excepthook: {exc!r}")
+        print(f"[Flux/logging] no pude instalar excepthook: {exc!r}")

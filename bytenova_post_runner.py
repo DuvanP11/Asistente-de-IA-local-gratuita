@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ByteNova — publicador automático de posts en LinkedIn.
+"""Fluxa — publicador automático de posts en LinkedIn.
 
 Se dispara solo los martes y jueves a las 7:30am. Cada corrida toma el
 siguiente post pendiente de la cola y lo publica.
@@ -99,7 +99,7 @@ def run(dry_run: bool = False) -> int:
     if post is None:
         _log("Cola vacía — no hay posts pendientes.")
         if not dry_run:
-            _notify("ByteNova",
+            _notify("Fluxa",
                     "Se acabó la cola de posts de LinkedIn. Genera más tarjetas "
                     "para seguir publicando.")
         return 0
@@ -119,14 +119,14 @@ def run(dry_run: bool = False) -> int:
         res = publisher.publish_linkedin(post.get("text", ""), image_path=image)
     except publisher.PublishError as exc:
         _log(f"FALLÓ ({title}): {exc}")
-        _notify("ByteNova — error al publicar", str(exc))
+        _notify("Fluxa — error al publicar", str(exc))
         return 1
 
     queue.mark_published(post["id"], res.get("url", ""))
     st = queue.queue_status()
     _log(f"Publicado OK: {title} -> {res.get('url', '')}  "
          f"(quedan {st['pending']} en cola)")
-    _notify("ByteNova — publicado en LinkedIn",
+    _notify("Fluxa — publicado en LinkedIn",
             f"{title}. Quedan {st['pending']} posts en la cola.")
     return 0
 
@@ -262,7 +262,7 @@ def install() -> int:
     xml = (
         '<?xml version="1.0" encoding="UTF-16"?>\n'
         '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
-        '  <RegistrationInfo><Description>ByteNova — publicador automático de LinkedIn</Description></RegistrationInfo>\n'
+        '  <RegistrationInfo><Description>Fluxa — publicador automático de LinkedIn</Description></RegistrationInfo>\n'
         '  <Triggers><CalendarTrigger>\n'
         f'    <StartBoundary>{start}</StartBoundary>\n'
         '    <Enabled>true</Enabled>\n'

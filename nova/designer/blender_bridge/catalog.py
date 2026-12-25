@@ -2,7 +2,7 @@
 Catálogo compartido: materiales, colores, iluminación y vistas.
 
 Este archivo lo importan **los dos lados** del puente: `addon_server.py`, que
-corre dentro de Blender, y `commands.py`, que corre dentro de Nova. Por eso no
+corre dentro de Blender, y `commands.py`, que corre dentro de Flux. Por eso no
 importa `bpy` ni nada de `nova.*`: es Python pelado a propósito.
 
 Tenerlo separado evita el fallo silencioso más probable de todo el módulo: que
@@ -95,7 +95,7 @@ MATERIAL_NAMES = sorted(set(MATERIALES) | set(MATERIAL_ALIASES))
 COLOR_NAMES = sorted(COLORES)
 
 # Las claves van sin acentos porque el parser normaliza antes de buscar, pero
-# lo que Nova DICE en voz alta sí los lleva: «plastico mate» suena a error de
+# lo que Flux DICE en voz alta sí los lleva: «plastico mate» suena a error de
 # transcripción, y el usuario lo nota.
 DISPLAY = {
     "plastico mate": "plástico mate",

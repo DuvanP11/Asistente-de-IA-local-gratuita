@@ -9,7 +9,7 @@ Tres backends, elegidos por `VECTOR_BACKEND` y por lo que haya instalado:
   off     → desactivada. `search()` devuelve [] y nadie se entera.
 
 El modo `auto` (defecto) intenta chroma, cae a sqlite, y si todo falla se
-apaga sola. Nunca lanza hacia arriba: una memoria caída no puede tumbar a Nova.
+apaga sola. Nunca lanza hacia arriba: una memoria caída no puede tumbar a Flux.
 
 Sobre la búsqueda en el modo sqlite: si Ollama está disponible se usan
 embeddings reales (coseno sobre vectores de `nomic-embed-text`); si no, se

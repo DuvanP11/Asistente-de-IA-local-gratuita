@@ -1,4 +1,4 @@
-"""Pruebas de las capacidades P1/P2 pequeñas de NovaCode."""
+"""Pruebas de las capacidades P1/P2 pequeñas de FluxCode."""
 
 from __future__ import annotations
 

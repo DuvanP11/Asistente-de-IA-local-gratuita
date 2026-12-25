@@ -2,15 +2,15 @@
 """
 Servidor de conceptos compatible con la API de Stable Diffusion WebUI.
 
-**Este archivo NO se ejecuta con el Python de Nova.** Corre en el intérprete
+**Este archivo NO se ejecuta con el Python de Flux.** Corre en el intérprete
 del Designer (`DESIGNER_PYTHON`, por defecto `~/.nova-designer/designer-venv`),
-que es donde vive torch. Esa separación es el punto: Nova nunca importa torch,
+que es donde vive torch. Esa separación es el punto: Flux nunca importa torch,
 así que una actualización de PyTorch no puede romper el asistente, y el venv
-de Nova sigue siendo el que era.
+de Flux sigue siendo el que era.
 
 Por qué existe teniendo A1111 como referencia. La instalación de AUTOMATIC1111
 depende de clonar `Stability-AI/stablediffusion`, que ya no existe en GitHub
-(404): una instalación limpia hoy no termina. En lugar de encadenar a Nova a
+(404): una instalación limpia hoy no termina. En lugar de encadenar a Flux a
 un árbol de dependencias roto, se sirve **el mismo contrato HTTP** con
 diffusers por debajo:
 
@@ -20,7 +20,7 @@ diffusers por debajo:
     GET  /sdapi/v1/progress
 
 Esa API es la que implementan también Forge, reForge y SD.Next. El cliente de
-Nova (`nova/designer/concept/client.py`) no distingue: si el usuario levanta
+Flux (`nova/designer/concept/client.py`) no distingue: si el usuario levanta
 A1111 en el 7860, lo usa igual y este servidor no hace falta.
 
 Uso:
@@ -151,7 +151,7 @@ def build_app():
     from fastapi import FastAPI
     from pydantic import BaseModel, Field
 
-    app = FastAPI(title="Nova Designer — SD API", version="1.0.0")
+    app = FastAPI(title="Flux Designer — SD API", version="1.0.0")
 
     class Txt2ImgIn(BaseModel):
         prompt: str = ""
@@ -297,7 +297,7 @@ def build_app():
 def main() -> int:
     global _model_path
 
-    parser = argparse.ArgumentParser(description="Servidor SD local para Nova")
+    parser = argparse.ArgumentParser(description="Servidor SD local para Flux")
     parser.add_argument("--model", required=True, help="ruta al .safetensors")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=7861)
@@ -311,7 +311,7 @@ def main() -> int:
         return 2
 
     if args.host not in ("127.0.0.1", "localhost", "::1"):
-        # Mismo criterio que la API de Nova: esto genera imágenes con la CPU
+        # Mismo criterio que la API de Flux: esto genera imágenes con la CPU
         # del usuario, no se publica en la red por descuido.
         log.warning("host %r no es local; se fuerza 127.0.0.1", args.host)
         args.host = "127.0.0.1"

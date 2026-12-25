@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Sincroniza el vault de Obsidian (la memoria de Nova) con su repo privado.
+# Sincroniza el vault de Obsidian (la memoria de Flux) con su repo privado.
 #
 #   scripts/sync_vault.sh            sincroniza: baja, fusiona y sube
 #   scripts/sync_vault.sh --status   solo informa, no toca nada

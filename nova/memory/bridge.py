@@ -1,5 +1,5 @@
 """
-Punto único de entrada a la memoria de Nova.
+Punto único de entrada a la memoria de Flux.
 
 `main.py` importa de aquí y no se entera de dónde vive el dato. Debajo hay
 tres almacenes y este módulo decide cuál manda:
@@ -10,7 +10,7 @@ tres almacenes y este módulo decide cuál manda:
 
   2. **JSON** (`memory/memory_manager.py`) — el almacén de antes. Queda como
      red de seguridad: si el vault no está (carpeta movida, iCloud sin bajar,
-     permisos), Nova sigue arrancando con memoria en vez de sin ella.
+     permisos), Flux sigue arrancando con memoria en vez de sin ella.
 
   3. **Semántica** (`nova/memory/semantic.py`) — índice de recuperación por
      significado. No sustituye a nada: es lo que permite encontrar un recuerdo
@@ -108,7 +108,7 @@ def forget_topic(topic: str, permanente: bool = True) -> str:
     # entero: `save_memory` del vault solo AÑADE, nunca borra lo que falta, así
     # que un "del + save_memory" dejaba las notas intactas en Obsidian. `forget`
     # funciona igual con los dos almacenes (en el vault mueve la nota a Papelera/,
-    # de donde se puede rescatar si Nova se equivocó de tema).
+    # de donde se puede rescatar si Flux se equivocó de tema).
     try:
         memoria = load_memory()
         for categoria, entradas in list(memoria.items()):

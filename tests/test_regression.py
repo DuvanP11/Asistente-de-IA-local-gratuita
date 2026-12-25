@@ -2,12 +2,12 @@
 Tests de REGRESIÓN: que la integración no rompió lo que ya funcionaba.
 
 Estos son los tests que importan. Si alguno falla, el trabajo modular está
-rompiendo a Nova y hay que revertir, no "arreglar el test".
+rompiendo a Flux y hay que revertir, no "arreglar el test".
 
 Lo que fijan:
   * main.py declara sus 29 tools originales, con sus nombres exactos.
   * La API pública de memory_manager conserva firmas y comportamiento.
-  * Nova arranca aunque el paquete nova/ no exista.
+  * Flux arranca aunque el paquete nova/ no exista.
   * ui.JarvisUI conserva todos sus métodos públicos.
 """
 
@@ -25,7 +25,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Las 29 tools que Nova tenía antes de la integración modular.
+# Las 29 tools que Flux tenía antes de la integración modular.
 # Esta lista NO se toca: es el contrato con el comportamiento anterior.
 TOOLS_BASELINE = [
     "open_app", "web_search", "weather_report", "send_message", "reminder",
@@ -169,7 +169,7 @@ class TestMemoriaCompatible:
 
 class TestArranqueSinNova:
     def test_main_importa_sin_el_paquete_modular(self):
-        """Nova tiene que arrancar aunque nova/ no exista.
+        """Flux tiene que arrancar aunque nova/ no exista.
 
         Se ejecuta en un subproceso con un meta-path hook que hace fallar el
         import de `nova`, para no tener que mover carpetas.
@@ -188,7 +188,7 @@ class TestArranqueSinNova:
             "sys.meta_path.insert(0, Bloqueo())\n"
             "import main\n"
             "assert main._nova is None, 'debería haber quedado a None'\n"
-            # 31 = las 29 de siempre + forget_memory (Nova tiene que poder olvidar
+            # 31 = las 29 de siempre + forget_memory (Flux tiene que poder olvidar
             # aunque el paquete nova falle) + search_memory (parte de los recuerdos
             # ya no cabe en el prompt y sin ella serían inalcanzables).
             "assert len(main.TOOL_DECLARATIONS) == 31, len(main.TOOL_DECLARATIONS)\n"

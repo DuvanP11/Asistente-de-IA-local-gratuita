@@ -1,11 +1,11 @@
 """
-Cableado entre el Nova de siempre y el paquete modular.
+Cableado entre el Flux de siempre y el paquete modular.
 
 Este archivo existe para que los cambios en `main.py` y `ui.py` sean cuatro
 líneas envueltas en `try/except` en lugar de una reescritura. Toda la lógica
 vive aquí; allí solo quedan los puntos de enganche.
 
-Regla que gobierna el módulo: **si algo de aquí falla, Nova sigue como
+Regla que gobierna el módulo: **si algo de aquí falla, Flux sigue como
 siempre**. Cada función pública devuelve un valor seguro ante excepciones y
 ninguna propaga nada hacia arriba. Por eso hay tantos `try`: no es
 paranoia, es el contrato.
@@ -39,9 +39,9 @@ def _log():
 # ──────────────────────────────────────────────────────────────────────
 
 def install(ui: Any = None, *, warmup: bool = True) -> bool:
-    """Arranca el Nova modular y lo conecta con la UI. Idempotente.
+    """Arranca el Flux modular y lo conecta con la UI. Idempotente.
 
-    Devuelve True si quedó activo. False significa que Nova funciona en modo
+    Devuelve True si quedó activo. False significa que Flux funciona en modo
     clásico — sin memoria semántica ni persistencia — pero funciona.
     """
     global _installed, _ui
@@ -69,12 +69,12 @@ def install(ui: Any = None, *, warmup: bool = True) -> bool:
             _log().info("Integración modular instalada: %s", report)
 
             if ui is not None:
-                _safe_ui_log(ui, f"SYS: Nova modular activa "
+                _safe_ui_log(ui, f"SYS: Flux modular activa "
                                  f"({report.get('llm','?')}, memoria "
                                  f"{report.get('memory_backend','?')}).")
             return True
         except Exception as exc:
-            print(f"[Nova] integración modular no disponible: {exc!r}")
+            print(f"[Flux] integración modular no disponible: {exc!r}")
             try:
                 import traceback
                 traceback.print_exc()
@@ -105,7 +105,7 @@ def _wire_ui(nova, ui) -> None:
         try:
             import sys
             if sys.stdin is not None and sys.stdin.isatty():
-                print(f"\n⚠️  Nova quiere hacer algo que {reason}:")
+                print(f"\n⚠️  Flux quiere hacer algo que {reason}:")
                 print(f"    {detail[:500]}")
                 return input("    ¿Lo autorizas? (s/N): ").strip().lower() in ("s", "si", "sí", "y")
         except Exception:
@@ -139,9 +139,9 @@ def _safe_ui_log(ui, message: str) -> None:
 # ──────────────────────────────────────────────────────────────────────
 
 def watch_camera(speak=None, ui=None) -> dict:
-    """Enciende la cámara y hace que Nova reaccione a lo que ve.
+    """Enciende la cámara y hace que Flux reaccione a lo que ve.
 
-    `speak(texto)` es opcional: si se pasa, Nova comenta en voz alta cuando
+    `speak(texto)` es opcional: si se pasa, Flux comenta en voz alta cuando
     reconoce a alguien. Sin él, los eventos solo se registran.
 
     No se llama sola en el arranque. Encender la cámara del usuario sin que
@@ -208,11 +208,11 @@ def unwatch_camera() -> dict:
 # ──────────────────────────────────────────────────────────────────────
 
 def extend_tools(declarations: list) -> list:
-    """Añade las tools de Nova a las que ya existen.
+    """Añade las tools de Flux a las que ya existen.
 
     Ante cualquier problema devuelve la lista original intacta: perder las
     tools nuevas es un inconveniente; perder las 29 originales sería romper
-    a Nova entera.
+    a Flux entera.
     """
     try:
         if not _installed:
@@ -224,7 +224,7 @@ def extend_tools(declarations: list) -> list:
             _log().info("Tools añadidas: %s", [d["name"] for d in added])
         return list(declarations) + added
     except Exception as exc:
-        print(f"[Nova] no pude añadir las tools modulares: {exc!r}")
+        print(f"[Flux] no pude añadir las tools modulares: {exc!r}")
         return declarations
 
 
@@ -232,7 +232,7 @@ def handle_tool(name: str, args: dict) -> str | None:
     """Atiende una tool `nova_*`. Devuelve None si no es suya.
 
     El None es lo que permite insertar esto al principio de `_execute_tool`
-    sin alterar el flujo: si no es una tool de Nova, el `if` no entra y todo
+    sin alterar el flujo: si no es una tool de Flux, el `if` no entra y todo
     sigue igual que antes.
     """
     try:
@@ -267,7 +267,7 @@ def record_turn(role: str, text: str) -> None:
         # Solo se indexan los turnos con sustancia: llenar la memoria de
         # "sí", "vale" y "gracias" degrada todas las búsquedas posteriores.
         if len(text.strip()) >= 40:
-            nova.note(f"{'Duvan' if role == 'user' else 'Nova'}: {text.strip()}",
+            nova.note(f"{'Duvan' if role == 'user' else 'Flux'}: {text.strip()}",
                       source="conversation", role=role)
     except Exception as exc:
         _log().debug("record_turn falló: %r", exc)
@@ -300,11 +300,11 @@ def checkpoint(label: str = "", payload: dict | None = None) -> None:
 # ──────────────────────────────────────────────────────────────────────
 
 def pending_recovery() -> str:
-    """Texto que Nova debe decir si hay una sesión anterior que retomar.
+    """Texto que Flux debe decir si hay una sesión anterior que retomar.
 
     Devuelve "" cuando no hay nada. El diseño es deliberado: no pregunta
     nada por sí misma, solo entrega la frase para que main.py la mande por
-    el canal que ya usa para hablar. Así la pregunta suena como Nova, no
+    el canal que ya usa para hablar. Así la pregunta suena como Flux, no
     como un cuadro de diálogo.
     """
     if not _installed:
@@ -332,9 +332,9 @@ def pending_recovery() -> str:
         _log().error("pending_recovery falló: %r", exc)
 
     # Un diseño 3D a medias se ofrece igual que una tarea a medias, y por el
-    # mismo canal: el texto va al prompt del sistema y Nova lo dice con su
+    # mismo canal: el texto va al prompt del sistema y Flux lo dice con su
     # voz. Va aparte porque un proyecto de diseño sobrevive a la sesión — el
-    # usuario puede haber cerrado Nova hace tres días y el diseño sigue ahí.
+    # usuario puede haber cerrado Flux hace tres días y el diseño sigue ahí.
     try:
         partes.append(designer_recovery())
     except Exception as exc:
@@ -383,7 +383,7 @@ def resume_confirmed(yes: bool) -> str:
                          f"({int((task.get('progress') or 0) * 100)}% — "
                          f"{task.get('step','')})")
         for message in messages[-10:]:
-            who = "Duvan" if message.get("role") == "user" else "Nova"
+            who = "Duvan" if message.get("role") == "user" else "Flux"
             lines.append(f"{who}: {message.get('content','')[:200]}")
         return "\n".join(lines)
     except Exception as exc:
@@ -404,7 +404,7 @@ def shutdown(summary: str = "") -> None:
         from nova.api.facade import get_nova
         get_nova().shutdown(summary)
     except Exception as exc:
-        print(f"[Nova] cierre modular: {exc!r}")
+        print(f"[Flux] cierre modular: {exc!r}")
     finally:
         _installed = False
 

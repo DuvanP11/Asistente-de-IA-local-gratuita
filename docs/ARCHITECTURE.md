@@ -1,4 +1,4 @@
-# Arquitectura de NovaCode
+# Arquitectura de FluxCode
 
 Estado: **actual + objetivo**, separados con claridad.
 Fecha: 2026-10-31. Fuente: lectura del código en `nova/novacode/` (3975 líneas, 11 archivos).

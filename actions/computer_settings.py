@@ -192,9 +192,9 @@ def _focus_jarvis_window() -> bool:
                 return True
             title = win32gui.GetWindowText(hwnd) or ""
             up = title.upper()
-            # "NOVA" es el título actual; los otros dos quedan por compatibilidad
+            # "FLUX" es el título actual; los otros quedan por compatibilidad
             # con instalaciones que aún no tengan el cambio de nombre aplicado.
-            if "NOVA" in up or "JARVIS" in up or "MARK XXXIX" in up:
+            if "FLUX" in up or "NOVA" in up or "JARVIS" in up or "MARK XXXIX" in up:
                 found.append(hwnd)
         except Exception:
             pass

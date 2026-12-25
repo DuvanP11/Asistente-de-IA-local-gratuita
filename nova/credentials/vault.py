@@ -8,7 +8,7 @@ Orden de búsqueda:
   3. **Llavero del sistema** — Keychain en macOS, Credential Manager en
      Windows, libsecret en Linux (vía `keyring`, si está instalado).
   4. **Preguntar al usuario** — último recurso, por el canal que se haya
-     registrado (la UI de Nova) o por consola.
+     registrado (la UI de Flux) o por consola.
 
 Invariantes que este módulo no rompe nunca:
 
@@ -83,7 +83,7 @@ class CredentialVault:
         """Registra quién pide credenciales al usuario.
 
         Firma esperada: `callback(name, message) -> (username, secret)`.
-        La UI de Nova la implementa con un diálogo de contraseña.
+        La UI de Flux la implementa con un diálogo de contraseña.
         """
         self._prompt = callback
 
@@ -245,7 +245,7 @@ class CredentialVault:
     # ── Preguntar al usuario ──────────────────────────────────────────
 
     def _from_prompt(self, name: str, message: str = "") -> Credential | None:
-        text = message or f"Nova necesita la credencial de «{name}»"
+        text = message or f"Flux necesita la credencial de «{name}»"
 
         if self._prompt is not None:
             try:
@@ -257,7 +257,7 @@ class CredentialVault:
                 _log.warning("el diálogo de credencial falló: %r", exc)
 
         # Consola: solo si hay una de verdad. En modo ventana (pythonw)
-        # input() lanzaría y dejaría a Nova colgada esperando un stdin muerto.
+        # input() lanzaría y dejaría a Flux colgada esperando un stdin muerto.
         try:
             import sys
             if sys.stdin is None or not sys.stdin.isatty():
@@ -312,7 +312,7 @@ class CredentialVault:
             f"No pude obtener la credencial «{name}». "
             f"Opciones: activar Bitwarden (ENABLE_BITWARDEN=true + "
             f"export BW_SESSION=$(bw unlock --raw)), guardarla en el llavero, "
-            f"o introducirla cuando Nova la pida."
+            f"o introducirla cuando Flux la pida."
         )
 
     def has(self, name: str) -> bool:

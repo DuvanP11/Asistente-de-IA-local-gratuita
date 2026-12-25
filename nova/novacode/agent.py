@@ -3,7 +3,7 @@
 Tres cosas que no son obvias y que deciden si esto es usable o un juguete:
 
 **El modelo de código, no el general.** `qwen2.5-coder:7b` programa mejor que
-`qwen3:14b` y ocupa la mitad de RAM, que en un Mac de 16 GB con Nova abierta
+`qwen3:14b` y ocupa la mitad de RAM, que en un Mac de 16 GB con Flux abierta
 es la diferencia entre funcionar y tragarse la memoria. Si no está
 descargado se cae al general en vez de abortar.
 
@@ -404,7 +404,7 @@ class Agente:
                 mensajes, model=self.modelo, system=system, temperature=0.2)
             return
         except Exception as exc:
-            _log.warning("Ollama falló en NovaCode (%r); paso a Gemini", exc)
+            _log.warning("Ollama falló en FluxCode (%r); paso a Gemini", exc)
 
         try:
             from nova.brain.router import get_router

@@ -1,4 +1,4 @@
-"""Circuit breaker: el freno que impide que Nova se repare hasta romperse.
+"""Circuit breaker: el freno que impide que Flux se repare hasta romperse.
 
 Un sistema que repara y verifica sin límite tiene un modo de fallo propio:
 el bucle. Repara, empeora, revierte, vuelve a diagnosticar lo mismo, repara
@@ -12,7 +12,7 @@ Cuatro contadores, cualquiera de ellos abre el circuito:
 * veces que vuelve el mismo error tras darlo por resuelto (MAX_SAME_ERROR)
 * fallos consecutivos de cualquier reparación
 
-**El estado va a kv_state, no a memoria.** Si Nova se reinicia —o la reinicia
+**El estado va a kv_state, no a memoria.** Si Flux se reinicia —o la reinicia
 una reparación— los contadores en RAM volverían a cero justo cuando más
 falta hacen, y el bucle empezaría de nuevo con la cuenta limpia. Reiniciar
 no cura el problema; un contador que se olvida hace creer que sí.
@@ -234,7 +234,7 @@ class CircuitBreaker:
                 f"Motivo: {e.motivo}",
                 f"Desde: hace {int(edad)} minutos",
                 "",
-                "Nova no volverá a intentar reparaciones automáticas hasta",
+                "Flux no volverá a intentar reparaciones automáticas hasta",
                 "que una persona revise qué está pasando y lo rearme.",
                 "",
             ]

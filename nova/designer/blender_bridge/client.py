@@ -1,11 +1,11 @@
 """
-Lado Nova del puente con Blender: arrancarlo, hablarle y cerrarlo.
+Lado Flux del puente con Blender: arrancarlo, hablarle y cerrarlo.
 
 La sesión de Blender **se mantiene abierta** entre comandos, que es lo que
 pedía la etapa 3. Abrir Blender cuesta entre tres y ocho segundos y perder la
 escena entre órdenes convertiría «gíralo 45 grados» en «espera, que lo abro
 otra vez y vuelvo a importar». Así que el proceso vive mientras dure el
-diseño, y Nova solo le manda acciones.
+diseño, y Flux solo le manda acciones.
 
 Contrato: `send(accion, params)` devuelve el dict que respondió Blender, con
 `ok` booleano. Nunca lanza por un fallo del otro lado — lanza `BridgeError`
@@ -32,7 +32,7 @@ class BridgeError(Exception):
 
 
 class BlenderBridge:
-    """Un proceso de Blender con el servidor de Nova dentro."""
+    """Un proceso de Blender con el servidor de Flux dentro."""
 
     def __init__(self):
         self._process: subprocess.Popen | None = None
@@ -86,9 +86,9 @@ class BlenderBridge:
     # ── Token persistido ──────────────────────────────────────────────
     #
     # El token vive en un archivo y no solo en memoria porque Blender
-    # sobrevive a Nova: si el usuario reinicia el asistente con Blender
+    # sobrevive a Flux: si el usuario reinicia el asistente con Blender
     # abierto, la sesión de diseño debe poder retomarse — que es justo lo que
-    # pide la etapa 3. Sin esto, un Nova nuevo se encontraba un puente vivo
+    # pide la etapa 3. Sin esto, un Flux nuevo se encontraba un puente vivo
     # cuyo token no conocía y no podía ni usarlo ni cerrarlo.
 
     def _token_file(self) -> Path:
@@ -133,7 +133,7 @@ class BlenderBridge:
     def _adopt_running(self) -> bool:
         """Intenta hablar con un puente que ya estaba abierto.
 
-        Devuelve True si se adoptó la sesión. Es lo que permite reiniciar Nova
+        Devuelve True si se adoptó la sesión. Es lo que permite reiniciar Flux
         sin perder la escena de Blender.
         """
         datos = self._load_token()
@@ -184,7 +184,7 @@ class BlenderBridge:
         if self._process is not None and self._process.poll() is None:
             return True
         # Puede haber un Blender con el puente que no arrancamos nosotros (por
-        # ejemplo, tras reiniciar Nova sin cerrar Blender). Cuenta igual.
+        # ejemplo, tras reiniciar Flux sin cerrar Blender). Cuenta igual.
         return self.health(timeout=1.0)
 
     def stats(self) -> dict:
@@ -281,7 +281,7 @@ class BlenderBridge:
         """Arranca —o adopta— el puente. El atajo que usan todos los comandos.
 
         La condición incluye «no tengo token» y no solo «no está corriendo»:
-        tras reiniciar Nova con Blender abierto, el puente está vivo pero este
+        tras reiniciar Flux con Blender abierto, el puente está vivo pero este
         proceso aún no sabe hablarle. `start()` es quien resuelve ese caso
         leyendo el token del archivo.
         """
@@ -292,16 +292,16 @@ class BlenderBridge:
         """Cierra Blender.
 
         Por defecto solo cierra el que abrimos nosotros: si el usuario tenía
-        Blender abierto con su trabajo, cerrárselo porque Nova se apaga sería
+        Blender abierto con su trabajo, cerrárselo porque Flux se apaga sería
         una forma rápida de que le perdiera el respeto al asistente.
         """
         with self._lock:
             process = self._process
             self._process = None
 
-        # Sin proceso propio: puede haber uno adoptado (Nova se reinició con
+        # Sin proceso propio: puede haber uno adoptado (Flux se reinició con
         # Blender abierto). Con `force` se le pide que cierre; sin `force` se
-        # deja en paz, que es lo correcto al apagar Nova.
+        # deja en paz, que es lo correcto al apagar Flux.
         if process is None or process.poll() is not None:
             if force and self.health(timeout=1.0) and self._token:
                 try:

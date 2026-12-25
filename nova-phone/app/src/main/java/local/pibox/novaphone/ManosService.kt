@@ -10,7 +10,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Las "manos" de Nova: toca, escribe y lee lo que hay en pantalla en cualquier
+ * Las "manos" de Flux: toca, escribe y lee lo que hay en pantalla en cualquier
  * app, como si fueras tú.
  *
  * Es el permiso más fuerte que se le puede dar a una app en Android. Nada de lo

@@ -1,6 +1,6 @@
-"""ByteNova — publicador de redes sociales.
+"""Fluxa — publicador de redes sociales.
 
-Publica los posts/tarjetas de ByteNova en LinkedIn (Instagram queda pendiente
+Publica los posts/tarjetas de Fluxa en LinkedIn (Instagram queda pendiente
 hasta resolver el error de la plataforma Meta).
 
 Credenciales: config/bytenova_social.json (las llena setup_linkedin.py).
@@ -190,7 +190,7 @@ def publish_linkedin(text: str,
         if not img.exists():
             raise PublishError(f"No existe la imagen: {img}")
         image_urn = _linkedin_upload_image(token, owner_urn, img)
-        post["content"] = {"media": {"title": "ByteNova", "id": image_urn}}
+        post["content"] = {"media": {"title": "Fluxa", "id": image_urn}}
 
     status, headers, body = _request(
         f"{_API}/rest/posts", method="POST",

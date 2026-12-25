@@ -12,7 +12,7 @@ Tres fuentes, en este orden, y el orden es la parte importante:
    §16 del pliego prohíbe ejecutar comandos que genere el modelo, y la forma
    de cumplirlo no es filtrar su salida, es no dejarle proponer acciones.
 
-Sobre los falsos positivos: hay errores que son funcionamiento normal. Nova
+Sobre los falsos positivos: hay errores que son funcionamiento normal. Flux
 registra ERROR cuando Gemini corta la sesión de voz por límite de duración,
 y acto seguido reconecta sola. Un diagnosticador que no sepa distinguir eso
 pasaría el día "reparando" algo que ya funciona. Por eso hay reglas benignas.
@@ -119,7 +119,7 @@ _REGLAS_LOG: list[ReglaLog] = [
         patron=re.compile(r"database is locked", re.I),
         titulo="Base de datos bloqueada",
         causa=("Otro proceso tiene nova.db abierta en escritura. Suele ser "
-               "una segunda instancia de Nova."),
+               "una segunda instancia de Flux."),
         reparacion="", riesgo=MEDIUM, confianza=0.75),
     ReglaLog(
         patron=re.compile(r"(No space left on device|disk full)", re.I),
@@ -129,7 +129,7 @@ _REGLAS_LOG: list[ReglaLog] = [
     ReglaLog(
         patron=re.compile(r"(PermissionError|Permission denied)", re.I),
         titulo="Permisos insuficientes",
-        causa="Nova no puede escribir en una ruta que necesita.",
+        causa="Flux no puede escribir en una ruta que necesita.",
         reparacion="corregir_permisos", riesgo=MEDIUM, confianza=0.7),
     ReglaLog(
         patron=re.compile(r"(401|403|invalid.{0,10}api.?key|API key not valid)", re.I),
@@ -146,13 +146,13 @@ _REGLAS_LOG: list[ReglaLog] = [
     ReglaLog(
         patron=re.compile(r"session duration limit was reached", re.I),
         titulo="Sesión de voz reiniciada por límite de duración",
-        causa=("Gemini Live corta la sesión al llegar a su tope y Nova "
+        causa=("Gemini Live corta la sesión al llegar a su tope y Flux "
                "reconecta sola. Es el comportamiento esperado."),
         benigno=True, confianza=0.95),
     ReglaLog(
         patron=re.compile(r"reconexi[oó]n \d+", re.I),
         titulo="Reconexión de la sesión de voz",
-        causa="Nova recuperó la conexión por su cuenta.",
+        causa="Flux recuperó la conexión por su cuenta.",
         benigno=True, confianza=0.9),
 ]
 
@@ -164,7 +164,7 @@ _REGLAS_LOG: list[ReglaLog] = [
 # name de la sonda → (causa, reparación, riesgo, confianza)
 _REGLAS_SONDA: dict[str, tuple[str, str, str, float]] = {
     "proceso_nova": (
-        "Hay un proceso de Nova colgado en estado uninterruptible. No muere "
+        "Hay un proceso de Flux colgado en estado uninterruptible. No muere "
         "ni con kill -9 y bloquea el listener de aplausos.",
         "avisar_reinicio_mac", HIGH, 0.9),
     "modelo_local": (
@@ -189,26 +189,26 @@ _REGLAS_SONDA: dict[str, tuple[str, str, str, float]] = {
         "long_term.json está corrupto o no es un objeto JSON.",
         "restaurar_memoria_desde_backup", MEDIUM, 0.85),
     "archivos_criticos": (
-        "Falta un archivo sin el cual Nova no arranca.",
+        "Falta un archivo sin el cual Flux no arranca.",
         "restaurar_archivo_desde_backup", HIGH, 0.9),
     "configuracion": (
         "La configuración no carga o apunta a rutas que no existen.",
         "crear_directorios", LOW, 0.8),
     "integridad_modulos": (
-        "Un módulo de Nova no se puede localizar: falta el archivo o el "
+        "Un módulo de Flux no se puede localizar: falta el archivo o el "
         "paquete que lo contiene.",
         "reparar_dependencias", HIGH, 0.8),
     "dependencias": (
-        "Falta al menos un paquete de Python que Nova necesita.",
+        "Falta al menos un paquete de Python que Flux necesita.",
         "instalar_dependencia", MEDIUM, 0.9),
     "conectividad": (
         "No hay salida a internet: sin voz, sin búsquedas y sin calendario.",
         "", MEDIUM, 0.85),
     "dns": (
-        "El DNS no resuelve los dominios que Nova usa.",
+        "El DNS no resuelve los dominios que Flux usa.",
         "", MEDIUM, 0.7),
     "permisos_escritura": (
-        "Nova no tiene permiso de escritura en una carpeta suya.",
+        "Flux no tiene permiso de escritura en una carpeta suya.",
         "corregir_permisos", MEDIUM, 0.85),
     "memoria_semantica": (
         "La memoria semántica no responde o los embeddings fallan.",

@@ -33,7 +33,7 @@ class Command:
 
     action: str
     params: dict = field(default_factory=dict)
-    description: str = ""       # cómo lo contará Nova: «girado 30 grados»
+    description: str = ""       # cómo lo contará Flux: «girado 30 grados»
     heavy: bool = False         # ¿va a la cola de tareas? (renders)
 
 
@@ -325,7 +325,7 @@ def parse(utterance: str) -> Command | None:
 
 
 def vocabulary() -> str:
-    """Lo que Nova puede decir cuando no entiende una orden."""
+    """Lo que Flux puede decir cuando no entiende una orden."""
     return (
         "Cámara: gira 30 grados · gira a la derecha · gira hacia arriba · "
         "zoom x2 · aléjate · acércame la parte inferior · vista frontal, "

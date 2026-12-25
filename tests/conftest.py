@@ -2,7 +2,7 @@
 Configuración común de los tests.
 
 Lo importante aquí es el aislamiento: los tests NO pueden tocar la base de
-datos real de Nova, ni su memoria, ni sus logs. Cada test corre contra un
+datos real de Flux, ni su memoria, ni sus logs. Cada test corre contra un
 directorio temporal que se destruye al terminar.
 """
 
@@ -54,7 +54,7 @@ def vault_aislado(tmp_path, monkeypatch):
 
 @pytest.fixture
 def temp_home(tmp_path, monkeypatch):
-    """Un Nova entero en un directorio desechable.
+    """Un Flux entero en un directorio desechable.
 
     Se recargan los singletons a mano porque son globales de módulo: sin
     esto, el primer test fijaría la configuración para todos los demás.
@@ -73,7 +73,7 @@ def temp_home(tmp_path, monkeypatch):
     # TODOS los singletons del paquete, no solo los de persistencia: cada uno
     # captura `get_settings()` en su __init__, así que uno que sobreviva entre
     # tests seguiría apuntando al tmp_path del test anterior — que ya no
-    # existe. Es el mismo motivo por el que un Nova reiniciado en caliente
+    # existe. Es el mismo motivo por el que un Flux reiniciado en caliente
     # necesitaría reconstruirlos.
     singletons = [
         ("nova.persistence.db", "_db"),
@@ -97,7 +97,7 @@ def temp_home(tmp_path, monkeypatch):
     # así que un logger creado antes del fixture sigue escribiendo en el
     # logs/app.log de verdad — y ahí un ERROR de prueba es indistinguible de
     # uno real. La sonda `errores_recientes` del self-healing los cuenta:
-    # sin esto, correr la suite deja a Nova "enferma" durante una hora.
+    # sin esto, correr la suite deja a Flux "enferma" durante una hora.
     import logging
     import nova.logging_setup as logging_setup
 

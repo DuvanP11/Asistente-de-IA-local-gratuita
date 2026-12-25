@@ -1,11 +1,11 @@
-"""Health Monitor: la foto del estado de Nova, y la memoria de las fotos.
+"""Health Monitor: la foto del estado de Flux, y la memoria de las fotos.
 
 Dos decisiones que no se ven leyendo la lista de sondas:
 
 **Las sondas corren en paralelo con fecha límite.** Veintitrés sondas en
 serie, con las de red esperando su timeout, pasan de diez segundos. El
-monitor vive dentro del proceso de Nova; diez segundos de sondas son diez
-segundos que Nova no dedica a escuchar. Se lanzan en un pool y lo que no
+monitor vive dentro del proceso de Flux; diez segundos de sondas son diez
+segundos que Flux no dedica a escuchar. Se lanzan en un pool y lo que no
 llega a tiempo se marca UNKNOWN, que es exactamente lo que es: no medido.
 
 **Un problema no existe hasta que se repite.** Un pico de CPU, un DNS que
@@ -33,7 +33,7 @@ _CLAVE_ESTADO = "healing_rachas"
 
 
 class HealthMonitor:
-    """Mide el estado de Nova y recuerda cómo venía."""
+    """Mide el estado de Flux y recuerda cómo venía."""
 
     def __init__(self, histeresis: int = 2, historial: int = 20):
         self.histeresis = max(1, int(histeresis))
@@ -45,7 +45,7 @@ class HealthMonitor:
 
     # ── Persistencia de las rachas ────────────────────────────────────
     #
-    # Van a kv_state y no a memoria del proceso: si Nova se reinicia por un
+    # Van a kv_state y no a memoria del proceso: si Flux se reinicia por un
     # fallo, la cuenta de fallos consecutivos es justo lo que no se puede
     # perder. Reiniciar no cura el problema, y un contador a cero haría
     # creer que sí.

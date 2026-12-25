@@ -1,10 +1,10 @@
 """
-Capa SQLite de Nova: conexión por hilo, migraciones versionadas y WAL.
+Capa SQLite de Flux: conexión por hilo, migraciones versionadas y WAL.
 
 Decisiones que importan:
 
 * **Una conexión por hilo.** Los objetos sqlite3 no se pueden compartir entre
-  hilos, y Nova es intensamente multihilo (mic, UI Qt, uvicorn del dashboard,
+  hilos, y Flux es intensamente multihilo (mic, UI Qt, uvicorn del dashboard,
   cola de tareas). Se usa `threading.local()` en lugar de
   `check_same_thread=False`, que es la solución fácil y la que produce
   corrupción bajo escritura concurrente.
@@ -171,7 +171,7 @@ MIGRATIONS: list[str] = [
     # ── v5: diseño 3D (módulo designer) ───────────────────────────────
     # Un «proyecto» es un objeto que se está diseñando: su brief, sus
     # conceptos, su malla, su escena de Blender. Vive por encima de la
-    # sesión de Nova porque un diseño dura varios días y varias sesiones,
+    # sesión de Flux porque un diseño dura varios días y varias sesiones,
     # mientras que una sesión es un arranque del programa.
     #
     # La escena se guarda como JSON y no como columnas: cámara, materiales
@@ -255,7 +255,7 @@ MIGRATIONS: list[str] = [
 
     # ── v7: memoria de incidentes del self-healing ────────────────────
     # `firma` es la clave de todo: un hash estable del síntoma, para que el
-    # mismo fallo dos semanas después caiga en la misma fila y Nova pueda
+    # mismo fallo dos semanas después caiga en la misma fila y Flux pueda
     # mirar qué funcionó la vez pasada antes de improvisar.
     """
     CREATE TABLE IF NOT EXISTS healing_incidents (

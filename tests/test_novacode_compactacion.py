@@ -1,4 +1,4 @@
-"""Criterios de aceptación de la compactación de NovaCode."""
+"""Criterios de aceptación de la compactación de FluxCode."""
 
 from __future__ import annotations
 

@@ -1,8 +1,8 @@
 """
 Tests del módulo Designer.
 
-Prioridad, y es deliberada: lo primero que se prueba es que **Nova sigue
-siendo Nova** con el módulo dentro. Después, lo que se puede verificar sin
+Prioridad, y es deliberada: lo primero que se prueba es que **Flux sigue
+siendo Flux** con el módulo dentro. Después, lo que se puede verificar sin
 Blender ni Stable Diffusion — parser, rutas, proyectos, cola. Lo que necesita
 Blender se salta solo si no está instalado, para que la suite siga siendo
 ejecutable en cualquier equipo.

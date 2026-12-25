@@ -89,12 +89,12 @@ def _base() -> Path:
 
 
 # Carpetas que no se recorren nunca: .venv tiene ~16.000 .pyc que no son de
-# Nova, y recorrerlos en cada limpieza cuesta segundos para rechazarlos todos.
+# Flux, y recorrerlos en cada limpieza cuesta segundos para rechazarlos todos.
 _NO_RECORRER = {".venv", ".git", "node_modules", ".pytest_cache", "browser_profiles"}
 
 
 def _glob_del_proyecto(patron: str):
-    """Como Path.glob, pero sin entrar en las carpetas que no son de Nova."""
+    """Como Path.glob, pero sin entrar en las carpetas que no son de Flux."""
     base = _base()
     for p in base.glob(patron):
         try:
@@ -126,7 +126,7 @@ def _correr(argv: list[str], timeout: int = 120) -> tuple[bool, str]:
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  LOW — reversibles, sin efectos fuera de Nova
+#  LOW — reversibles, sin efectos fuera de Flux
 # ══════════════════════════════════════════════════════════════════════
 
 def _plan_temporales(params: dict) -> list[str]:
@@ -199,7 +199,7 @@ def _limpiar_logs_viejos(params: dict) -> Resultado:
     """Trunca los logs grandes conservando la cola.
 
     Truncar y no borrar: el final del log es justo lo que hace falta para
-    diagnosticar, y borrarlo entero mientras Nova lo tiene abierto deja un
+    diagnosticar, y borrarlo entero mientras Flux lo tiene abierto deja un
     descriptor apuntando a un archivo fantasma.
     """
     base = _base()
@@ -331,7 +331,7 @@ def _avisar_reinicio_mac(params: dict) -> Resultado:
     """
     return Resultado(
         ok=True, sin_efecto=True,
-        detalle=("Hay un proceso de Nova en estado uninterruptible. No se "
+        detalle=("Hay un proceso de Flux en estado uninterruptible. No se "
                  "puede matar desde aquí: hay que reiniciar el Mac. Mientras "
                  "tanto el listener de aplausos seguirá bloqueado."))
 
@@ -413,7 +413,7 @@ def _corregir_permisos(params: dict) -> Resultado:
 
 registrar(Reparacion(
     id="corregir_permisos",
-    descripcion="Devolver el permiso de escritura a las carpetas de Nova",
+    descripcion="Devolver el permiso de escritura a las carpetas de Flux",
     riesgo=MEDIUM, ejecutar=_corregir_permisos))
 
 
@@ -477,7 +477,7 @@ def _reiniciar_servicio(params: dict) -> Resultado:
 
 registrar(Reparacion(
     id="reiniciar_servicio",
-    descripcion="Reiniciar un LaunchAgent de Nova",
+    descripcion="Reiniciar un LaunchAgent de Flux",
     riesgo=MEDIUM, ejecutar=_reiniciar_servicio, parametros=("servicio",)))
 
 
@@ -502,7 +502,7 @@ for _id, _desc, _msg in [
      "comprobar la copia y restaurarla a mano."),
     ("restaurar_memoria_desde_backup",
      "Restaurar long_term.json",
-     "La memoria de Nova está fuera del alcance del reparador por decisión "
+     "La memoria de Flux está fuera del alcance del reparador por decisión "
      "explícita. Hay backups en memory/*.bak.json."),
     ("restaurar_archivo_desde_backup",
      "Restaurar un archivo crítico de código",
@@ -510,20 +510,20 @@ for _id, _desc, _msg in [
      "persona, con git delante."),
     ("reparar_dependencias",
      "Reinstalar el entorno entero",
-     "Reinstalar dependencias en bloque puede dejar a Nova sin arrancar. "
+     "Reinstalar dependencias en bloque puede dejar a Flux sin arrancar. "
      "Usa instalar_dependencia con el paquete concreto."),
     ("reiniciar_nova",
-     "Reiniciar la propia Nova",
-     "Reiniciar a Nova siempre lo confirma una persona."),
+     "Reiniciar la propia Flux",
+     "Reiniciar a Flux siempre lo confirma una persona."),
     ("reiniciar_red",
      "Reiniciar la conexión de red",
-     "Tocar la red del Mac queda fuera del proyecto de Nova."),
+     "Tocar la red del Mac queda fuera del proyecto de Flux."),
     ("cerrar_procesos_pesados",
      "Cerrar procesos que consumen CPU",
-     "Cerrar procesos ajenos a Nova exige autorización humana."),
+     "Cerrar procesos ajenos a Flux exige autorización humana."),
     ("cerrar_instancias_duplicadas",
-     "Cerrar instancias duplicadas de Nova",
-     "Cerrar una instancia de Nova siempre lo confirma una persona."),
+     "Cerrar instancias duplicadas de Flux",
+     "Cerrar una instancia de Flux siempre lo confirma una persona."),
     ("revisar_logs",
      "Revisar los logs a fondo",
      "No es una reparación: mira el diagnóstico y los logs."),

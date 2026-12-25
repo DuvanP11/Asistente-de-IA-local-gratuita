@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conecta LinkedIn con el publicador ByteNova (OAuth, una sola vez).
+"""Conecta LinkedIn con el publicador Fluxa (OAuth, una sola vez).
 
 Antes de correrlo:
   1. Crea la app en linkedin.com/developers (ver GUIA_REDES_BYTENOVA.md, Parte 3A).

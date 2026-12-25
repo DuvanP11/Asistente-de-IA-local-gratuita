@@ -1,7 +1,7 @@
 # AGENTS.md — reglas para agentes en este repositorio
 
 Este archivo aplica a cualquier agente (humano o IA) que trabaje en
-`Asistente-de-IA-local-gratuita` / NovaCode.
+`Asistente-de-IA-local-gratuita` / FluxCode.
 
 ## Contexto mínimo antes de tocar código
 
@@ -57,6 +57,6 @@ Ambas deben quedar en verde antes de dar una tarea por cerrada. La línea base e
 
 ## Compatibilidad de CLI
 
-Mantener `novacode` con los flags actuales (`carpeta`, `-m/--model`, `-p/--print`,
+Mantener `fluxcode` (y su alias `novacode`) con los flags actuales (`carpeta`, `-m/--model`, `-p/--print`,
 `--auto`, `--resume`, `-c/--continue`) y los comandos con barra existentes. Cambiar
 la interfaz rompe hábitos del usuario y los tests de `TestLanzador`.

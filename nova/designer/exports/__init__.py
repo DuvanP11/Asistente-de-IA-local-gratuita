@@ -73,7 +73,7 @@ def export(project, formato: str = "stl", *, destino: str | Path | None = None,
     else:
         # Sin Blender solo se puede copiar el original, y únicamente si el
         # formato coincide: convertir formatos sin Blender exigiría meter otra
-        # dependencia de mallas en el entorno de Nova.
+        # dependencia de mallas en el entorno de Flux.
         origen = Path(project.current_model or "")
         if not origen.exists():
             raise RuntimeError("no hay ningún modelo que exportar")

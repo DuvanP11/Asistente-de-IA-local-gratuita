@@ -135,7 +135,7 @@ def _find_jarvis_hwnd():
                 return True
             title = win32gui.GetWindowText(hwnd) or ""
             up = title.upper()
-            if "JARVIS" in up or "MARK XXXIX" in up:
+            if "FLUX" in up or "NOVA" in up or "JARVIS" in up or "MARK XXXIX" in up:
                 found.append(hwnd)
         except Exception:
             pass

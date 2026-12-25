@@ -33,7 +33,7 @@ SCOPES = [
     "https://www.googleapis.com/auth/chat.spaces.readonly",
 ]
 
-# --- ByteNova account (Gmail) ---------------------------------------------
+# --- Fluxa account (Gmail) ---------------------------------------------
 _GMAIL_TOKEN_PATH = _BASE_DIR / "config" / "gmail_token.json"
 GMAIL_SCOPES = [
     "https://www.googleapis.com/auth/gmail.readonly",
@@ -96,7 +96,7 @@ def get_credentials(interactive: bool = True) -> Credentials:
 
 
 def get_gmail_credentials(interactive: bool = True) -> Credentials:
-    """Authorized credentials for the BYTENOVA Gmail account.
+    """Authorized credentials for the FLUXA Gmail account.
 
     First call opens a browser — log in with the brand account there
     (see `cuentas_google` in config/perfil.json).

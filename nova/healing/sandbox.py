@@ -1,4 +1,4 @@
-"""Un Nova de mentira para probar cosas que no deben tocar el de verdad.
+"""Un Flux de mentira para probar cosas que no deben tocar el de verdad.
 
 Una copia del código en un directorio temporal, con sus tests, sin sus datos
 y sin su `.venv`. Se le aplica el cambio, se corre la suite dentro y se
@@ -58,7 +58,7 @@ class ResultadoTests:
 
 @dataclass
 class Sandbox:
-    """Copia desechable del código de Nova."""
+    """Copia desechable del código de Flux."""
 
     raiz: Path
     origen: Path
@@ -132,11 +132,11 @@ class Sandbox:
 
     def correr_tests(self, objetivo: str = "tests", *,
                      timeout: int = 300) -> ResultadoTests:
-        """Corre pytest dentro del sandbox, aislado del Nova real."""
+        """Corre pytest dentro del sandbox, aislado del Flux real."""
         entorno = dict(os.environ)
         entorno["PYTHONPATH"] = str(self.raiz)
         entorno["NOVA_TEST_MODE"] = "1"
-        # Sin esto, los módulos de Nova resolverían base_dir al proyecto real
+        # Sin esto, los módulos de Flux resolverían base_dir al proyecto real
         # y el sandbox escribiría en los datos de verdad.
         entorno["NOVA_BASE_DIR"] = str(self.raiz)
 

@@ -1,9 +1,9 @@
 """
-Tools nuevas que se añaden a las 29 que Nova ya tenía.
+Tools nuevas que se añaden a las 29 que Flux ya tenía.
 
 Se declaran aparte a propósito: `main.py` las concatena a su
 `TOOL_DECLARATIONS` en vez de mezclarlas dentro. Así, si algo falla al
-importar este módulo, Nova arranca con sus 29 tools de siempre y lo único
+importar este módulo, Flux arranca con sus 29 tools de siempre y lo único
 que se pierde son las nuevas.
 
 Los nombres llevan prefijo `nova_` para que no puedan chocar nunca con una
@@ -24,7 +24,7 @@ NOVA_TOOL_DECLARATIONS = [
     {
         "name": "nova_recall",
         "description": (
-            "Busca en la memoria semántica de Nova por significado, no por "
+            "Busca en la memoria semántica de Flux por significado, no por "
             "palabras exactas. Úsala cuando el usuario pregunte por algo que "
             "se habló antes, por un proyecto, una persona o una decisión "
             "pasada, y no lo tengas en el contexto actual."
@@ -41,7 +41,7 @@ NOVA_TOOL_DECLARATIONS = [
     {
         "name": "nova_note",
         "description": (
-            "Guarda una observación en la memoria semántica de Nova, sin "
+            "Guarda una observación en la memoria semántica de Flux, sin "
             "límite de tamaño. Para lo que no cabe en save_memory: detalles "
             "de una conversación, resultados de una tarea, contexto de trabajo. "
             "save_memory sigue siendo para datos cortos y permanentes."
@@ -113,7 +113,7 @@ NOVA_TOOL_DECLARATIONS = [
                 "proyecto": {
                     "type": "STRING",
                     "description": (
-                        "Ruta del proyecto. Si se omite, se usa el de Nova."
+                        "Ruta del proyecto. Si se omite, se usa el de Flux."
                     ),
                 },
             },
@@ -123,7 +123,7 @@ NOVA_TOOL_DECLARATIONS = [
     {
         "name": "nova_browser",
         "description": (
-            "Automatiza el navegador de Nova, que mantiene las sesiones "
+            "Automatiza el navegador de Flux, que mantiene las sesiones "
             "iniciadas entre reinicios. Acciones: 'goto' (abrir URL), 'read' "
             "(leer el texto de la página), 'click', 'type', 'screenshot', "
             "'whatsapp' (enviar mensaje), 'gmail' (buscar correos). "
@@ -176,7 +176,7 @@ NOVA_TOOL_DECLARATIONS = [
     {
         "name": "nova_status",
         "description": (
-            "Diagnóstico de los sistemas internos de Nova: qué modelo está "
+            "Diagnóstico de los sistemas internos de Flux: qué modelo está "
             "usando, si Ollama responde, cuánta memoria tiene guardada, si la "
             "persistencia funciona. Úsala si el usuario pregunta cómo estás o "
             "si algo no va bien."
@@ -250,7 +250,7 @@ NOVA_TOOL_NAMES = {tool["name"] for tool in NOVA_TOOL_DECLARATIONS}
 
 
 def execute_nova_tool(name: str, args: dict) -> str:
-    """Ejecuta una tool de Nova. SIEMPRE devuelve texto, nunca lanza.
+    """Ejecuta una tool de Flux. SIEMPRE devuelve texto, nunca lanza.
 
     Esta garantía es importante: quien la llama es el bucle de la sesión Live,
     y una excepción ahí corta la conversación entera.
@@ -339,7 +339,7 @@ def _dispatch(name: str, args: dict) -> str:
 
 
 def _vision_tool(nova, args: dict) -> str:
-    """Traduce la tool de visión a frases que Nova pueda decir en voz alta.
+    """Traduce la tool de visión a frases que Flux pueda decir en voz alta.
 
     Devuelve texto natural, no JSON: lo que sale de aquí se lee en alto.
     """

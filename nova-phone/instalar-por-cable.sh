@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Instala Nova por USB, saltando el bloqueo de Play Protect, y de paso la deja
+# Instala Flux por USB, saltando el bloqueo de Play Protect, y de paso la deja
 # como asistente del sistema y con los permisos ya concedidos.
 #
 # Antes, en el teléfono:
@@ -48,10 +48,10 @@ cat <<'FIN'
 
 Falta hacer a mano en el teléfono (Android no deja hacerlo por cable):
 
-  1. Accesibilidad: Ajustes › App Nova › (⋮ arriba a la derecha) ›
+  1. Accesibilidad: Ajustes › App Flux › (⋮ arriba a la derecha) ›
      "Permitir configuración restringida".  Sin eso el interruptor de
      Accesibilidad aparece en gris para apps instaladas por fuera de la tienda.
-  2. Luego: botón "Activar las manos" dentro de Nova.
+  2. Luego: botón "Activar las manos" dentro de Flux.
   3. Botón "Permitir mostrarme sobre otras apps".
   4. Botón "Que la batería no me mate" + inicio automático en los ajustes de tu marca.
 

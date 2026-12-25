@@ -109,7 +109,7 @@ def _load_system_prompt() -> str:
         return PROMPT_PATH.read_text(encoding="utf-8")
     except Exception:
         return (
-            "You are Nova, a female personal AI assistant. "
+            "You are Flux, a female personal AI assistant. "
             "Be concise, direct, and always use the provided tools to complete tasks. "
             "Never simulate or guess results — always call the appropriate tool."
         )
@@ -439,7 +439,7 @@ TOOL_DECLARATIONS = [
         "description": (
             "Shuts down the assistant completely. "
             "Call this when the user expresses intent to end the conversation, "
-            "close the assistant, say goodbye, or stop Nova. "
+            "close the assistant, say goodbye, or stop Flux. "
             "The user can say this in ANY language."
         ),
         "parameters": {
@@ -675,11 +675,11 @@ TOOL_DECLARATIONS = [
     {
         "name": "daily_actions",
         "description": (
-            "Returns the señor's proactive ByteNova action list for today: "
+            "Returns the señor's proactive Fluxa action list for today: "
             "pending follow-ups, deals to close, ritual gaps, inactivity alerts. "
             "Use it in the MORNING ROUTINE right after the plan, and whenever he "
             "asks '¿qué tengo que hacer hoy?', '¿qué acciones tengo?', "
-            "'¿cómo voy con ByteNova?'. Read it concisely in butler tone, "
+            "'¿cómo voy con Fluxa?'. Read it concisely in butler tone, "
             "emphasizing the PRIORITARIO items first."
         ),
         "parameters": {"type": "OBJECT", "properties": {}, "required": []},
@@ -688,7 +688,7 @@ TOOL_DECLARATIONS = [
         "name": "system_concerns",
         "description": (
             "Runs a full situation check and returns what is wrong or worth "
-            "worrying about: ByteNova publishing (LinkedIn token, post queue, "
+            "worrying about: Fluxa publishing (LinkedIn token, post queue, "
             "failed posts), the 90-day plan (inactivity), the system (scheduled "
             "task, disk space, recent errors), and mail/calendar (unread "
             "opportunity emails, imminent meetings). Call this WHENEVER the "
@@ -786,14 +786,14 @@ TOOL_DECLARATIONS = [
     },
 ]
 
-# ── Integración modular de Nova (nova/) ────────────────────────────────
+# ── Integración modular de Flux (nova/) ────────────────────────────────
 # Se importa con red de seguridad: si el paquete nova/ no está o falla,
-# `_nova` queda a None y Nova arranca exactamente como antes, con sus
+# `_nova` queda a None y Flux arranca exactamente como antes, con sus
 # TOOL_DECLARATIONS de siempre. Ninguna función de abajo asume que existe.
 try:
     import nova.integration as _nova
 except Exception as _nova_exc:      # noqa: BLE001 — arrancar importa más
-    print(f"[Nova] paquete modular no disponible: {_nova_exc!r}")
+    print(f"[Flux] paquete modular no disponible: {_nova_exc!r}")
     _nova = None
 
 from actions.jarvis_state import set_instance as _set_jarvis_instance
@@ -874,7 +874,7 @@ class JarvisLive:
                     self.out_queue.put(msg), self._loop
                 )
             except Exception as exc:
-                print(f"[Nova] ingest_remote_audio_burst: {exc!r}")
+                print(f"[Flux] ingest_remote_audio_burst: {exc!r}")
                 return False
         return True
 
@@ -913,7 +913,7 @@ class JarvisLive:
             try:
                 asyncio.run_coroutine_threadsafe(q.put(chunk), loop)
             except Exception as exc:
-                print(f"[Nova] broadcast schedule failed: {exc!r}")
+                print(f"[Flux] broadcast schedule failed: {exc!r}")
 
     def set_speaking(self, value: bool):
         with self._speaking_lock:
@@ -949,7 +949,7 @@ class JarvisLive:
                 "Sesión de voz caída (reconexión %d): %r",
                 self._reconnect_count + 1, exc, exc_info=True)
         except Exception as log_exc:
-            print(f"[Nova] no pude registrar la desconexión: {log_exc!r}")
+            print(f"[Flux] no pude registrar la desconexión: {log_exc!r}")
 
     def _persist_turn(self, role: str, text: str) -> None:
         """Guarda el turno en SQLite y en la memoria semántica.
@@ -967,7 +967,7 @@ class JarvisLive:
                 name="nova-persist-turn", daemon=True,
             ).start()
         except Exception as exc:
-            print(f"[Nova] no pude registrar el turno: {exc!r}")
+            print(f"[Flux] no pude registrar el turno: {exc!r}")
 
     def _build_config(self) -> types.LiveConnectConfig:
         from datetime import datetime
@@ -1019,7 +1019,7 @@ class JarvisLive:
                 if recovery:
                     parts.append(recovery)
             except Exception as exc:
-                print(f"[Nova] extras modulares omitidos: {exc!r}")
+                print(f"[Flux] extras modulares omitidos: {exc!r}")
 
         return types.LiveConnectConfig(
             response_modalities=["AUDIO"],
@@ -1041,7 +1041,7 @@ class JarvisLive:
             speech_config=types.SpeechConfig(
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        # Voz de Nova. Antes era "Charon", que es masculina.
+                        # Voz de Flux. Antes era "Charon", que es masculina.
                         # Otras voces femeninas de Gemini Live si quieres probar:
                         #   Aoede  — cálida y natural (la actual)
                         #   Kore   — más firme y ejecutiva
@@ -1057,7 +1057,7 @@ class JarvisLive:
         name = fc.name
         args = dict(fc.args or {})
 
-        print(f"[Nova] 🔧 {name}  {args}")
+        print(f"[Flux] 🔧 {name}  {args}")
         self.ui.set_state("THINKING")
 
         # ── Tools del paquete modular (nova_*) ────────────────────────
@@ -1074,7 +1074,7 @@ class JarvisLive:
             if modular_result is not None:
                 if not self.ui.muted:
                     self.ui.set_state("LISTENING")
-                print(f"[Nova] 📤 {name} → {str(modular_result)[:80]}")
+                print(f"[Flux] 📤 {name} → {str(modular_result)[:80]}")
                 return types.FunctionResponse(
                     id=fc.id, name=name,
                     response={"result": modular_result}
@@ -1278,7 +1278,7 @@ class JarvisLive:
         if not self.ui.muted:
             self.ui.set_state("LISTENING")
 
-        print(f"[Nova] 📤 {name} → {str(result)[:80]}")
+        print(f"[Flux] 📤 {name} → {str(result)[:80]}")
         return types.FunctionResponse(
             id=fc.id, name=name,
             response={"result": result}
@@ -1290,7 +1290,7 @@ class JarvisLive:
             await self.session.send_realtime_input(media=msg)
 
     async def _listen_audio(self):
-        print("[Nova] 🎤 Mic started")
+        print("[Flux] 🎤 Mic started")
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
@@ -1316,15 +1316,15 @@ class JarvisLive:
                 blocksize=CHUNK_SIZE,
                 callback=callback,
             ):
-                print("[Nova] 🎤 Mic stream open")
+                print("[Flux] 🎤 Mic stream open")
                 while True:
                     await asyncio.sleep(0.1)
         except Exception as e:
-            print(f"[Nova] ❌ Mic: {e}")
+            print(f"[Flux] ❌ Mic: {e}")
             raise
 
     async def _receive_audio(self):
-        print("[Nova] 👂 Recv started")
+        print("[Flux] 👂 Recv started")
         out_buf, in_buf = [], []
 
         try:
@@ -1371,26 +1371,26 @@ class JarvisLive:
 
                             full_out = "".join(out_buf).strip()
                             if full_out:
-                                self.ui.write_log(f"Nova: {full_out}")
+                                self.ui.write_log(f"Flux: {full_out}")
                                 self._persist_turn("assistant", full_out)
                             out_buf = []
 
                     if response.tool_call:
                         fn_responses = []
                         for fc in response.tool_call.function_calls:
-                            print(f"[Nova] 📞 {fc.name}")
+                            print(f"[Flux] 📞 {fc.name}")
                             fr = await self._execute_tool(fc)
                             fn_responses.append(fr)
                         await self.session.send_tool_response(
                             function_responses=fn_responses
                         )
         except Exception as e:
-            print(f"[Nova] ❌ Recv: {e}")
+            print(f"[Flux] ❌ Recv: {e}")
             traceback.print_exc()
             raise
 
     async def _play_audio(self):
-        print("[Nova] 🔊 Play started")
+        print("[Flux] 🔊 Play started")
 
         stream = sd.RawOutputStream(
             samplerate=RECEIVE_SAMPLE_RATE,
@@ -1419,7 +1419,7 @@ class JarvisLive:
                 self.set_speaking(True)
                 await asyncio.to_thread(stream.write, chunk)
         except Exception as e:
-            print(f"[Nova] ❌ Play: {e}")
+            print(f"[Flux] ❌ Play: {e}")
             raise
         finally:
             self.set_speaking(False)
@@ -1435,7 +1435,7 @@ class JarvisLive:
         while True:
             conectado_en = _time.time()
             try:
-                print("[Nova] 🔌 Connecting...")
+                print("[Flux] 🔌 Connecting...")
                 self.ui.set_state("THINKING")
                 config = self._build_config()
 
@@ -1449,9 +1449,9 @@ class JarvisLive:
                     self.out_queue      = asyncio.Queue(maxsize=10)
                     self._turn_done_event = asyncio.Event()
 
-                    print("[Nova] ✅ Connected.")
+                    print("[Flux] ✅ Connected.")
                     self.ui.set_state("LISTENING")
-                    self.ui.write_log("SYS: Nova online.")
+                    self.ui.write_log("SYS: Flux online.")
                     conectado_en = _time.time()
 
                     tg.create_task(self._send_realtime())
@@ -1468,13 +1468,13 @@ class JarvisLive:
                                 turns={"parts": [{"text": "Despierta"}]},
                                 turn_complete=True,
                             )
-                            print("[Nova] auto-Despierta sent.")
+                            print("[Flux] auto-Despierta sent.")
                         except Exception as e:
-                            print(f"[Nova] auto-Despierta failed: {e}")
+                            print(f"[Flux] auto-Despierta failed: {e}")
                     tg.create_task(_auto_wake_trigger())
 
                     async def _iniciativa():
-                        """Deja que Nova abra conversación de vez en cuando.
+                        """Deja que Flux abra conversación de vez en cuando.
 
                         Revisa cada 2 minutos, pero las ocho puertas de
                         actions/proactive.py son las que deciden. El chequeo
@@ -1501,20 +1501,20 @@ class JarvisLive:
                                         turns={"parts": [{"text": proactive.construir_contexto()}]},
                                         turn_complete=True,
                                     )
-                                    print("[Nova] 💬 iniciativa propia")
+                                    print("[Flux] 💬 iniciativa propia")
                                     # Si Duvan responde, habrá un turno nuevo:
                                     # eso decide si la próxima se espacia o no.
                                     await asyncio.sleep(180)
                                     respondio = self._ultimo_turno_ts > antes
                                     proactive.registrar_intervencion(respondio)
                                 else:
-                                    print(f"[Nova] iniciativa omitida: {motivo}")
+                                    print(f"[Flux] iniciativa omitida: {motivo}")
                             except Exception as exc:
-                                print(f"[Nova] iniciativa falló: {exc!r}")
+                                print(f"[Flux] iniciativa falló: {exc!r}")
                             await asyncio.sleep(120)
                     tg.create_task(_iniciativa())
                     async def _vigilar_salud():
-                        """Mide el estado de Nova cada tantos minutos.
+                        """Mide el estado de Flux cada tantos minutos.
 
                         Corre en un hilo aparte (`to_thread`) porque las
                         sondas hacen E/S de disco y de red: dentro del event
@@ -1535,7 +1535,7 @@ class JarvisLive:
                                 60.0,
                                 float(healing.settings.self_healing_interval))
                         except Exception as exc:
-                            print(f"[Nova] self-healing no disponible: {exc!r}")
+                            print(f"[Flux] self-healing no disponible: {exc!r}")
                             return
 
                         # Gracia: durante el arranque medio sistema está a
@@ -1548,11 +1548,11 @@ class JarvisLive:
                                     diag = await asyncio.to_thread(
                                         healing.diagnosticar, informe)
                                     reales = [d for d in diag if not d.benigno]
-                                    print(f"[Nova] 🩺 salud {informe.score}% "
+                                    print(f"[Flux] 🩺 salud {informe.score}% "
                                           f"({informe.estado}) · "
                                           f"{len(reales)} problema(s)")
                                     for d in reales[:3]:
-                                        print(f"[Nova]    · {d.problema} "
+                                        print(f"[Flux]    · {d.problema} "
                                               f"→ {d.reparacion or 'manual'} "
                                               f"({d.riesgo})")
 
@@ -1563,24 +1563,24 @@ class JarvisLive:
                                     # configuración, no en este bucle.
                                     for r in await asyncio.to_thread(
                                             healing.auto_reparar):
-                                        print(f"[Nova] 🔧 {r}")
+                                        print(f"[Flux] 🔧 {r}")
                                         if r.rollback:
-                                            print("[Nova]    revertido: la "
+                                            print("[Flux]    revertido: la "
                                                   "reparación no pasó las "
                                                   "pruebas")
                             except Exception as exc:
-                                print(f"[Nova] chequeo de salud falló: {exc!r}")
+                                print(f"[Flux] chequeo de salud falló: {exc!r}")
                             await asyncio.sleep(intervalo)
 
                     tg.create_task(_vigilar_salud())
 
 
             except Exception as e:
-                print(f"[Nova] ⚠️ {e}")
+                print(f"[Flux] ⚠️ {e}")
                 traceback.print_exc()
                 # El motivo de la caída también al archivo: si solo se imprime,
                 # se pierde en cuanto se cierra la terminal y luego no hay forma
-                # de saber POR QUÉ Nova se reconectó veinte veces anoche.
+                # de saber POR QUÉ Flux se reconectó veinte veces anoche.
                 self._log_disconnect(e)
             self.set_speaking(False)
             self.ui.set_state("THINKING")
@@ -1593,28 +1593,28 @@ class JarvisLive:
 
             # Espera progresiva. Con 3 s fijos, un fallo persistente (cuota
             # agotada, credencial mala) se convierte en un bucle que reconecta
-            # sin parar, consume CPU y llena el log de "Nova online".
+            # sin parar, consume CPU y llena el log de "Flux online".
             self._reconnect_count += 1
             espera = min(60, 3 * (2 ** min(4, self._reconnect_count - 1)))
             if self._reconnect_count > 1:
                 self.ui.write_log(
                     f"SYS: reconectando en {espera}s "
                     f"(intento {self._reconnect_count})")
-            print(f"[Nova] 🔄 Reconnecting in {espera}s...")
+            print(f"[Flux] 🔄 Reconnecting in {espera}s...")
             await asyncio.sleep(espera)
 
 def main():
     ui = JarvisUI("face.png")
 
-    # ---- Paquete modular de Nova ------------------------------------------
+    # ---- Paquete modular de Flux ------------------------------------------
     # Se instala antes que el dashboard para que la base de datos y los logs
-    # estén listos cuando el resto arranque. Best-effort: si falla, Nova
+    # estén listos cuando el resto arranque. Best-effort: si falla, Flux
     # funciona en modo clásico y solo se pierden las capacidades nuevas.
     if _nova is not None:
         try:
             _nova.install(ui)
         except Exception as _exc:
-            print(f"[Nova] integración modular no instalada: {_exc!r}")
+            print(f"[Flux] integración modular no instalada: {_exc!r}")
 
     # ---- Mobile dashboard server (FastAPI in a daemon thread) -------------
     # Best-effort: if anything goes wrong here, JARVIS itself still boots.
@@ -1649,7 +1649,7 @@ def main():
             try:
                 _nova.shutdown("cierre normal desde la interfaz")
             except Exception as _exc:
-                print(f"[Nova] cierre modular: {_exc!r}")
+                print(f"[Flux] cierre modular: {_exc!r}")
 
 if __name__ == "__main__":
     main()

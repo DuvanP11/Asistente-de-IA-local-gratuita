@@ -1,7 +1,7 @@
 """JARVIS — chequeo de preocupaciones / estado de situación.
 
 Revisa, bajo demanda, qué cosas no andan bien y deberían inquietar al señor:
-  · ByteNova   — token de LinkedIn, cola de posts, publicaciones fallidas
+  · Fluxa   — token de LinkedIn, cola de posts, publicaciones fallidas
   · Plan       — días sin actividad en el plan de 90 días
   · Sistema    — tarea programada, espacio en disco, errores recientes
   · Correo     — correos de oportunidad sin leer
@@ -35,20 +35,20 @@ def _add(items: list[dict], area: str, severity: str, title: str, detail: str) -
 
 
 # ---------------------------------------------------------------------------
-# ByteNova — LinkedIn, cola de posts, publicaciones fallidas
+# Fluxa — LinkedIn, cola de posts, publicaciones fallidas
 # ---------------------------------------------------------------------------
 def _check_bytenova(items: list[dict]) -> None:
     try:
         from web.bytenova_publisher import linkedin_status
         st = linkedin_status()
         if not st.get("connected"):
-            _add(items, "ByteNova", "alta", "LinkedIn no está conectado",
+            _add(items, "Fluxa", "alta", "LinkedIn no está conectado",
                  "La publicación automática no funcionará hasta reconectarlo.")
         elif st.get("expired"):
-            _add(items, "ByteNova", "alta", "El token de LinkedIn caducó",
+            _add(items, "Fluxa", "alta", "El token de LinkedIn caducó",
                  "Hay que volver a correr setup_linkedin.py para renovarlo.")
         elif st.get("expires_in_days", 999) <= 7:
-            _add(items, "ByteNova", "media",
+            _add(items, "Fluxa", "media",
                  f"El token de LinkedIn vence en {st['expires_in_days']} días",
                  "Conviene renovarlo pronto para no cortar la publicación.")
     except Exception:
@@ -58,10 +58,10 @@ def _check_bytenova(items: list[dict]) -> None:
         from web.bytenova_posts import queue_status
         q = queue_status()
         if q.get("total") and q.get("pending") == 0:
-            _add(items, "ByteNova", "media", "La cola de posts está vacía",
+            _add(items, "Fluxa", "media", "La cola de posts está vacía",
                  "No quedan publicaciones programadas; conviene generar más tarjetas.")
         elif 0 < q.get("pending", 0) <= 2:
-            _add(items, "ByteNova", "info",
+            _add(items, "Fluxa", "info",
                  f"Quedan {q['pending']} posts en la cola",
                  "Conviene preparar más antes de que se agoten.")
     except Exception:
@@ -73,7 +73,7 @@ def _check_bytenova(items: list[dict]) -> None:
             lineas = log.read_text(encoding="utf-8", errors="replace").splitlines()
             fallos = [l for l in lineas[-40:] if "FALLÓ" in l or "FALLO" in l]
             if fallos:
-                _add(items, "ByteNova", "alta", "Una publicación falló",
+                _add(items, "Fluxa", "alta", "Una publicación falló",
                      "El registro muestra un intento de publicación fallido — "
                      "conviene revisarlo.")
     except Exception:
@@ -201,7 +201,7 @@ def system_concerns(parameters: dict | None = None, **_) -> str:
         return f"No logré completar el chequeo de situación, señor. Detalle: {exc!r}"
 
     if not items:
-        return ("Todo en orden, señor. He revisado la publicación de ByteNova, "
+        return ("Todo en orden, señor. He revisado la publicación de Fluxa, "
                 "su plan, el sistema y su correo, y no encuentro nada que le deba "
                 "inquietar.")
 

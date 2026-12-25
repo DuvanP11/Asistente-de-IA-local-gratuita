@@ -1,5 +1,5 @@
 """
-Memoria de Nova, en tres capas que no compiten entre sí.
+Memoria de Flux, en tres capas que no compiten entre sí.
 
 * **Memoria en Obsidian** (`obsidian.py`) — la fuente de verdad. Un Markdown
   por recuerdo dentro del vault, sin tope de tamaño, editable a mano desde

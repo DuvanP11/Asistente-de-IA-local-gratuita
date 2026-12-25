@@ -1,4 +1,4 @@
-"""Nova mirando su propio código: analiza, propone, prueba… y se para ahí.
+"""Flux mirando su propio código: analiza, propone, prueba… y se para ahí.
 
 El §9 del pliego pide este camino:
 
@@ -7,14 +7,14 @@ El §9 del pliego pide este camino:
 
 Con la allowlist que eligió Duvan, el código fuente no es escribible por el
 reparador. Eso no deja este módulo sin sentido: lo convierte en lo que debe
-ser. Nova puede leer su código, entender el fallo, escribir un parche,
+ser. Flux puede leer su código, entender el fallo, escribir un parche,
 probarlo de verdad en una copia aislada y **enseñar el diff**. Aplicarlo lo
 decide una persona. Un parche probado y explicado ahorra el 90% del trabajo;
 el 10% que queda es justo el que no debe automatizarse.
 
 Dos barreras sobre lo que el modelo escriba, antes de que llegue al sandbox:
 
-**Archivos blindados.** Nova no puede proponer cambios a su propia capa de
+**Archivos blindados.** Flux no puede proponer cambios a su propia capa de
 seguridad. `security.py`, `allowlist.py`, `breaker.py` y este mismo archivo
 están vetados: un sistema que puede reescribir sus límites no tiene límites.
 Es literal en el §16 —"modificar sus propias restricciones de seguridad"— y
@@ -40,7 +40,7 @@ from nova.logging_setup import get_logger
 _log = get_logger("app")
 
 
-# Nova no propone cambios sobre lo que la limita.
+# Flux no propone cambios sobre lo que la limita.
 _BLINDADOS = {
     "nova/security.py",
     "nova/healing/allowlist.py",
@@ -50,7 +50,7 @@ _BLINDADOS = {
     ".env",
 }
 
-# Construcciones que no aparecen en un parche legítimo de Nova.
+# Construcciones que no aparecen en un parche legítimo de Flux.
 _PROHIBIDO = [
     (re.compile(r"\bos\.system\s*\("), "os.system"),
     (re.compile(r"\bshell\s*=\s*True"), "shell=True"),
@@ -115,7 +115,7 @@ class Propuesta:
 def _blindado(archivo: str) -> str:
     rel = Path(archivo).as_posix().lstrip("./")
     if rel in _BLINDADOS:
-        return (f"{rel} es parte de los límites de Nova: no puede proponer "
+        return (f"{rel} es parte de los límites de Flux: no puede proponer "
                 f"cambios sobre lo que la restringe")
     if rel.startswith("nova/credentials/"):
         return "las credenciales quedan fuera de la auto-modificación"
@@ -262,7 +262,7 @@ def _pedir_al_modelo(archivo: str, original: str, problema: str
         return "", f"{archivo} es demasiado grande para revisarlo entero"
 
     prompt = (
-        f"Este archivo de Nova tiene un problema:\n\n{problema}\n\n"
+        f"Este archivo de Flux tiene un problema:\n\n{problema}\n\n"
         f"--- {archivo} ---\n{original}\n--- fin ---\n\n"
         "Devuelve el archivo COMPLETO ya corregido, sin explicaciones, sin "
         "markdown y sin ```. Cambia lo mínimo imprescindible: no reformatees, "
@@ -301,7 +301,7 @@ def aplicar(propuesta: Propuesta, *, confirmado: bool = False) -> str:
     leer el diff.
     """
     if not confirmado:
-        return ("Aplicar un parche al código de Nova exige confirmación "
+        return ("Aplicar un parche al código de Flux exige confirmación "
                 "explícita. Lee el diff primero.")
     if not propuesta.aplicable:
         return (f"Esa propuesta no está lista: "

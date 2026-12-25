@@ -4,17 +4,17 @@ Gestor de navegador: un Playwright vivo, reutilizado entre llamadas.
 Relación con `actions/browser_control.py`: **conviven, no compiten**. Aquel
 módulo abre el navegador con el perfil REAL del usuario (su Chrome, con sus
 sesiones) y sigue siendo el que responde a la tool `browser_control` de la
-voz. Este gestor usa un perfil **propio de Nova** en `browser_profiles/` y
+voz. Este gestor usa un perfil **propio de Flux** en `browser_profiles/` y
 está pensado para automatización desatendida: descargas, subidas, formularios,
 WhatsApp Web, Gmail.
 
 Por qué perfiles separados: Chrome no permite dos procesos sobre el mismo
-`user-data-dir`. Si Nova abriera el perfil real mientras el usuario tiene
+`user-data-dir`. Si Flux abriera el perfil real mientras el usuario tiene
 Chrome abierto, o bien falla o bien corrompe el perfil. Con directorio propio
 las sesiones (cookies de WhatsApp, de Gmail) persisten igual entre reinicios,
 que es lo que se pedía, sin pelearse con el navegador del usuario.
 
-Arquitectura: Playwright es asíncrono y Nova es mayormente síncrona con hilos.
+Arquitectura: Playwright es asíncrono y Flux es mayormente síncrona con hilos.
 Se levanta **un** event loop en un hilo dedicado y todas las llamadas se
 despachan ahí con `run_coroutine_threadsafe`. Así el navegador se abre una vez
 y se reutiliza — arrancar Chromium cuesta 1-3 s que no hay que pagar en cada

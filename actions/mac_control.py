@@ -1,4 +1,4 @@
-"""Control del Mac para Nova.
+"""Control del Mac para Flux.
 
 Cubre lo que los módulos heredados hacían solo en Windows (win32/pywinauto):
 apps, ventanas, portapapeles, teclas, archivos, ajustes del sistema y shell.

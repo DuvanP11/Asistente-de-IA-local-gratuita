@@ -24,9 +24,9 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Ejecuta en el teléfono lo que Nova decidió. Cada función devuelve la frase
+ * Ejecuta en el teléfono lo que Flux decidió. Cada función devuelve la frase
  * que conviene decir en voz alta; si devuelve "", se usa el "decir" que mandó
- * Nova. Ninguna lanza: los problemas se cuentan hablando, no crasheando.
+ * Flux. Ninguna lanza: los problemas se cuentan hablando, no crasheando.
  */
 object Acciones {
 
@@ -114,7 +114,7 @@ object Acciones {
         if (whatsapp) {
             val url = "https://wa.me/${aInternacional(numero)}?text=${Uri.encode(texto)}"
             act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            // Con el servicio de accesibilidad encendido, Nova toca el botón de
+            // Con el servicio de accesibilidad encendido, Flux toca el botón de
             // enviar por ti; sin él, el chat queda abierto con el texto escrito.
             val manos = ManosService.instancia
             return if (manos != null) {

@@ -2,14 +2,14 @@
 Etapa 2 — de una imagen a una malla 3D, con TripoSR.
 
 TripoSR se ejecuta **como subproceso** en el intérprete del Designer, no
-importado dentro de Nova. Tres motivos, por orden de importancia:
+importado dentro de Flux. Tres motivos, por orden de importancia:
 
 1. TripoSR necesita torch y `transformers < 5` (la 5.x renombró las capas del
-   ViT y sus pesos ya no cargan). Meter esa restricción en el entorno de Nova
+   ViT y sus pesos ya no cargan). Meter esa restricción en el entorno de Flux
    sería atar el asistente a las dependencias de una librería de reconstrucción
    3D.
 2. Un subproceso que se va de memoria o se cuelga se mata; un import que hace
-   lo mismo se lleva a Nova por delante.
+   lo mismo se lleva a Flux por delante.
 3. Se puede cambiar TripoSR por otro modelo tocando solo este archivo.
 
 El coste es arrancar un intérprete y cargar los pesos en cada conversión

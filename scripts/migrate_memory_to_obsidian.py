@@ -13,7 +13,7 @@ Además de copiar, arregla tres cosas concretas que venían del JSON:
 
   * **Categorías fantasma.** `user_mood` no existe en `_empty_memory()`, así
     que `format_memory_for_prompt` no la renderizaba nunca: ocupaba
-    presupuesto y Nova no la veía. Se reubica en `notes`.
+    presupuesto y Flux no la veía. Se reubica en `notes`.
 
   * **Valores recortados.** El JSON cortaba a 380 caracteres con `…`. Eso ya
     no se puede recuperar, pero sí se marca para que se vea cuál quedó a
@@ -153,7 +153,7 @@ def main() -> int:
     print(f"✅ {written_total} notas en el vault.")
 
     if written_total < total:
-        print(f"⚠️  Esperaba {total}. Revisa el log de Nova.")
+        print(f"⚠️  Esperaba {total}. Revisa el log de Flux.")
         return 1
 
     indexed = obsidian.reindex_all()
@@ -164,7 +164,7 @@ def main() -> int:
         print("   solo la búsqueda por significado queda pendiente.")
 
     print(f"\n📖 Abre «{obsidian.CATEGORIES['identity']}» en Obsidian: está vacía.")
-    print("   Nova no sabe tu nombre ni a qué te dedicas — es lo primero que")
+    print("   Flux no sabe tu nombre ni a qué te dedicas — es lo primero que")
     print("   conviene rellenar, a mano o contándoselo a ella.")
     return 0
 

@@ -83,7 +83,7 @@ _STYLE_ALIASES = {
 
 
 def describe_styles() -> str:
-    """Lista de estilos para que Nova la diga si le preguntan."""
+    """Lista de estilos para que Flux la diga si le preguntan."""
     return ", ".join(sorted(STYLES))
 
 

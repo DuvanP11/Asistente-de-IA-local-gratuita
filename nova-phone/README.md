@@ -1,11 +1,11 @@
-# Nova en el teléfono
+# Flux en el teléfono
 
-Nova (en el Mac) piensa; el teléfono ejecuta. La app de Android escucha, manda
+Flux (en el Mac) piensa; el teléfono ejecuta. La app de Android escucha, manda
 lo que dijiste al Mac por la red local, recibe una acción y la hace: llamar,
 poner música, abrir apps, leer el calendario, alarmas, volumen, linterna.
 
 ```
-  [ voz ]  ->  app Android  --HTTP-->  phone_bridge.py  ->  Ollama / Nova
+  [ voz ]  ->  app Android  --HTTP-->  phone_bridge.py  ->  Ollama / Flux
                     |                      (Mac)
                     v
              llamar, abrir app, calendario, música…
@@ -28,7 +28,7 @@ Requisitos: Ollama corriendo y el Mac y el teléfono en el **mismo WiFi**.
 1. Instala `app/build/outputs/apk/debug/app-debug.apk` (hay que permitir
    "instalar apps desconocidas" desde donde lo abras). Con el puente encendido
    también lo puedes bajar desde el navegador del teléfono: `http://<ip-del-mac>:8757/apk`.
-2. Abre **Nova**, escribe la URL y el token, y toca **Guardar y probar conexión**.
+2. Abre **Flux**, escribe la URL y el token, y toca **Guardar y probar conexión**.
 3. Toca **Dar permisos**: micrófono, contactos, llamadas y calendario.
 4. Toca **Ponerme como asistente del sistema** y acepta.
 5. Prueba con **Hablarle ahora**; después ya funciona con el gesto del sistema
@@ -54,7 +54,7 @@ espera 15 s antes de volver a armarse (`EscuchaService.kt`).
 
 ## Las manos (Accesibilidad)
 
-Botón **Activar las manos**. Con el servicio de accesibilidad encendido Nova
+Botón **Activar las manos**. Con el servicio de accesibilidad encendido Flux
 puede tocar, escribir y leer lo que hay en pantalla en cualquier app
 (`ManosService.kt`). Con eso:
 
@@ -97,7 +97,7 @@ Requiere Depuración por USB activada. Escribe `voice_interaction_service` y
 | "temporizador de 10 minutos" | pone el temporizador |
 | "sube el volumen" | sube, baja o silencia |
 | "enciende la linterna" | prende el flash |
-| cualquier otra cosa | te la responde Nova hablando |
+| cualquier otra cosa | te la responde Flux hablando |
 
 Para agregar una acción hay que tocar los dos lados: `ACCIONES` en
 `phone_bridge.py` y el `when` de `Acciones.kt`.

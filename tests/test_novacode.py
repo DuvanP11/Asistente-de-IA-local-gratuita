@@ -1,4 +1,4 @@
-"""NovaCode: que el agente no se salga del proyecto, no se atasque y no
+"""FluxCode: que el agente no se salga del proyecto, no se atasque y no
 escriba sin permiso.
 
 Ninguna prueba llama al modelo. Un 7B tarda segundos y no da dos veces la
@@ -18,7 +18,7 @@ import pytest
 
 @pytest.fixture
 def proyecto(tmp_path, monkeypatch):
-    """Un proyecto de mentira, y NovaCode apuntando a él."""
+    """Un proyecto de mentira, y FluxCode apuntando a él."""
     from nova.novacode import tools
 
     (tmp_path / "app.py").write_text(
@@ -385,7 +385,7 @@ class TestLanzador:
     def test_arranca_desde_otra_carpeta(self, tmp_path):
         """`python -m` necesita el proyecto en el PYTHONPATH antes de arrancar.
 
-        Sin eso funcionaba solo desde la raíz de Nova —donde el cwd ya está
+        Sin eso funcionaba solo desde la raíz de Flux —donde el cwd ya está
         en sys.path— y daba ModuleNotFoundError desde cualquier otro sitio,
         que es justo desde donde se usa.
         """
@@ -393,7 +393,7 @@ class TestLanzador:
         r = subprocess.run([str(self._script()), "--help"], cwd=str(tmp_path),
                            capture_output=True, text=True, timeout=120)
         assert r.returncode == 0, r.stderr[-500:]
-        assert "novacode" in r.stdout
+        assert "fluxcode" in r.stdout
 
     def test_funciona_a_traves_de_un_symlink(self, tmp_path):
         """Se instala con un enlace en ~/.local/bin, y `dirname $0` a través
@@ -404,7 +404,7 @@ class TestLanzador:
         r = subprocess.run([str(enlace), "--help"], cwd=str(tmp_path),
                            capture_output=True, text=True, timeout=120)
         assert r.returncode == 0, r.stderr[-500:]
-        assert "novacode" in r.stdout
+        assert "fluxcode" in r.stdout
 
     def test_avisa_si_no_encuentra_el_venv(self, tmp_path):
         """Si mueven la carpeta del proyecto, el enlace apunta a la nada."""

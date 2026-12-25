@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18">
-<title>ByteNova · Portal</title>
+<title>Fluxa · Portal</title>
 <style>
   :root {
     --bg:#070b18; --bg2:#0b1124; --panel:#131a35; --panel2:#0e1430;
@@ -301,7 +301,7 @@
 <body>
 <div class="app">
   <header>
-    <div class="brand">BYTENOVA<small>PORTAL DE CONTROL</small></div>
+    <div class="brand">FLUXA<small>PORTAL DE CONTROL</small></div>
     <div class="planpill"><b id="planday">Día —</b><span id="planweek">Semana —</span></div>
   </header>
 
@@ -360,7 +360,7 @@
       </div>
     </div>
     <div class="card">
-      <h2>📨 Bandeja ByteNova</h2>
+      <h2>📨 Bandeja Fluxa</h2>
       <div id="inbox"><div class="empty">Cargando…</div></div>
     </div>
     <div class="card">
@@ -408,7 +408,7 @@
   <!-- · SERVICIOS -->
   <section class="tab" data-tab="servicios">
     <div class="card svc-hero">
-      <div class="svc-kicker">BYTENOVA</div>
+      <div class="svc-kicker">FLUXA</div>
       <div class="svc-title">Automatización que le devuelve el tiempo a tu equipo</div>
       <div class="svc-lead">Convierto procesos manuales y repetitivos en sistemas que
         trabajan solos — para que tu equipo deje de apagar incendios y se enfoque en lo
@@ -426,7 +426,7 @@
         <div class="pain">"Siempre lo hemos hecho así" — y nadie ha tenido tiempo de cambiarlo</div>
       </div>
       <div class="svc-note">Si te identificaste aunque sea con uno, hay tiempo —y dinero—
-        yéndose cada semana. Eso es exactamente lo que ByteNova recupera.</div>
+        yéndose cada semana. Eso es exactamente lo que Fluxa recupera.</div>
     </div>
 
     <div class="card">
@@ -480,7 +480,7 @@
     <div class="card">
       <h2>📤 Compartir este portafolio</h2>
       <div class="svc-cta-text" style="margin:0 0 12px;">Descarga el portafolio de
-        ByteNova y compártelo con prospectos por correo, WhatsApp o LinkedIn.</div>
+        Fluxa y compártelo con prospectos por correo, WhatsApp o LinkedIn.</div>
       <div style="display:flex;gap:9px;">
         <a class="btn" id="dl-pdf" href="#" download>⬇ Descargar PDF</a>
         <a class="btn ghost" id="dl-png" href="#" download>⬇ Descargar imagen</a>
@@ -512,7 +512,7 @@
     <div class="card">
       <h2>Cola de posts <span class="sub" id="posts-sub"></span></h2>
       <div class="svc-cta-text" style="margin:0 0 12px;">
-        JARVIS publica el siguiente post pendiente en LinkedIn los martes y jueves
+        Flux publica el siguiente post pendiente en LinkedIn los martes y jueves
         a las 7:30am. Toca «Editar» para ajustar el texto antes de que salga.</div>
       <div id="postlist"><div class="empty">Cargando…</div></div>
     </div>
@@ -555,7 +555,7 @@
   </section>
 
   <div style="text-align:center;margin-top:14px;">
-    <a id="dashlink" href="#" style="color:var(--cyan);font-size:12px;text-decoration:none;">← Dashboard JARVIS</a>
+    <a id="dashlink" href="#" style="color:var(--cyan);font-size:12px;text-decoration:none;">← Dashboard Flux</a>
   </div>
 </div>
 
@@ -733,7 +733,7 @@ function openMessages(id){
 }
 async function generateMessages(id){
   $('modal-sub').textContent = '';
-  $('modal-body').innerHTML = '<div class="empty">⏳ JARVIS está redactando con IA…</div>';
+  $('modal-body').innerHTML = '<div class="empty">⏳ Flux está redactando con IA…</div>';
   $('modal-actions').innerHTML = '';
   try {
     const r = await api('/api/portal/prospect/'+id+'/messages',{method:'POST'});
@@ -1030,7 +1030,7 @@ function editPost(id){
   const p = POSTS.find(x=>x.id===id);
   if(!p) return;
   $('modal-title').textContent = 'Editar post — ' + (p.title||p.id);
-  $('modal-sub').textContent = 'Ajusta el texto que JARVIS publicará en LinkedIn.';
+  $('modal-sub').textContent = 'Ajusta el texto que Flux publicará en LinkedIn.';
   $('modal-body').innerHTML =
     '<textarea id="pe-text" rows="13" style="width:100%">'+esc(p.text||'')+'</textarea>'+
     '<div class="err" id="pe-err"></div>';

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Borra un tema de la memoria de Nova, a fondo y de una sola pasada.
+"""Borra un tema de la memoria de Flux, a fondo y de una sola pasada.
 
 Es la versión de línea de comandos de la tool `forget_memory`. Sirve para
-limpiar lo que quedó de antes, cuando Nova no tenía forma de olvidar y cada
+limpiar lo que quedó de antes, cuando Flux no tenía forma de olvidar y cada
 "olvídalo" acababa guardado como un recuerdo más.
 
     ./.venv/bin/python scripts/purgar_tema.py persianas
     ./.venv/bin/python scripts/purgar_tema.py persianas --dry-run
 
-Con Nova CERRADA: toca la base del Designer y el índice de Chroma, y los dos
-están abiertos por el proceso mientras Nova corre.
+Con Flux CERRADA: toca la base del Designer y el índice de Chroma, y los dos
+están abiertos por el proceso mientras Flux corre.
 """
 
 from __future__ import annotations
@@ -29,16 +29,16 @@ def nova_corriendo() -> bool:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Purga un tema de la memoria de Nova.")
+    ap = argparse.ArgumentParser(description="Purga un tema de la memoria de Flux.")
     ap.add_argument("tema", help="El tema a olvidar (ej: persianas)")
     ap.add_argument("--dry-run", action="store_true",
                     help="Enseña qué borraría, sin borrar nada")
     ap.add_argument("--igual-corriendo", action="store_true",
-                    help="No abortar aunque Nova esté abierta")
+                    help="No abortar aunque Flux esté abierta")
     args = ap.parse_args()
 
     if nova_corriendo() and not args.igual_corriendo and not args.dry_run:
-        print("Nova está abierta. Ciérrala antes de purgar, o pasa "
+        print("Flux está abierta. Ciérrala antes de purgar, o pasa "
               "--igual-corriendo si sabes lo que haces.")
         return 1
 

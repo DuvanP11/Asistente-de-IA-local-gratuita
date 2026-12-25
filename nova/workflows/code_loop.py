@@ -11,7 +11,7 @@ Ninguna de las dos se toca. Lo que aporta este módulo:
   las dos anteriores lo hace: sobrescriben directamente.
 * **Ejecución con guardas** — pasa por `nova.computer`, con timeout, sandbox
   de rutas y sin poder ejecutar comandos destructivos.
-* **Rastro persistente** — cada intento queda en SQLite, así que si Nova se
+* **Rastro persistente** — cada intento queda en SQLite, así que si Flux se
   reinicia a mitad se sabe en qué iba.
 
 El tope de intentos (`MAX_FIX_ATTEMPTS`, 3 por defecto) no es decorativo: sin
@@ -81,7 +81,7 @@ class CodeLoop:
     """Genera código, lo ejecuta y lo corrige hasta que funcione o se agote."""
 
     SYSTEM = (
-        "Eres el módulo de programación de Nova. Escribes Python 3 completo y "
+        "Eres el módulo de programación de Flux. Escribes Python 3 completo y "
         "ejecutable.\n"
         "REGLAS:\n"
         "- Respondes SOLO con el código. Sin explicaciones, sin ```.\n"
@@ -122,7 +122,7 @@ class CodeLoop:
         return _strip_code_fences(raw)
 
     def _modelo_codigo(self) -> str | None:
-        """Modelo especializado, o None para usar el general de Nova.
+        """Modelo especializado, o None para usar el general de Flux.
 
         Devuelve None si no está descargado en vez de fallar: pedirle a Ollama
         un modelo que no tiene aborta la tarea entera, y programar con el

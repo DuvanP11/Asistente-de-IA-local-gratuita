@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Pone a Nova como asistente del sistema por cable, para cuando el fabricante
+# Pone a Flux como asistente del sistema por cable, para cuando el fabricante
 # esconde el selector (ColorOS, MIUI, EMUI...).
 #
 # Antes: en el teléfono activa Opciones de desarrollador y Depuración por USB,

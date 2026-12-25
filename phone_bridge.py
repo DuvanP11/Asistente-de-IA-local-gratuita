@@ -1,4 +1,4 @@
-"""Puente entre Nova y el teléfono Android.
+"""Puente entre Flux y el teléfono Android.
 
 El teléfono manda lo que dijo el usuario ("llama a mamá", "pon música");
 esto lo convierte en una acción concreta que la app de Android sabe ejecutar.
@@ -35,7 +35,7 @@ PUERTO = int(os.environ.get("NOVA_PHONE_PORT", "8757"))
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 MODELO = os.environ.get("NOVA_PHONE_MODEL", "llama3.1:latest")
 
-# API principal de Nova, por si está encendida: las preguntas de conversación
+# API principal de Flux, por si está encendida: las preguntas de conversación
 # se le pasan a ella para que respondan con su memoria y su personalidad.
 NOVA_API = os.environ.get("NOVA_API_URL", "http://127.0.0.1:8756")
 NOVA_API_TOKEN = os.environ.get("NOVA_API_TOKEN", "")
@@ -72,7 +72,7 @@ ACCIONES = {
     "volumen":     "params: {nivel} de 0 a 100, o {control} con subir|bajar|silenciar.",
     "linterna":    "params: {estado} con encender|apagar.",
     # Estas tres solo funcionan si el teléfono tiene activado el servicio de
-    # accesibilidad de Nova ("las manos").
+    # accesibilidad de Flux ("las manos").
     "tocar":       "params: {que}. Tocar un botón o algo visible en la pantalla, por su texto.",
     "escribir":    "params: {texto}. Escribir en el campo de texto que esté activo.",
     "leer_pantalla": "params: {}. Contar qué se ve en la pantalla ahora mismo.",
@@ -167,7 +167,7 @@ def clasificar(texto: str) -> dict[str, Any]:
 
 
 def responder_conversando(texto: str) -> str:
-    """Para lo que no es una orden. Primero Nova; si está apagada, el modelo pelado."""
+    """Para lo que no es una orden. Primero Flux; si está apagada, el modelo pelado."""
     if NOVA_API_TOKEN:
         try:
             r = _post_json(f"{NOVA_API}/chat", {"text": texto}, timeout=90, token=NOVA_API_TOKEN)
@@ -175,14 +175,14 @@ def responder_conversando(texto: str) -> str:
             if respuesta:
                 return respuesta[:400]
         except (urllib.error.URLError, json.JSONDecodeError, TimeoutError):
-            pass  # Nova apagada o sin la ruta: seguimos con el modelo local
+            pass  # Flux apagada o sin la ruta: seguimos con el modelo local
     try:
         r = _post_json(
             f"{OLLAMA}/api/chat",
             {
                 "model": MODELO,
                 "messages": [
-                    {"role": "system", "content": "Eres Nova. Respondes en español, en una o dos frases, "
+                    {"role": "system", "content": "Eres Flux. Respondes en español, en una o dos frases, "
                                                   "para que se lean en voz alta por el celular."},
                     {"role": "user", "content": texto},
                 ],
@@ -218,7 +218,7 @@ def build_app(token: str):
     from fastapi import FastAPI, Header, HTTPException
     from pydantic import BaseModel
 
-    app = FastAPI(title="Nova · puente del teléfono", version="1.0")
+    app = FastAPI(title="Flux · puente del teléfono", version="1.0")
 
     class EntradaVoz(BaseModel):
         texto: str
@@ -276,7 +276,7 @@ def main() -> int:
     token = token_del_puente()
     ip = ip_local()
     print()
-    print("  Nova · puente del teléfono")
+    print("  Flux · puente del teléfono")
     print("  ─────────────────────────────────────────────")
     print(f"  URL para el celular:  http://{ip}:{PUERTO}")
     print(f"  Token:                {token}")

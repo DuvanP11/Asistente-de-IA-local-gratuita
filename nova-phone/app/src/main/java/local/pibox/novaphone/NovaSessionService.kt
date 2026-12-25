@@ -12,7 +12,7 @@ class NovaSessionService : VoiceInteractionSessionService() {
 }
 
 /**
- * No dibuja nada propio: lanza la pantalla de Nova y se quita del medio.
+ * No dibuja nada propio: lanza la pantalla de Flux y se quita del medio.
  * Toda la lógica vive en AsistenteActivity.
  */
 class NovaSession(private val ctx: Context) : VoiceInteractionSession(ctx) {

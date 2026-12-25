@@ -1,6 +1,6 @@
 """Qué puede tocar el Repair Agent. Todo lo demás pide permiso.
 
-El §16 del pliego se resume en una frase: Nova no ejecuta comandos que
+El §16 del pliego se resume en una frase: Flux no ejecuta comandos que
 escriba el modelo. La forma de cumplirlo no es filtrar la salida del modelo
 —eso es una carrera que se pierde— sino no dejarle proponer comandos. El
 modelo elige una acción de un catálogo cerrado; este módulo decide si esa
@@ -68,7 +68,7 @@ _INTOCABLES = [
     ".git",
 ]
 
-# Carpetas enteras fuera de alcance: son la memoria y la identidad de Nova.
+# Carpetas enteras fuera de alcance: son la memoria y la identidad de Flux.
 _CARPETAS_INTOCABLES = [
     "memory",           # long_term.json y el veto
     "data/chroma",      # memoria semántica
@@ -143,7 +143,7 @@ def puede_escribir(ruta: str | Path) -> Veredicto:
         rel = p.relative_to(base)
     except ValueError:
         return Veredicto(
-            False, f"fuera del proyecto de Nova ({p})",
+            False, f"fuera del proyecto de Flux ({p})",
             riesgo=CRITICAL_RISK, autorizable=False)
 
     rel_txt = rel.as_posix()
@@ -242,7 +242,7 @@ _COMANDOS = {
         id="launchctl_kickstart",
         argv=["launchctl", "kickstart", "-k", "gui/{uid}/{0}"],
         riesgo=MEDIUM,
-        descripcion="Reiniciar un LaunchAgent de Nova",
+        descripcion="Reiniciar un LaunchAgent de Flux",
         patron_param=r"^com\.bytenova\.[A-Za-z0-9._\-]+$"),
 }
 
@@ -289,14 +289,14 @@ def comandos_permitidos() -> dict[str, str]:
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  4. DEPENDENCIAS — solo las que Nova ya declara
+#  4. DEPENDENCIAS — solo las que Flux ya declara
 # ══════════════════════════════════════════════════════════════════════
 
 def dependencias_instalables() -> set[str]:
     """Paquetes de requirements.txt, normalizados.
 
     Que la lista salga del archivo y no de una constante es la protección
-    de verdad: Nova no puede instalar un paquete que ella misma no declare
+    de verdad: Flux no puede instalar un paquete que ella misma no declare
     necesitar, aunque el modelo se invente el nombre más convincente.
     """
     base = _base()
@@ -323,7 +323,7 @@ def puede_instalar(paquete: str) -> Veredicto:
     if limpio not in permitidas:
         return Veredicto(
             False,
-            f"«{paquete}» no está en requirements.txt: Nova no instala "
+            f"«{paquete}» no está en requirements.txt: Flux no instala "
             f"paquetes que no declare necesitar",
             riesgo=HIGH, autorizable=True)
     return Veredicto(True, f"{limpio} está en requirements.txt", riesgo=MEDIUM)
@@ -333,7 +333,7 @@ def puede_instalar(paquete: str) -> Veredicto:
 #  5. SERVICIOS reiniciables
 # ══════════════════════════════════════════════════════════════════════
 
-# `nova` no está aquí a propósito: reiniciar a Nova es reiniciarse a sí
+# `nova` no está aquí a propósito: reiniciar a Flux es reiniciarse a sí
 # misma, y un main.py que muere mal deja el proceso fantasma que bloquea el
 # listener de aplausos. Siempre lo confirma una persona.
 _SERVICIOS = {
@@ -347,7 +347,7 @@ def puede_reiniciar(servicio: str) -> Veredicto:
     if servicio in ("nova", "main.py", "Nova"):
         return Veredicto(
             False,
-            "reiniciar a Nova siempre lo confirma una persona: un cierre "
+            "reiniciar a Flux siempre lo confirma una persona: un cierre "
             "mal hecho deja el proceso fantasma que bloquea el aplauso",
             riesgo=HIGH, autorizable=True)
     entrada = _SERVICIOS.get(servicio)
@@ -359,7 +359,7 @@ def puede_reiniciar(servicio: str) -> Veredicto:
 
 
 def resumen() -> str:
-    """Lo que Nova puede tocar, en una pantalla."""
+    """Lo que Flux puede tocar, en una pantalla."""
     lineas = ["ALLOWLIST DEL REPARADOR", ""]
     lineas.append("Escritura permitida:")
     for r in _ESCRITURA_PERMITIDA:

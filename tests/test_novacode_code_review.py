@@ -1,4 +1,4 @@
-"""Regresiones del code review de seguridad de NovaCode."""
+"""Regresiones del code review de seguridad de FluxCode."""
 
 from __future__ import annotations
 

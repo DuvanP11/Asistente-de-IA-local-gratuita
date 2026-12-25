@@ -1,7 +1,7 @@
 """
 Índice de código para búsqueda semántica sobre proyectos enteros.
 
-Nova ya sabía buscar en su memoria (`nova/memory/semantic.py`), pero no en el
+Flux ya sabía buscar en su memoria (`nova/memory/semantic.py`), pero no en el
 código de un proyecto. Sin esto, «¿dónde se valida el token?» solo se podía
 responder leyendo archivos a mano, que es justo lo que no escala cuando el
 repositorio tiene quince mil líneas.
@@ -188,7 +188,7 @@ def trocear(ruta_relativa: str, fuente: str) -> list[Trozo]:
 # ── Índice ────────────────────────────────────────────────────────────
 
 class CodeIndex:
-    """Índice de un proyecto. Reutiliza la BD y los embeddings de Nova."""
+    """Índice de un proyecto. Reutiliza la BD y los embeddings de Flux."""
 
     def __init__(self, raiz: str | Path, proyecto: str | None = None):
         from nova import security

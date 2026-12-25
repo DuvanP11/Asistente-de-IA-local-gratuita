@@ -50,27 +50,27 @@ def conversacion(brief: str = "un soporte de pared para persianas") -> None:
         print(f"\n{quien}: {texto}")
 
     turno("Usuario", f"Diseña {brief}.")
-    turno("Nova", execute_designer_tool("nova_design", {
+    turno("Flux", execute_designer_tool("nova_design", {
         "action": "concept", "brief": brief, "count": 4,
         "style": "impresión 3d", "name": brief[:30]}))
     esperar(designer)
 
     turno("Usuario", "Usa el concepto 2.")
-    turno("Nova", execute_designer_tool("nova_design",
+    turno("Flux", execute_designer_tool("nova_design",
                                         {"action": "select", "which": "2"}))
 
     turno("Usuario", "Conviértelo en 3D.")
-    turno("Nova", execute_designer_tool("nova_model3d", {"action": "convert"}))
+    turno("Flux", execute_designer_tool("nova_model3d", {"action": "convert"}))
     esperar(designer)
 
     for orden in ("vista frontal", "gíralo 45 grados", "aluminio negro",
                   "iluminación de estudio", "redondea los bordes 1 mm",
                   "centra el objeto"):
         turno("Usuario", orden.capitalize())
-        turno("Nova", execute_designer_tool("nova_blender", {"command": orden}))
+        turno("Flux", execute_designer_tool("nova_blender", {"command": orden}))
 
     turno("Usuario", "Exporta STL.")
-    turno("Nova", execute_designer_tool("nova_model3d",
+    turno("Flux", execute_designer_tool("nova_model3d",
                                         {"action": "export", "format": "stl"}))
 
     proyecto = designer.project(create_if_missing=False)

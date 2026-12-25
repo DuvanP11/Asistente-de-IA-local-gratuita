@@ -34,10 +34,10 @@ console = Console(highlight=False, soft_wrap=False)
 
 
 def banner(raiz: Path, modelo: str, backend: str = "") -> None:
-    """La mascota de Nova (mascota.py) a la izquierda y los datos a su lado."""
+    """La mascota de Flux (mascota.py) a la izquierda y los datos a su lado."""
     from nova.novacode import mascota
 
-    titulo = Text("NovaCode", style=f"bold {PRINCIPAL}")
+    titulo = Text("FluxCode", style=f"bold {PRINCIPAL}")
     detalle = Text(modelo or "sin modelo", style=APAGADO)
     if backend:
         detalle.append(f"  ·  {backend}", style=APAGADO)

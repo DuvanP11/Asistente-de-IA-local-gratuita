@@ -1,12 +1,12 @@
-# Nova — arquitectura modular
+# Flux — arquitectura modular
 
 Documentación de la capa `nova/`, que añade memoria persistente, recuperación
 tras reinicio, control del equipo, automatización del navegador, credenciales
 seguras, informes, reconocimiento facial y una API local **sin modificar el
-comportamiento anterior de Nova**.
+comportamiento anterior de Flux**.
 
 El asistente original (voz por Gemini Live, interfaz PyQt6, 29 herramientas,
-dashboard móvil y portal ByteNova) sigue funcionando exactamente igual. Ver
+dashboard móvil y portal Fluxa) sigue funcionando exactamente igual. Ver
 `readme.md` para el proyecto base.
 
 ---
@@ -33,13 +33,13 @@ dashboard móvil y portal ByteNova) sigue funcionando exactamente igual. Ver
 
 | Pieza | Qué es | Dónde se lee más |
 |---|---|---|
-| **NovaCode** | Agente de programación en la terminal, sobre modelos locales (Ollama) con Gemini de respaldo. Protocolo de texto, permisos declarativos, compactación de contexto, instrucciones por proyecto | [`nova/novacode/README.md`](nova/novacode/README.md), [`PROJECT_STATUS.md`](PROJECT_STATUS.md), [`docs/`](docs/) |
+| **FluxCode** | Agente de programación en la terminal, sobre modelos locales (Ollama) con Gemini de respaldo. Protocolo de texto, permisos declarativos, compactación de contexto, instrucciones por proyecto | [`nova/novacode/README.md`](nova/novacode/README.md), [`PROJECT_STATUS.md`](PROJECT_STATUS.md), [`docs/`](docs/) |
 | **Self-healing** | 23 sondas, score de salud, diagnóstico por reglas, reparaciones tipadas con respaldo y rollback, circuit breaker y dashboard | [`nova/healing/README.md`](nova/healing/README.md) |
-| **Nova Designer** | Describes un objeto y Nova genera conceptos, la malla 3D, la abre en Blender y exporta el STL | [`nova/designer/README.md`](nova/designer/README.md) |
+| **Flux Designer** | Describes un objeto y Flux genera conceptos, la malla 3D, la abre en Blender y exporta el STL | [`nova/designer/README.md`](nova/designer/README.md) |
 | **Programación avanzada** | Índice semántico de proyectos, modelo especializado para código sin desplazar al general, ciclo de código versionado y capa Git segura | `nova/code/`, `nova/vcs/` |
 | **Memoria en Obsidian** | El vault es la fuente de verdad (una nota por recuerdo, editable a mano); respaldo automático a un repo privado aparte; la herramienta `search_memory` alcanza lo que no cabe en el prompt | `nova/memory/obsidian.py`, `scripts/sync_vault.sh`, `scripts/migrate_memory_to_obsidian.py` |
 | **Olvidar** | La tool `forget_memory` (también sobre el vault: mueve a `Papelera/`), una lista de temas vetados que ni el vault ni el JSON vuelven a guardar, y `scripts/purgar_tema.py` | `nova/memory/`, `memory/veto.py` |
-| **Nova en el teléfono** | App Android + `phone_bridge.py` (puente por red local, con su propio token) | [`nova-phone/README.md`](nova-phone/README.md) |
+| **Flux en el teléfono** | App Android + `phone_bridge.py` (puente por red local, con su propio token) | [`nova-phone/README.md`](nova-phone/README.md) |
 | **Privacidad** | Datos personales fuera del código (`config/perfil.json`, no versionado) | `config/perfil.example.json` |
 
 Cómo instalar todo en otro equipo: [`INSTALAR.md`](INSTALAR.md).
@@ -48,14 +48,14 @@ Cómo instalar todo en otro equipo: [`INSTALAR.md`](INSTALAR.md).
 
 ## Principio de diseño
 
-**Ningún fallo de `nova/` puede tumbar a Nova.**
+**Ningún fallo de `nova/` puede tumbar a Flux.**
 
 Es la regla que explica casi todas las decisiones del código: los imports
 pesados son perezosos, cada subsistema degrada a un modo reducido en lugar de
 propagar excepciones, y los cinco puntos de contacto con `main.py` están
 envueltos en `try/except`.
 
-Comprobación práctica: renombra la carpeta `nova/` y arranca. Nova funciona
+Comprobación práctica: renombra la carpeta `nova/` y arranca. Flux funciona
 con sus 29 herramientas de siempre y avisa por consola de lo que falta. Hay
 un test que lo verifica en cada ejecución de la suite.
 
@@ -63,13 +63,13 @@ un test que lo verifica en cada ejecución de la suite.
 
 ## Instalar en una máquina nueva
 
-> **Guía completa paso a paso** (Nova + NovaCode + Designer + app del teléfono, permisos de macOS y cómo llevarte tu memoria): [`INSTALAR.md`](INSTALAR.md). Lo de abajo es el resumen.
+> **Guía completa paso a paso** (Flux + FluxCode + Designer + app del teléfono, permisos de macOS y cómo llevarte tu memoria): [`INSTALAR.md`](INSTALAR.md). Lo de abajo es el resumen.
 
 ```bash
 git clone https://github.com/DuvanP11/Asistente-de-IA-local-gratuita.git
 cd Asistente-de-IA-local-gratuita
-./start_nova.sh --setup     # Windows: start_nova.bat --setup
-./start_nova.sh
+./start_flux.sh --setup     # Windows: start_flux.bat --setup
+./start_flux.sh
 ```
 
 `--setup` crea el entorno virtual, instala las dependencias, baja Chromium,
@@ -77,12 +77,12 @@ crea el `.env` y las carpetas de trabajo, ofrece descargar el modelo de
 Ollama y termina ejecutando los tests para comprobar que todo quedó bien.
 
 **Lo único que hace falta aparte** es la clave de Gemini, que la voz necesita.
-Nova la pide en una ventana la primera vez; se consigue gratis en
+Flux la pide en una ventana la primera vez; se consigue gratis en
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
 
 Y si quieres el cerebro local, instala [Ollama](https://ollama.com/download)
 antes de `--setup` — el script se encarga de descargar el modelo. Sin Ollama,
-Nova funciona igual: el razonamiento de texto va por Gemini.
+Flux funciona igual: el razonamiento de texto va por Gemini.
 
 ### Qué NO viaja en el repositorio
 
@@ -90,7 +90,7 @@ Por diseño (está en `.gitignore`), y qué pasa con cada cosa:
 
 | Falta | Consecuencia |
 |---|---|
-| `config/api_keys.json` | Nova pide la clave al arrancar |
+| `config/api_keys.json` | Flux pide la clave al arrancar |
 | `memory/long_term.json` | Empieza sin recuerdos y los va creando |
 | `data/` | Base de datos y rostros vacíos; se crean solos |
 | `.env` | `--setup` lo crea desde `.env.example` |
@@ -103,8 +103,8 @@ mano `config/api_keys.json`, `memory/long_term.json` y la carpeta `data/`.
 ### Otros modos
 
 ```bash
-./start_nova.sh --check     # diagnóstico, no arranca nada
-./start_nova.sh --test      # los tests
+./start_flux.sh --check     # diagnóstico, no arranca nada
+./start_flux.sh --test      # los tests
 ```
 
 ---
@@ -168,7 +168,7 @@ Datos generados (todos ignorados por git):
 data/       nova.db (SQLite), chroma/ (vectores), faces/ (fotos por persona)
 logs/       app.log, browser.log, interpreter.log, memory.log, vision.log
 workspace/  scripts, descargas e informes generados
-browser_profiles/  sesiones del navegador de Nova
+browser_profiles/  sesiones del navegador de Flux
 ```
 
 El modelo facial (~280 MB) vive fuera del proyecto, en
@@ -186,7 +186,7 @@ El modelo facial (~280 MB) vive fuera del proyecto, en
 | 2 | `_build_config()` | Añade las tools nuevas y el aviso de recuperación | Se usa `TOOL_DECLARATIONS` tal cual |
 | 3 | `_execute_tool()` | Despacha las tools `nova_*` | Devuelve `None` y sigue el flujo viejo |
 | 4 | `_receive_audio()` | Guarda cada turno de la conversación | Se registra en el log y ya |
-| 5 | `main()` | Instala al arrancar, cierra ordenadamente al salir | Nova arranca en modo clásico |
+| 5 | `main()` | Instala al arrancar, cierra ordenadamente al salir | Flux arranca en modo clásico |
 
 Las dos líneas modificadas:
 
@@ -257,7 +257,7 @@ audio, que es exactamente como se producen los cortes de voz.
 ### Recuperación de sesión
 
 Al arrancar, si la sesión anterior no cerró bien y tenía trabajo a medias,
-Nova lo menciona **con sus palabras** — no sale un cuadro de diálogo. El
+Flux lo menciona **con sus palabras** — no sale un cuadro de diálogo. El
 texto de recuperación se inyecta en el prompt del sistema y ella decide cómo
 decirlo.
 
@@ -363,7 +363,7 @@ real; soltar la similitud cruda, no.
 
 Dos hilos, no uno: **captura** lee todo lo que da la cámara y guarda solo el
 último fotograma; **análisis** lo mira 2 veces por segundo. Con un solo hilo,
-el búfer del driver se llena mientras se reconoce (~150 ms) y Nova acabaría
+el búfer del driver se llena mientras se reconoce (~150 ms) y Flux acabaría
 identificando a quien pasó hace diez segundos.
 
 Eventos: persona reconocida, persona desconocida, persona que se va, cámara
@@ -371,7 +371,7 @@ desconectada, cámara recuperada. Se guardan en SQLite y se pueden escuchar:
 
 ```python
 import nova.integration as nova_int
-nova_int.watch_camera(speak=jarvis.speak, ui=ui)   # Nova saluda al reconocerte
+nova_int.watch_camera(speak=jarvis.speak, ui=ui)   # Flux saluda al reconocerte
 ```
 
 No se enciende sola al arrancar. Una cámara encendida sin que nadie la haya
@@ -382,7 +382,7 @@ capturas a disco requieren `SAVE_SNAPSHOTS=true` y solo guardan el instante
 del evento.
 
 En macOS hay que autorizar la cámara para la aplicación desde la que lanzas
-Nova, en *Ajustes → Privacidad y seguridad → Cámara*.
+Flux, en *Ajustes → Privacidad y seguridad → Cámara*.
 
 ### API local (`api/server.py`)
 
@@ -491,7 +491,7 @@ aplican solas al arrancar. Esquema actual: **v4**.
 | `face_events` | Qué vio la cámara y cuándo |
 
 Decisiones: **una conexión por hilo** (compartirla corrompe el archivo bajo
-escritura concurrente, y Nova tiene mic, Qt, uvicorn y la cola de tareas a la
+escritura concurrente, y Flux tiene mic, Qt, uvicorn y la cola de tareas a la
 vez), **WAL** (el dashboard lee mientras el hilo principal escribe) y
 **`busy_timeout` de 5 s** (esperar en lugar de fallar).
 
@@ -507,7 +507,7 @@ ya publicada.
 un disco, fork bombs, `curl | sh`, formateos) y lista gris que pide
 confirmación (`sudo`, borrado recursivo, `pip install`, `kill`, `crontab`).
 
-**Rutas.** Nova trabaja en el proyecto, el workspace, Escritorio, Descargas y
+**Rutas.** Flux trabaja en el proyecto, el workspace, Escritorio, Descargas y
 Documentos. Los `..` y los symlinks se resuelven **antes** de validar; si no,
 `proyecto/../../.ssh/id_rsa` pasaría cualquier comprobación textual.
 `/System`, `/usr/bin` y equivalentes están vetados incluso con confirmación.
@@ -538,14 +538,14 @@ se asume un sí.
 
 Se instala además un `excepthook` global que captura las excepciones no
 manejadas **de los hilos**. Antes, un fallo en un hilo daemon lo mataba en
-silencio y Nova quedaba a medio funcionar sin ninguna señal.
+silencio y Flux quedaba a medio funcionar sin ninguna señal.
 
 ---
 
 ## Tests
 
 ```bash
-./start_nova.sh --test
+./start_flux.sh --test
 # o
 python -m pytest tests/ -v
 ```
@@ -567,7 +567,7 @@ InsightFace y se saltan solos si no está instalado).
   handlers a mano no comprobaría ni la autenticación ni el enrutado, que es
   justo donde apareció el bug de las anotaciones).
 
-Si un test de regresión falla, el trabajo modular está rompiendo a Nova. Se
+Si un test de regresión falla, el trabajo modular está rompiendo a Flux. Se
 revierte; no se "arregla el test".
 
 ---
@@ -575,10 +575,10 @@ revierte; no se "arregla el test".
 ## Diagnóstico
 
 ```bash
-./start_nova.sh --check
+./start_flux.sh --check
 ```
 
-O desde Python, o pidiéndoselo a Nova en voz alta (herramienta `nova_status`):
+O desde Python, o pidiéndoselo a Flux en voz alta (herramienta `nova_status`):
 
 ```python
 from nova import get_nova
@@ -613,7 +613,7 @@ ENABLE_API=false
 NOVA_LLM_BACKEND=gemini
 ```
 
-Y para quitarlo del todo: renombra la carpeta `nova/`. Nova arranca en modo
+Y para quitarlo del todo: renombra la carpeta `nova/`. Flux arranca en modo
 clásico con sus 29 herramientas.
 
 Hay además un respaldo completo previo a la integración en

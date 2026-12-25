@@ -3,7 +3,7 @@ Cliente de la API de Stable Diffusion WebUI.
 
 Habla el contrato de AUTOMATIC1111 (`/sdapi/v1/txt2img`, `/img2img`,
 `/options`, `/progress`), que implementan también Forge, reForge, SD.Next y el
-servidor propio de Nova (`nova/designer/backends/sd_server.py`). El cliente no
+servidor propio de Flux (`nova/designer/backends/sd_server.py`). El cliente no
 sabe cuál hay al otro lado ni le importa: si responde ese contrato, sirve.
 
 Nada aquí importa torch ni diffusers. Es HTTP y PNG, y ese es justamente el
@@ -61,7 +61,7 @@ class ConceptClient:
     def ping(self, timeout: float = 3.0) -> dict | None:
         """¿Hay alguien ahí? Devuelve info del backend o None.
 
-        Se prueban dos rutas: la propia de Nova y `/sdapi/v1/options`, que es
+        Se prueban dos rutas: la propia de Flux y `/sdapi/v1/options`, que es
         la que existe en A1111. Así el mismo cliente detecta ambos sin
         configurar nada.
         """

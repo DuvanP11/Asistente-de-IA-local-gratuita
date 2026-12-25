@@ -1,5 +1,5 @@
 """
-ByteNova — filtros configurables de la bandeja.
+Fluxa — filtros configurables de la bandeja.
 
 Clasifica cada correo en 3 niveles de prioridad:
   oportunidad → reservas de Calendly + correos con palabras de oportunidad

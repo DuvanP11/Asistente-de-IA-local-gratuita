@@ -122,7 +122,7 @@ class EscuchaService : Service(), RecognitionListener {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CANAL, "Nova escuchando", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CANAL, "Flux escuchando", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val abrir = PendingIntent.getActivity(
@@ -130,7 +130,7 @@ class EscuchaService : Service(), RecognitionListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CANAL)
-            .setContentTitle("Nova")
+            .setContentTitle("Flux")
             .setContentText(texto)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(abrir)

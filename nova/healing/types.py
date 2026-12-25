@@ -24,7 +24,7 @@ CRITICAL = "CRITICAL"
 
 # Cuánto vale cada estado al calcular el score. UNKNOWN no es 0 a
 # propósito: que una sonda no pueda medir no es lo mismo que medir mal, y
-# tratarlo como fallo haría que un Nova sin Blender pareciera enfermo.
+# tratarlo como fallo haría que un Flux sin Blender pareciera enfermo.
 _VALOR = {OK: 1.0, WARN: 0.5, CRIT: 0.0, UNKNOWN: 0.75}
 
 # ── Riesgo de una reparación (§8) ─────────────────────────────────────
@@ -74,7 +74,7 @@ class Check:
 
 @dataclass
 class HealthReport:
-    """Una foto completa del estado de Nova."""
+    """Una foto completa del estado de Flux."""
 
     checks: list[Check] = field(default_factory=list)
     ts: float = field(default_factory=time.time)
@@ -96,7 +96,7 @@ class HealthReport:
     def estado(self) -> str:
         """Estado general.
 
-        Un CRITICAL en una sonda de peso alto manda sobre el score: Nova
+        Un CRITICAL en una sonda de peso alto manda sobre el score: Flux
         puede tener el 90% de las cosas bien y aun así no poder pensar
         porque el modelo no responde. La media escondería justo eso.
         """

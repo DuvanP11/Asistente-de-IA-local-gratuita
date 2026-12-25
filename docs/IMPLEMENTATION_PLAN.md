@@ -16,7 +16,7 @@ Sin esto no se puede demostrar que una mejora mejora.
 
 | Tarea | Entregable | Criterio de aceptación |
 |---|---|---|
-| 0.1 Medir latencia de generación con `qwen2.5-coder:7b` y `qwen3:14b` en una tarea fija de NovaCode | Tabla en `docs/PERFORMANCE_BASELINE.md` §6 | **Hecho**: 3 repeticiones por modelo, mediana, peor caso y contadores Ollama |
+| 0.1 Medir latencia de generación con `qwen2.5-coder:7b` y `qwen3:14b` en una tarea fija de FluxCode | Tabla en `docs/PERFORMANCE_BASELINE.md` §6 | **Hecho**: 3 repeticiones por modelo, mediana, peor caso y contadores Ollama |
 | 0.2 Registrar `prompt_eval_count`/`eval_count` de la API | Sección §6 del mismo documento | **Hecho**: valores reales por repetición; no se declara medido el `turno()` completo |
 | 0.3 Medir tasa de acierto del parser con modelos generativos locales | `scripts/medir_fase0.py` + resultado | **Hecho**: 20 respuestas por modelo; `nomic-embed-text` no aplicable |
 | 0.4 Medir arranque del CLI | Fila en la tabla | **Hecho**: `python -m nova.novacode.cli --help` × 3 |

@@ -1,4 +1,4 @@
-"""Cerebro de texto de Nova: Ollama local con respaldo a Gemini.
+"""Cerebro de texto de Flux: Ollama local con respaldo a Gemini.
 
 Los submódulos se cargan de forma **perezosa**, y no es una optimización:
 importarlos aquí arriba provocaba un deadlock real en cada arranque.
@@ -13,13 +13,13 @@ de importar su paquete padre, así que:
 
 Cada uno tenía lo que el otro necesitaba. Python lo detecta y lanza
 `_DeadlockError`, que `facade.start()` recogía como "router no arrancó": el
-cerebro local se quedaba sin arrancar en silencio y Nova seguía con Gemini
+cerebro local se quedaba sin arrancar en silencio y Flux seguía con Gemini
 sin que se notara, salvo por unos embeddings que empezaban a fallar.
 
 Con `__getattr__` este archivo no pide ningún lock de submódulo, así que no
 hay nada con lo que formar un ciclo. Es el mismo patrón que ya usa
 `nova/__init__.py`, y por el mismo motivo: ningún import de `nova/` puede
-tumbar a Nova.
+tumbar a Flux.
 
 La API pública no cambia: `from nova.brain import think, get_ollama` sigue
 funcionando igual.

@@ -1,4 +1,4 @@
-"""La conversación: qué recuerda NovaCode y qué tira cuando no cabe.
+"""La conversación: qué recuerda FluxCode y qué tira cuando no cabe.
 
 El problema real de un agente de código sobre un modelo local no es el
 razonamiento, es el **contexto**. `num_ctx` está en 8192 por defecto, y una
@@ -72,7 +72,7 @@ class Turno:
 
 
 class Sesion:
-    """Una conversación de NovaCode sobre un proyecto."""
+    """Una conversación de FluxCode sobre un proyecto."""
 
     def __init__(self, raiz: str | Path, modelo: str = "",
                  max_tokens_contexto: int = 0):

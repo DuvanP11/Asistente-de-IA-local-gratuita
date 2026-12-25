@@ -12,7 +12,7 @@ import pytest
 def proyecto_preview(tmp_path: Path):
     from nova.novacode import tools
 
-    (tmp_path / "index.html").write_text("<h1>Nova local</h1>", encoding="utf-8")
+    (tmp_path / "index.html").write_text("<h1>Flux local</h1>", encoding="utf-8")
     (tmp_path / "privado.txt").write_text("no debe salir", encoding="utf-8")
     tools.usar_proyecto(tmp_path)
     yield tmp_path
@@ -54,7 +54,7 @@ def test_preview_arranca_en_loopback_y_responde(proyecto_preview):
     assert tools._PREVIEW_SERVER.server_address[0] == "127.0.0.1"
     estado, cuerpo = _respuesta(resultado, "/index.html")
     assert estado == 200
-    assert b"Nova local" in cuerpo
+    assert b"Flux local" in cuerpo
 
 
 def test_preview_de_directorio_no_escapa_por_traversal(proyecto_preview):

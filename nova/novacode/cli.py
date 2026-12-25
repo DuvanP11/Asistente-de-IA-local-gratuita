@@ -1,6 +1,6 @@
-"""El REPL de NovaCode.
+"""El REPL de FluxCode.
 
-Corre aparte de Nova a propósito. Nova es una sesión de voz con el micrófono
+Corre aparte de Flux a propósito. Flux es una sesión de voz con el micrófono
 abierto y una ventana de PyQt; meter aquí un agente de código que tarda
 minutos y pide confirmaciones significaría o bloquear el audio o pelearse por
 la ventana. Dos procesos, sin estado compartido salvo la base de datos y la
@@ -20,8 +20,8 @@ if str(ROOT) not in sys.path:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="novacode",
-        description="Agente de programación de Nova, en la terminal.")
+        prog="fluxcode",
+        description="Agente de programación de Flux, en la terminal.")
     ap.add_argument("carpeta", nargs="?", default=".",
                     help="Proyecto sobre el que trabajar (por defecto, aquí)")
     ap.add_argument("-m", "--model", default="",

@@ -1,4 +1,4 @@
-"""Pruebas del motor de permisos declarativos de NovaCode.
+"""Pruebas del motor de permisos declarativos de FluxCode.
 
 Son funciones puras: no tocan disco, red ni modelo. Solo reglas, patrones
 y recursos simulados con `SimpleNamespace`.

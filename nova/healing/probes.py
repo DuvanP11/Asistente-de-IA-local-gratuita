@@ -1,7 +1,7 @@
-"""Las sondas: diecisiete preguntas de solo lectura sobre el estado de Nova.
+"""Las sondas: diecisiete preguntas de solo lectura sobre el estado de Flux.
 
 La regla que las separa de un `ps aux`: ninguna pregunta "¿el proceso está
-vivo?" sino "¿puede Nova hacer esto?". Un `main.py` colgado en estado
+vivo?" sino "¿puede Flux hacer esto?". Un `main.py` colgado en estado
 uninterruptible sale en `pgrep`, responde que sí a "¿está vivo?", y no
 atiende una sola palabra. Esa diferencia es la razón de este módulo.
 
@@ -9,9 +9,9 @@ Contrato de una sonda:
 
 * No escribe nada. Nunca. Ni un archivo temporal.
 * No tarda. Timeouts cortos y explícitos; el monitor corre en background y
-  una sonda lenta le roba tiempo a Nova.
+  una sonda lenta le roba tiempo a Flux.
 * No revienta. Si no puede medir devuelve UNKNOWN, que no es lo mismo que
-  CRITICAL — un Nova sin Blender no está enfermo, está sin Blender.
+  CRITICAL — un Flux sin Blender no está enfermo, está sin Blender.
 """
 
 from __future__ import annotations
@@ -121,7 +121,7 @@ def _host_puerto(url: str, port_defecto: int) -> tuple[str, int]:
 # ══════════════════════════════════════════════════════════════════════
 
 @sonda("proceso_nova", "procesos", peso=2.0,
-       descripcion="Nova corriendo y respondiendo, no solo presente")
+       descripcion="Flux corriendo y respondiendo, no solo presente")
 def _proceso_nova():
     psutil = _psutil()
     vivos, fantasmas = [], []
@@ -133,7 +133,7 @@ def _proceso_nova():
             estado = (p.info.get("status") or "").lower()
             # `disk-sleep` es el estado U de macOS: el proceso existe, no
             # muere ni con kill -9 y no atiende nada. Es el fallo que deja
-            # a Nova "abierta" bloqueando el listener de aplausos.
+            # a Flux "abierta" bloqueando el listener de aplausos.
             if estado in ("zombie", "disk-sleep"):
                 fantasmas.append((p.info["pid"], estado))
             else:
@@ -150,7 +150,7 @@ def _proceso_nova():
         return (WARN, f"{len(vivos)} instancias a la vez: {vivos}",
                 {"vivos": vivos}, ["cerrar_instancias_duplicadas"])
     if not vivos:
-        return (OK, "Nova no está corriendo ahora mismo", {"vivos": []})
+        return (OK, "Flux no está corriendo ahora mismo", {"vivos": []})
     return (OK, f"una instancia, PID {vivos[0]}", {"vivos": vivos})
 
 
@@ -173,7 +173,7 @@ def _servicios():
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     activos = [k for k, v in encontrados.items() if v]
-    # Son opcionales: que no estén no enferma a Nova, solo se informa.
+    # Son opcionales: que no estén no enferma a Flux, solo se informa.
     return (OK, f"activos: {', '.join(activos) if activos else 'ninguno'}",
             encontrados)
 
@@ -223,7 +223,7 @@ def _disco():
 
 
 @sonda("proceso_recursos", "recursos", peso=1.0,
-       descripcion="Cuánta RAM y CPU consume la propia Nova")
+       descripcion="Cuánta RAM y CPU consume la propia Flux")
 def _proceso_recursos():
     psutil = _psutil()
     total = 0.0
@@ -237,11 +237,11 @@ def _proceso_recursos():
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     if not n:
-        return (UNKNOWN, "Nova no está corriendo", None)
+        return (UNKNOWN, "Flux no está corriendo", None)
     gb = total / 1024**3
     if gb > 6:
-        return (WARN, f"Nova ocupa {gb:.1f} GB de RAM", gb, ["reiniciar_nova"])
-    return (OK, f"Nova ocupa {gb:.1f} GB de RAM", gb)
+        return (WARN, f"Flux ocupa {gb:.1f} GB de RAM", gb, ["reiniciar_nova"])
+    return (OK, f"Flux ocupa {gb:.1f} GB de RAM", gb)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -276,7 +276,7 @@ def _modelo_local():
 
 
 @sonda("api_gemini", "cerebro", peso=2.0,
-       descripcion="Clave de Gemini presente — es la voz de Nova")
+       descripcion="Clave de Gemini presente — es la voz de Flux")
 def _api_gemini():
     base = _base_dir()
     ruta = base / "config" / "api_keys.json"
@@ -430,7 +430,7 @@ _CRITICOS = ["main.py", "ui.py", "core/prompt.txt", "nova/settings.py",
 
 
 @sonda("archivos_criticos", "codigo", peso=2.5,
-       descripcion="Los archivos sin los cuales Nova no arranca")
+       descripcion="Los archivos sin los cuales Flux no arranca")
 def _archivos_criticos():
     base = _base_dir()
     faltan, vacios = [], []
@@ -477,14 +477,14 @@ _MODULOS = ["nova.settings", "nova.memory.bridge", "nova.persistence.db",
 
 
 @sonda("integridad_modulos", "codigo", peso=2.0,
-       descripcion="Los módulos de Nova existen y compilan")
+       descripcion="Los módulos de Flux existen y compilan")
 def _integridad_modulos():
     """Comprueba archivo y sintaxis SIN tocar el sistema de importación.
 
     `importlib.util.find_spec()` parece inofensivo y no lo es: adquiere el
     lock del módulo, y si otro hilo lo está importando en ese momento, las
     dos partes se quedan esperando. Esta sonda corre en un pool de hilos
-    mientras Nova importa cosas, así que usar find_spec aquí provocaba
+    mientras Flux importa cosas, así que usar find_spec aquí provocaba
     exactamente el `_DeadlockError` que la sonda de logs venía a detectar.
 
     Leer el archivo y compilarlo da la misma respuesta —¿existe y es Python
@@ -524,7 +524,7 @@ _DEPS_OPCIONALES = ["chromadb", "fastapi"]
 
 
 @sonda("dependencias", "codigo", peso=2.0, cara=True,
-       descripcion="Los paquetes que Nova necesita están instalados")
+       descripcion="Los paquetes que Flux necesita están instalados")
 def _dependencias():
     """Lee los metadatos de los paquetes instalados, no los importa.
 
@@ -627,7 +627,7 @@ def _excepciones():
 # ══════════════════════════════════════════════════════════════════════
 
 @sonda("tareas_programadas", "sistema", peso=0.5,
-       descripcion="LaunchAgents de Nova cargados")
+       descripcion="LaunchAgents de Flux cargados")
 def _tareas_programadas():
     if platform.system() != "Darwin":
         return (UNKNOWN, "solo aplica en macOS", None)
@@ -637,12 +637,12 @@ def _tareas_programadas():
     plists = [p.name for p in carpeta.glob("*bytenova*.plist")]
     plists += [p.name for p in carpeta.glob("*nova*.plist") if p.name not in plists]
     if not plists:
-        return (OK, "sin tareas programadas de Nova", [])
+        return (OK, "sin tareas programadas de Flux", [])
     return (OK, f"{len(plists)} agente(s): {', '.join(plists)}", plists)
 
 
 @sonda("herramientas_externas", "sistema", peso=0.5,
-       descripcion="Binarios que Nova usa: ollama, blender, git")
+       descripcion="Binarios que Flux usa: ollama, blender, git")
 def _herramientas_externas():
     import shutil
     encontradas, ausentes = {}, []
@@ -662,7 +662,7 @@ def _herramientas_externas():
 
 
 @sonda("permisos_escritura", "sistema", peso=1.5,
-       descripcion="Nova puede escribir donde necesita")
+       descripcion="Flux puede escribir donde necesita")
 def _permisos_escritura():
     base = _base_dir()
     problemas = []

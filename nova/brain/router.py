@@ -13,7 +13,7 @@ Política de enrutado (`NOVA_LLM_BACKEND` en .env):
     gemini  → solo Gemini. Deja el proyecto exactamente como estaba antes.
 
 `auto` es lo que hace que esto sea seguro: si desinstalas Ollama o el servicio
-se cae, Nova sigue funcionando igual que hoy sin que tengas que tocar nada.
+se cae, Flux sigue funcionando igual que hoy sin que tengas que tocar nada.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ class LLMRouter:
 
         `model` fuerza un modelo concreto de Ollama para esta llamada. Se usa
         para mandar las tareas de código al modelo especializado sin cambiar
-        el modelo general de Nova. Se ignora si responde Gemini.
+        el modelo general de Flux. Se ignora si responde Gemini.
         """
         backend = self.choose(prefer)
 
@@ -214,7 +214,7 @@ def _strip_thinking(text: str) -> str:
     """Quita los bloques <think>…</think> de los modelos razonadores.
 
     qwen3 emite su cadena de pensamiento entre esas etiquetas. Es útil para
-    depurar pero horrible si Nova lo lee en voz alta o lo escribe en un archivo.
+    depurar pero horrible si Flux lo lee en voz alta o lo escribe en un archivo.
     """
     if not text or "<think>" not in text:
         return (text or "").strip()

@@ -1,5 +1,5 @@
 """
-Visión de Nova: reconocimiento facial local, sin enviar nada fuera.
+Visión de Flux: reconocimiento facial local, sin enviar nada fuera.
 
 Nada de este paquete hace una petición de red salvo la primera descarga del
 modelo. Las imágenes no salen del equipo, no se guarda vídeo continuo y solo

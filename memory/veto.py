@@ -1,6 +1,6 @@
 """Temas que Duvan pidió no volver a recordar.
 
-Nova sabía guardar y sabía buscar, pero no sabía *dejar de saber*. Su única
+Flux sabía guardar y sabía buscar, pero no sabía *dejar de saber*. Su única
 herramienta de memoria era `save_memory`, así que cuando le decían "olvida
 las persianas" hacía lo único que podía: guardar «persianas: olvidado». Cada
 intento de borrarlo lo hacía más visible, porque esa entrada volvía a salir
@@ -12,7 +12,7 @@ tema lo reinstala.
 
 La lista vive en `config/memoria_vetada.txt`, un término por línea. Se lee
 del disco cada vez que cambia el archivo, así que se puede editar a mano sin
-reiniciar Nova.
+reiniciar Flux.
 """
 
 from __future__ import annotations

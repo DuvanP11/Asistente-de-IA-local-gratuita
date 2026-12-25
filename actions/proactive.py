@@ -1,4 +1,4 @@
-"""Iniciativa de Nova — que hable sola, sin volverse molesta.
+"""Iniciativa de Flux — que hable sola, sin volverse molesta.
 
 EL PROBLEMA REAL DE ESTA FUNCIÓN
 --------------------------------
@@ -8,11 +8,11 @@ reunión, una sesión de foco o una madrugada depurando destruye la confianza
 mucho más rápido de lo que un dato curioso la construye.
 
 Por eso el diseño es "callar por defecto": hay OCHO condiciones y todas deben
-cumplirse para que Nova abra la boca. Cualquiera que falle, se salta el turno
+cumplirse para que Flux abra la boca. Cualquiera que falle, se salta el turno
 en silencio y vuelve a intentar más tarde.
 
 LAS OCHO PUERTAS
-1. Nova no está hablando ahora mismo.
+1. Flux no está hablando ahora mismo.
 2. No hay sesión remota (el celular) en curso.
 3. El micrófono no está silenciado.
 4. Pasaron al menos SILENCIO_TRAS_CHARLA minutos desde la última interacción
@@ -20,11 +20,11 @@ LAS OCHO PUERTAS
 5. Pasó el intervalo mínimo desde la última intervención espontánea.
 6. Estamos dentro del horario permitido (nada de madrugadas).
 7. No hay una videollamada activa.
-8. El backoff no está castigando: si Duvan ignoró varias seguidas, Nova
+8. El backoff no está castigando: si Duvan ignoró varias seguidas, Flux
    espacia sola sus intervenciones en vez de insistir.
 
 EL CONTENIDO NO ESTÁ ESCRITO AQUÍ
-No hay frases enlatadas. Nova recibe el contexto (hora, app activa, cuánto
+No hay frases enlatadas. Flux recibe el contexto (hora, app activa, cuánto
 lleva trabajando) y decide qué decir con su propia personalidad. Frases fijas
 se vuelven repetitivas y suenan a robot en la tercera vuelta.
 """
@@ -148,7 +148,7 @@ def puede_hablar(esta_hablando: bool, sesion_remota: bool, silenciado: bool,
     if not ACTIVO:
         return False, "desactivado por NOVA_PROACTIVE=0"
     if esta_hablando:
-        return False, "Nova está hablando"
+        return False, "Flux está hablando"
     if sesion_remota:
         return False, "sesión remota en curso"
     if silenciado:
@@ -207,7 +207,7 @@ def registrar_intervencion(hubo_respuesta: bool | None = None) -> None:
 def construir_contexto() -> str:
     """Arma el mensaje interno que dispara la intervención.
 
-    Es una instrucción para Nova, no un texto que ella repita. Se le dice qué
+    Es una instrucción para Flux, no un texto que ella repita. Se le dice qué
     está pasando y se le deja elegir el ángulo con su propia voz.
     """
     ahora = datetime.now()

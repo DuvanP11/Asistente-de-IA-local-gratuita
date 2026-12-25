@@ -1,6 +1,6 @@
-# Nova Designer — diseño 3D conversacional
+# Flux Designer — diseño 3D conversacional
 
-Convierte a Nova en un asistente de diseño 3D: describes un objeto, ella genera
+Convierte a Flux en un asistente de diseño 3D: describes un objeto, ella genera
 conceptos, los pasa a malla 3D, abre Blender y obedece órdenes habladas hasta
 que exportas el STL.
 
@@ -8,27 +8,27 @@ Todo local. Nada sale del equipo.
 
 ```
 Usuario: Diseña un soporte para persianas.
-Nova:    Estoy generando 4 conceptos… (78 s)
+Flux:    Estoy generando 4 conceptos… (78 s)
 Usuario: Usa el concepto 3.
-Nova:    Concepto 3 seleccionado. ¿Lo convierto en 3D?
+Flux:    Concepto 3 seleccionado. ¿Lo convierto en 3D?
 Usuario: Convierte eso en 3D.
-Nova:    Modelo generado y abierto en Blender. (26 s)
-Usuario: Gíralo 45 grados.        Nova: Hecho, girado 45° a la derecha.
-Usuario: Aluminio negro.          Nova: Hecho, material cambiado a aluminio negro.
-Usuario: Exporta STL.             Nova: Exportado. Está listo para el laminador.
+Flux:    Modelo generado y abierto en Blender. (26 s)
+Usuario: Gíralo 45 grados.        Flux: Hecho, girado 45° a la derecha.
+Usuario: Aluminio negro.          Flux: Hecho, material cambiado a aluminio negro.
+Usuario: Exporta STL.             Flux: Exportado. Está listo para el laminador.
 ```
 
 ## Lo primero: no rompe nada
 
-El módulo es **aditivo y reversible**. Con `ENABLE_DESIGNER=false` Nova es
+El módulo es **aditivo y reversible**. Con `ENABLE_DESIGNER=false` Flux es
 exactamente la de antes. Las 151 pruebas que ya existían siguen pasando, y
 `tests/test_designer.py` empieza precisamente comprobando eso: que las tools
 originales siguen ahí, que ninguna choca y que la migración de base de datos no
 toca las tablas anteriores.
 
-Lo pesado (torch, diffusers, TripoSR) **no vive en el entorno de Nova**: está en
+Lo pesado (torch, diffusers, TripoSR) **no vive en el entorno de Flux**: está en
 `~/.nova-designer`, con su propio intérprete, y se le habla por HTTP o por
-subproceso. Si mañana borras esa carpeta, Nova arranca igual.
+subproceso. Si mañana borras esa carpeta, Flux arranca igual.
 
 ## Instalación
 
@@ -79,13 +79,13 @@ render rápido · render realista · fondo transparente · render 4K
 
 **Exportar** · exporta STL · exporta OBJ · exporta GLB
 
-Si una orden no encaja con nada, Nova lo dice y ofrece la lista. No adivina:
+Si una orden no encaja con nada, Flux lo dice y ofrece la lista. No adivina:
 girar 90 grados cuando pediste otra cosa es peor que un «no te he entendido».
 
 ## Cómo hablan las piezas
 
 ```
-Nova (voz)  ──tools──▶  designer/facade.py
+Flux (voz)  ──tools──▶  designer/facade.py
                             │
               ┌─────────────┼──────────────┐
               ▼             ▼              ▼
@@ -95,7 +95,7 @@ Nova (voz)  ──tools──▶  designer/facade.py
               ▼             ▼              ▼
         sd_server.py    run.py         Blender
         ~/.nova-designer/designer-venv   addon_server.py
-        (torch, fuera del venv de Nova)
+        (torch, fuera del venv de Flux)
 ```
 
 Lo pesado va a la cola (`tasks.py`) y responde al momento: «voy con ello, te
@@ -104,7 +104,7 @@ haría que la respuesta llegara después de la frase.
 
 ## Decisiones que conviene conocer
 
-**El puente no ejecuta código.** Nova manda `{"action": "camera_orbit",
+**El puente no ejecuta código.** Flux manda `{"action": "camera_orbit",
 "params": {...}}` contra un catálogo cerrado de 26 acciones. Un modelo que
 alucine `import os; os.system(...)` no tiene por dónde entrar. Es también la
 razón de no depender de BlenderGPT, que sí genera y ejecuta scripts.
@@ -114,24 +114,24 @@ coordenadas esféricas. Así «gira 30 grados» es reproducible, el render coinc
 con lo que ves, y veinte giros seguidos no acumulan error.
 
 **Blender se queda abierto** entre órdenes y su token se persiste en
-`data/designer/bridge.json`. Si reinicias Nova con Blender abierto, retoma la
+`data/designer/bridge.json`. Si reinicias Flux con Blender abierto, retoma la
 misma sesión en vez de volver a abrirlo todo.
 
-**Un proyecto no es una sesión.** Una sesión de Nova dura horas; un diseño dura
-días. Por eso los proyectos viven en sus propias tablas y al arrancar Nova te
+**Un proyecto no es una sesión.** Una sesión de Flux dura horas; un diseño dura
+días. Por eso los proyectos viven en sus propias tablas y al arrancar Flux te
 ofrece seguir con el que dejaste a medias.
 
 **Nada se sobrescribe en silencio.** Si el archivo existe, se numera; para
 pisarlo hace falta confirmación explícita por el mismo canal que usa el resto
-de Nova.
+de Flux.
 
 ## Backend de imágenes
 
 El cliente habla **la API de AUTOMATIC1111** (`/sdapi/v1/txt2img`), que
 implementan también Forge, reForge y SD.Next. Si tienes tu WebUI abierto en el
-7860, Nova usa el tuyo con tus modelos.
+7860, Flux usa el tuyo con tus modelos.
 
-Si no responde, Nova levanta su propio servidor en el 7861 con esa misma API,
+Si no responde, Flux levanta su propio servidor en el 7861 con esa misma API,
 por `diffusers`. Existe porque **una instalación limpia de A1111 hoy no
 termina**: clona `Stability-AI/stablediffusion`, que ya no existe en GitHub
 (404). El contrato es idéntico, así que el día que arregles tu A1111 no hay que
@@ -175,7 +175,7 @@ Lo pesado devuelve `task_id`; el progreso se consulta en `/designer/tasks`.
 ./start_designer.sh --doctor    # estado de las diez etapas
 ```
 
-O desde la conversación: «Nova, ¿cómo está el diseñador?» (`nova_design` con
+O desde la conversación: «Flux, ¿cómo está el diseñador?» (`nova_design` con
 `action='status'`).
 
 Registros en `logs/`: `designer.log`, `blender.log`, `concept.log`,
@@ -200,4 +200,4 @@ Registros en `logs/`: `designer.log`, `blender.log`, `concept.log`,
 Si tocas `blender_bridge/addon_server.py` o `catalog.py`, **reinicia Blender**:
 el addon se carga al abrir el proceso, y un Blender que lleva horas abierto
 sigue ejecutando el código de cuando arrancó. Se cierra con
-`./start_designer.sh --stop` o pidiéndole a Nova que cierre Blender.
+`./start_designer.sh --stop` o pidiéndole a Flux que cierre Blender.

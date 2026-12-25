@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accesibilidad_descripcion">Permite que Nova toque, escriba y lea lo que hay en pantalla para ejecutar lo que le pides por voz. Nada de lo que ve sale del teléfono.</string>
+    <string name="accesibilidad_descripcion">Permite que Flux toque, escriba y lea lo que hay en pantalla para ejecutar lo que le pides por voz. Nada de lo que ve sale del teléfono.</string>
 </resources>

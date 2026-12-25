@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Arranca —o diagnostica— los servicios del Designer sin arrancar Nova entera.
+# Arranca —o diagnostica— los servicios del Designer sin arrancar Flux entera.
 #
 # Para qué sirve: probar el diseño 3D por su cuenta, dejar el generador de
 # imágenes precargado antes de una sesión larga, o averiguar por qué «diseña
@@ -34,7 +34,7 @@ for arg in "$@"; do
 done
 
 echo -e "${AZUL}══════════════════════════════════════════════════════════${NC}"
-echo -e "${AZUL}  NOVA DESIGNER${NC}"
+echo -e "${AZUL}  FLUX DESIGNER${NC}"
 echo -e "${AZUL}══════════════════════════════════════════════════════════${NC}"
 
 if [ "$ACCION" = "doctor" ]; then

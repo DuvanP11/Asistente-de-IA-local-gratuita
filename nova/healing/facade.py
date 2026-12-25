@@ -1,6 +1,6 @@
 """La puerta única del self-healing.
 
-Todo lo que Nova, el dashboard o `main.py` necesitan pasa por aquí. El resto
+Todo lo que Flux, el dashboard o `main.py` necesitan pasa por aquí. El resto
 del paquete es privado: si mañana el diagnóstico deja de ser una tabla de
 reglas y pasa a ser otra cosa, esta clase no cambia.
 

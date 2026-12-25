@@ -1,5 +1,5 @@
 """
-Memoria de Nova sobre un vault de Obsidian.
+Memoria de Flux sobre un vault de Obsidian.
 
 Sustituye a `memory/long_term.json` como fuente de verdad, manteniendo exacta
 la API que `main.py` ya usa (`load_memory`, `update_memory`,
@@ -31,7 +31,7 @@ Estructura dentro del vault
         Relaciones/…
         Deseos/…
         Notas/…
-        Papelera/…           lo que Nova "olvida" aterriza aquí, no se borra
+        Papelera/…           lo que Flux "olvida" aterriza aquí, no se borra
 
 Cada nota lleva frontmatter plano (sin dependencia de PyYAML):
 
@@ -51,7 +51,7 @@ archivos y no en un JSON opaco.
 Degradación
 -----------
 Si el vault no está accesible (carpeta movida, iCloud sin bajar, permisos),
-todo cae de vuelta a `memory/memory_manager.py` y Nova sigue funcionando con
+todo cae de vuelta a `memory/memory_manager.py` y Flux sigue funcionando con
 la memoria de antes. Una memoria rota no puede tumbar al asistente.
 """
 
@@ -86,7 +86,7 @@ CATEGORIES: dict[str, str] = {
 
 # Orden en que se rellena el prompt cuando el presupuesto aprieta. La
 # identidad va primero porque es lo que más se echa en falta al reiniciar:
-# sin ella Nova no sabe ni con quién habla.
+# sin ella Flux no sabe ni con quién habla.
 PROMPT_ORDER = ["identity", "preferences", "projects", "relationships", "wishes", "notes"]
 
 TRASH_DIR = "Papelera"
@@ -206,7 +206,7 @@ def load_memory() -> dict:
                 # La clave del frontmatter manda; si falta (nota creada a mano
                 # en Obsidian), se usa el nombre del archivo. Así una nota
                 # escrita por el usuario cuenta como recuerdo igual que las de
-                # Nova, que es justo lo que se busca al mover esto a un vault.
+                # Flux, que es justo lo que se busca al mover esto a un vault.
                 key = meta.get("clave") or path.stem
                 entry = {
                     "value": body,
@@ -232,7 +232,7 @@ def _write_entry(root: Path, category: str, key: str,
         try:
             meta, body = _parse_note(path.read_text(encoding="utf-8"))
             # La prioridad la fija el usuario desde Obsidian: si ya está
-            # puesta, un guardado de Nova no debe pisarla.
+            # puesta, un guardado de Flux no debe pisarla.
             existing_priority = meta.get("prioridad", priority).lower()
             if body == value.strip():
                 return False
@@ -328,7 +328,7 @@ def remember(key: str, value: str, category: str = "notes") -> str:
 def forget(key: str, category: str = "notes") -> str:
     """Mueve la nota a Papelera/. Nunca la borra del disco.
 
-    Nova puede equivocarse al decidir qué sobra, y en el JSON un olvido era
+    Flux puede equivocarse al decidir qué sobra, y en el JSON un olvido era
     irreversible. Aquí el archivo sigue ahí y se puede rescatar arrastrándolo
     de vuelta desde Obsidian.
     """
@@ -452,7 +452,7 @@ def format_memory_for_prompt(memory: dict | None) -> str:
         return ""
 
     if omitted:
-        # Que Nova sepa que hay más es importante: así puede buscarlo en vez
+        # Que Flux sepa que hay más es importante: así puede buscarlo en vez
         # de dar por hecho que no lo sabe.
         lines.append("")
         lines.append(f"(Hay {omitted} recuerdo(s) más en el vault que no caben aquí. "
@@ -464,11 +464,11 @@ def format_memory_for_prompt(memory: dict | None) -> str:
 # ── Índice MEMORY.md ──────────────────────────────────────────────────
 
 def _rebuild_index(root: Path) -> None:
-    """Regenera MEMORY.md: la portada del vault, para leerla tú, no Nova."""
+    """Regenera MEMORY.md: la portada del vault, para leerla tú, no Flux."""
     try:
         stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
         out = [
-            "# Memoria de Nova",
+            "# Memoria de Flux",
             "",
             "Índice generado automáticamente. **No lo edites**: se reescribe solo.",
             "Para cambiar un recuerdo, abre su nota y edítala; para que entre",
@@ -521,11 +521,11 @@ def rebuild_index() -> bool:
 
 # ── Respaldo automático al repo privado ───────────────────────────────
 #
-# Lo hace Nova y no un agente de launchd por una razón de macOS: TCC bloquea
+# Lo hace Flux y no un agente de launchd por una razón de macOS: TCC bloquea
 # a los agentes el acceso a ~/Documents y ~/Downloads, así que un LaunchAgent
 # no puede ni leer el script ni tocar el vault sin Acceso a Disco Completo —
 # que habría que concederle a /bin/bash, es decir, a cualquier script del
-# sistema. Nova ya tiene ese acceso porque la lanza el usuario.
+# sistema. Flux ya tiene ese acceso porque la lanza el usuario.
 #
 # Y encima el disparador es mejor: se respalda cuando la memoria cambia, que
 # es exactamente cuando hay algo que respaldar.
@@ -536,7 +536,7 @@ _sync_timer = None
 def _schedule_sync() -> None:
     """Programa un respaldo, agrupando los cambios seguidos en uno solo.
 
-    Nova suele guardar varias cosas en ráfaga (una conversación deja tres o
+    Flux suele guardar varias cosas en ráfaga (una conversación deja tres o
     cuatro recuerdos). Sin agrupar saldrían tres o cuatro commits de un
     segundo de diferencia y otros tantos push. El temporizador se reinicia con
     cada cambio: se sincroniza cuando la ráfaga para.
@@ -562,7 +562,7 @@ def _schedule_sync() -> None:
                     salida.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
                     salida.flush()
                     # Sin `check`: que falle el respaldo (sin red, conflicto)
-                    # no puede propagarse a Nova. El recuerdo ya está en disco;
+                    # no puede propagarse a Flux. El recuerdo ya está en disco;
                     # el respaldo se reintenta al siguiente cambio.
                     subprocess.run(
                         ["/bin/bash", str(script)],
@@ -576,7 +576,7 @@ def _schedule_sync() -> None:
             if _sync_timer is not None:
                 _sync_timer.cancel()
             _sync_timer = threading.Timer(settings.obsidian_autosync_delay, lanzar)
-            _sync_timer.daemon = True     # no impide que Nova cierre
+            _sync_timer.daemon = True     # no impide que Flux cierre
             _sync_timer.start()
     except Exception as exc:
         _log.debug("no pude programar el respaldo: %r", exc)

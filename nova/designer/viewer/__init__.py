@@ -4,7 +4,7 @@ Etapa 4 — que el usuario vea lo que acaba de pedir.
 Dos niveles, y el orden es el del pliego:
 
 1. **Captura del viewport tras cada acción.** Es lo obligatorio y lo que
-   convierte el módulo en conversacional de verdad: si Nova dice «hecho» sin
+   convierte el módulo en conversacional de verdad: si Flux dice «hecho» sin
    enseñar nada, el usuario tiene que ir a mirar a Blender. Cuesta unas
    décimas de segundo (`render.opengl`) y se hace en el mismo hilo del
    comando, porque encolarla haría que la imagen llegara después de la frase.
@@ -138,7 +138,7 @@ _VIEWER_TEMPLATE = """<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Nova — {titulo}</title>
+<title>Flux — {titulo}</title>
 <style>
   body {{ margin:0; background:#111; color:#eee;
           font-family:-apple-system,system-ui,sans-serif; overflow:hidden; }}
@@ -149,7 +149,7 @@ _VIEWER_TEMPLATE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="barra">{titulo} — visor local de Nova</div>
+<div id="barra">{titulo} — visor local de Flux</div>
 <div id="pista">Arrastra para girar · rueda para acercar</div>
 <script>{three}</script>
 <script>

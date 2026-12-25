@@ -1,8 +1,8 @@
 """
-Exporta el one-pager de Servicios de ByteNova a PDF y PNG.
+Exporta el one-pager de Servicios de Fluxa a PDF y PNG.
 
 Uso:  python export_onepager.py
-Salida:  <Escritorio>\\ByteNova\\ByteNova-Servicios.pdf  (y .png)
+Salida:  <Escritorio>\\Fluxa\\Fluxa-Servicios.pdf  (y .png)
 
 Re-ejecútalo cada vez que edites web/servicios_onepager.html.
 """
@@ -13,15 +13,15 @@ from playwright.sync_api import sync_playwright
 
 _BASE   = pathlib.Path(__file__).resolve().parent
 _SOURCE = _BASE / "web" / "servicios_onepager.html"
-_OUTDIR = pathlib.Path.home() / "Desktop" / "ByteNova"
+_OUTDIR = pathlib.Path.home() / "Desktop" / "Fluxa"
 
 
 def main() -> None:
     if not _SOURCE.exists():
         raise SystemExit(f"No existe {_SOURCE}")
     _OUTDIR.mkdir(parents=True, exist_ok=True)
-    pdf_path = _OUTDIR / "ByteNova-Servicios.pdf"
-    png_path = _OUTDIR / "ByteNova-Servicios.png"
+    pdf_path = _OUTDIR / "Fluxa-Servicios.pdf"
+    png_path = _OUTDIR / "Fluxa-Servicios.png"
 
     with sync_playwright() as p:
         browser = p.chromium.launch()

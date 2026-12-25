@@ -11,7 +11,7 @@ que cambien, fallarán. Por eso cada función:
   * nunca deja el navegador en un estado a medias.
 
 El primer uso de WhatsApp o Gmail requiere iniciar sesión a mano una vez.
-Como el perfil es persistente, la sesión se conserva entre reinicios de Nova
+Como el perfil es persistente, la sesión se conserva entre reinicios de Flux
 — que es justo el motivo de usar `launch_persistent_context`.
 """
 
@@ -77,7 +77,7 @@ def whatsapp_send(contact: str, message: str, *, profile: str = "default",
                     break
             if not logged:
                 return ("WhatsApp Web necesita que escanees el código QR. "
-                        "Está abierto en el navegador de Nova: escanéalo y "
+                        "Está abierto en el navegador de Flux: escanéalo y "
                         "vuelve a pedírmelo. La sesión queda guardada.")
 
         search = _first_visible(browser, _WA_SEARCH, timeout=10000)
@@ -125,7 +125,7 @@ def gmail_search(query: str, *, limit: int = 5, profile: str = "default") -> str
         if not browser.wait_for("table.F", timeout=15000):
             if "accounts.google.com" in browser.current_url():
                 return ("Gmail pide iniciar sesión. Está abierto en el "
-                        "navegador de Nova: entra una vez y la sesión queda guardada.")
+                        "navegador de Flux: entra una vez y la sesión queda guardada.")
             return "No pude leer la bandeja de Gmail (la interfaz cambió)."
 
         rows = browser.evaluate("""

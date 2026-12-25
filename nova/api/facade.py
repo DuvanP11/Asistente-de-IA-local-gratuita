@@ -1,11 +1,11 @@
 """
-Fachada de Nova: un objeto que reúne todas las capacidades nuevas.
+Fachada de Flux: un objeto que reúne todas las capacidades nuevas.
 
 Es la única clase que el código existente necesita conocer. Cada subsistema
 se construye **al primer uso**, no al crear la fachada: `get_nova()` cuesta
 microsegundos y no abre ni el navegador ni la base de datos ni carga el
 modelo. Eso importa porque `main.py` la instancia durante el arranque, y ahí
-cualquier segundo extra es un segundo de retraso antes de que Nova salude.
+cualquier segundo extra es un segundo de retraso antes de que Flux salude.
 
 Contrato de errores: los métodos de la fachada **devuelven texto**, no lanzan.
 Quien la llama suele ser una tool de voz que necesita algo que decir en alto;
@@ -74,7 +74,7 @@ class Nova:
 
             # 3. Memoria semántica (indexado inicial en segundo plano: leer
             #    y vectorizar la memoria entera puede tardar y no debe
-            #    retrasar el saludo de Nova).
+            #    retrasar el saludo de Flux).
             if self.settings.enable_memory:
                 try:
                     from nova.memory.semantic import get_semantic_memory
@@ -139,12 +139,12 @@ class Nova:
                     report["api"] = f"error: {exc}"
 
             self._started = True
-            _log.info("Nova modular lista: %s", report)
+            _log.info("Flux modular lista: %s", report)
             return report
 
     def shutdown(self, summary: str = "") -> None:
         """Cierre ordenado: vuelca estado, cierra sesión y suelta recursos."""
-        _log.info("Cerrando Nova modular…")
+        _log.info("Cerrando Flux modular…")
         for step, action in (
             ("estado", lambda: __import__(
                 "nova.persistence.state_store", fromlist=["get_state"]
@@ -255,7 +255,7 @@ class Nova:
     # ── Canales con la UI ─────────────────────────────────────────────
 
     def set_confirm_callback(self, callback: Callable[[str, str], bool]) -> None:
-        """Registra quién confirma las acciones peligrosas (la UI de Nova)."""
+        """Registra quién confirma las acciones peligrosas (la UI de Flux)."""
         self._confirm_callback = callback
         try:
             from nova.computer.executor import get_computer
@@ -369,7 +369,7 @@ class Nova:
 
     def doctor(self) -> str:
         """Diagnóstico legible. Lo primero que mirar cuando algo va raro."""
-        lines = ["═" * 58, "  NOVA — DIAGNÓSTICO", "═" * 58]
+        lines = ["═" * 58, "  FLUX — DIAGNÓSTICO", "═" * 58]
         info = self.status()
 
         llm = info.get("llm", {})

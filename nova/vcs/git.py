@@ -1,8 +1,8 @@
 """
-Capa Git segura para Nova.
+Capa Git segura para Flux.
 
 Es la única pieza de las cinco del pliego que no existía ya en el proyecto: un
-`grep` de comandos git sobre todo el repositorio devolvía cero. Nova sabía
+`grep` de comandos git sobre todo el repositorio devolvía cero. Flux sabía
 escribir código, ejecutarlo y corregirlo (`code_helper`, `dev_agent`,
 `code_loop`), pero no sabía versionarlo, así que cada corrección sobrescribía
 la anterior sin red.
@@ -14,11 +14,11 @@ comando falle sino que funcione demasiado bien sobre el repositorio
 equivocado:
 
 1. **Nunca fuera de las zonas permitidas.** Toda ruta pasa por
-   `nova.security`, igual que el resto de accesos a disco de Nova. Un
+   `nova.security`, igual que el resto de accesos a disco de Flux. Un
    `../../otro-proyecto` no llega a ejecutarse.
 
 2. **Nunca commit directo sobre la rama principal.** `main`, `master` y
-   `develop` están protegidas: si Nova va a tocar algo, primero crea una rama.
+   `develop` están protegidas: si Flux va a tocar algo, primero crea una rama.
    Es la diferencia entre «me equivoqué» y «me equivoqué y no puedo volver».
 
 3. **Nunca operaciones que destruyen trabajo sin confirmación.**
@@ -43,7 +43,7 @@ from nova.logging_setup import get_logger
 
 _log = get_logger("vcs")
 
-# Ramas sobre las que Nova nunca hace commit directo.
+# Ramas sobre las que Flux nunca hace commit directo.
 RAMAS_PROTEGIDAS = {"main", "master", "develop", "produccion", "production"}
 
 # Subcomandos que descartan trabajo sin posibilidad de recuperarlo.

@@ -1,4 +1,4 @@
-# PROJECT STATUS — NovaCode
+# PROJECT STATUS — FluxCode
 
 Actualizado: 2026-11-02 (fase 2 cerrada; fase 3 segura parcial)
 Responsable de esta evaluación: auditoría directa del repositorio (sin memoria de sesiones previas).
@@ -17,7 +17,7 @@ Lanzador instalado: `~/.local/bin/novacode` → `python -m nova.novacode.cli`.
 | Área | Estado | Evidencia |
 |---|---|---|
 | Suite completa | **565 passed, 0 failed, 114.89 s** | `.venv/bin/python -m pytest tests -q` |
-| Suite del núcleo NovaCode | **177 passed, 1.0 s** | `pytest tests/test_novacode.py tests/test_novacode_config.py tests/test_novacode_permissions.py tests/test_novacode_permisos_wiring.py -q` |
+| Suite del núcleo FluxCode | **177 passed, 1.0 s** | `pytest tests/test_novacode.py tests/test_novacode_config.py tests/test_novacode_permissions.py tests/test_novacode_permisos_wiring.py -q` |
 | Bucle agente | Funcional, tope 12 vueltas | `agent.py:33,103-166` |
 | Parser de protocolo | Funcional, tolerante | `protocol.py` + pruebas |
 | Herramientas | 11, de las cuales 4 mutan (`patch` incluido) | `tools.py` catálogo |
@@ -95,14 +95,14 @@ críticos. Corregidos y con prueba de regresión cada uno:
 - La detección de mayúsculas es heurística y el plegado es estado del proceso.
 - Con `NOVACODE_CONFIG_ENLACE=1` se acepta una config global enlazada; es
   opt-in explícito de una persona, no el comportamiento por defecto.
-- Si se abre NovaCode en `$HOME`, `.ssh` y `.aws` quedan dentro del proyecto.
+- Si se abre FluxCode en `$HOME`, `.ssh` y `.aws` quedan dentro del proyecto.
   `--resume` sí rechaza `$HOME` como raíz; la CLI no.
 - `ask` en la config de OpenCode (`needs_confirmation`) no se ejecuta: el
   `ejecutar` local ya pide confirmación propia.
 
 ## 3. Fuera del alcance del agente
 
-- `phone_bridge.py`, `start_phone_bridge.sh` — puente HTTP entre Nova y la app de
+- `phone_bridge.py`, `start_phone_bridge.sh` — puente HTTP entre Flux y la app de
   Android (`nova-phone/`). Servicio aparte, con su propio token.
 - `memory/long_term.json` y sus respaldos `*.bak.json` — memoria personal; no se
   versionan (`.gitignore`).
@@ -126,7 +126,7 @@ resumen y configuración sin editar Python. Estas cuatro brechas (P0) son las qu
 separan un agente de demostración de uno que se puede dejar trabajando.
 
 Comparar con OpenCode por número de funciones sería un error: OpenCode tiene TUI,
-servidor, MCP, LSP, plugins y subagentes porque es una plataforma. NovaCode es un
+servidor, MCP, LSP, plugins y subagentes porque es una plataforma. FluxCode es un
 CLI local-first; su ventaja es que las pruebas del núcleo cubren el flujo en menos de un
 segundo, y eso hay que conservarlo.
 

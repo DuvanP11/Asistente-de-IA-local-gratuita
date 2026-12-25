@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Los comandos de salud de Nova, desde la terminal.
+"""Los comandos de salud de Flux, desde la terminal.
 
-Nova se maneja por voz, así que los `/health` y `/diagnose` del pliego viven
+Flux se maneja por voz, así que los `/health` y `/diagnose` del pliego viven
 aquí: el modelo llega a lo mismo por la tool `nova_health`, y desde la
 terminal se llega por este script. Una sola implementación detrás
 (`nova.healing.facade`), dos puertas.
@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Salud de Nova.")
+    ap = argparse.ArgumentParser(description="Salud de Flux.")
     sub = ap.add_subparsers(dest="cmd")
 
     sub.add_parser("health", help="Health Score y estado por áreas")

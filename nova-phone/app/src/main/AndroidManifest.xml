@@ -34,7 +34,7 @@
     </queries>
 
     <application
-        android:label="Nova"
+        android:label="Flux"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
@@ -43,7 +43,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="Nova">
+            android:label="Flux">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -54,7 +54,7 @@
         <activity
             android:name=".AsistenteActivity"
             android:exported="true"
-            android:label="Nova"
+            android:label="Flux"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
             android:showWhenLocked="true"
@@ -73,11 +73,11 @@
                 android:resource="@android:drawable/ic_btn_speak_now" />
         </activity>
 
-        <!-- Lo que convierte a Nova en asistente elegible del sistema. -->
+        <!-- Lo que convierte a Flux en asistente elegible del sistema. -->
         <service
             android:name=".NovaVoiceService"
             android:exported="true"
-            android:label="Nova"
+            android:label="Flux"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
                 android:name="android.voice_interaction"
@@ -95,7 +95,7 @@
         <service
             android:name=".NovaRecognitionService"
             android:exported="true"
-            android:label="Nova"
+            android:label="Flux"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
@@ -114,7 +114,7 @@
         <service
             android:name=".ManosService"
             android:exported="true"
-            android:label="Nova"
+            android:label="Flux"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

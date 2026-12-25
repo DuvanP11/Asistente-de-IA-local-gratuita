@@ -1,18 +1,18 @@
 """
-Self-healing: que Nova sepa cómo está y por qué está así.
+Self-healing: que Flux sepa cómo está y por qué está así.
 
 Tres capas, cada una inútil sin la anterior:
 
 * **Health Monitor** (`health.py` + `probes.py`) — mide. Diecisiete sondas de
   solo lectura que responden a una pregunta que no es "¿el proceso vive?"
-  sino "¿puede Nova hacer su trabajo?". Un `main.py` colgado en estado
+  sino "¿puede Flux hacer su trabajo?". Un `main.py` colgado en estado
   uninterruptible aparece vivo en `pgrep` y no responde a nada.
 * **Diagnóstico** (`diagnosis.py`) — explica. Correlaciona sondas caídas con
   los logs y propone una causa con su confianza y su riesgo.
 * **Reparación** — arregla, y solo con acciones tipadas de un catálogo. Nunca
   ejecuta un comando que haya escrito el modelo.
 
-Todo el paquete es opcional: si falla al importarse, Nova arranca igual y lo
+Todo el paquete es opcional: si falla al importarse, Flux arranca igual y lo
 único que se pierde es saber cómo está. Ese aislamiento es deliberado — un
 sistema de autorreparación que impide arrancar es peor que no tenerlo.
 

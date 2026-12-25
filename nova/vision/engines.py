@@ -260,7 +260,7 @@ class DeepFaceEngine(FaceEngine):
 
     Requiere un entorno con TensorFlow (Python ≤ 3.13 a día de hoy). Se deja
     implementado y probado para que funcione en cuanto el entorno lo permita,
-    o si Nova se despliega en otra máquina.
+    o si Flux se despliega en otra máquina.
     """
 
     name = "deepface"
@@ -347,7 +347,7 @@ def get_engine(force: str | None = None) -> FaceEngine:
     """Motor único del proceso, construido al primer uso.
 
     Cargar el modelo cuesta cientos de MB de RAM: se hace una sola vez y solo
-    cuando de verdad se va a reconocer algo. Un Nova que nunca usa la cámara
+    cuando de verdad se va a reconocer algo. Un Flux que nunca usa la cámara
     no paga nada por que este módulo exista.
     """
     global _engine, _engine_error

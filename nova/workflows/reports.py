@@ -4,10 +4,10 @@ Generación de informes: PDF, DOCX y gráficos.
 Todas las dependencias son **opcionales y perezosas**. Si falta `reportlab`,
 `python-docx`, `pandas` o `matplotlib`, el método correspondiente devuelve un
 mensaje diciendo qué instalar, en vez de reventar el import del paquete
-entero. Es la diferencia entre "no puedo hacer PDF" y "Nova no arranca".
+entero. Es la diferencia entre "no puedo hacer PDF" y "Flux no arranca".
 
 Con matplotlib hay una trampa concreta: su backend por defecto intenta abrir
-una ventana. Dentro de Nova eso significa competir con el hilo de Qt de la
+una ventana. Dentro de Flux eso significa competir con el hilo de Qt de la
 UI y, en macOS, un crash duro. Por eso se fuerza el backend "Agg" (solo
 archivo) ANTES de importar pyplot.
 """
@@ -87,7 +87,7 @@ class ReportBuilder:
             story = [
                 Paragraph(_escape(title), styles["NovaTitle"]),
                 Paragraph(
-                    f"Generado por Nova · {datetime.now():%d/%m/%Y %H:%M}",
+                    f"Generado por Flux · {datetime.now():%d/%m/%Y %H:%M}",
                     styles["Italic"]),
                 Spacer(1, 0.6 * cm),
             ]
@@ -140,7 +140,7 @@ class ReportBuilder:
                 str(target), pagesize=LETTER,
                 leftMargin=2 * cm, rightMargin=2 * cm,
                 topMargin=2 * cm, bottomMargin=2 * cm,
-                title=title, author="Nova",
+                title=title, author="Flux",
             ).build(story)
 
             _log.info("PDF generado: %s", target)
@@ -171,7 +171,7 @@ class ReportBuilder:
             document = Document()
             document.add_heading(title, level=0)
             stamp = document.add_paragraph(
-                f"Generado por Nova · {datetime.now():%d/%m/%Y %H:%M}")
+                f"Generado por Flux · {datetime.now():%d/%m/%Y %H:%M}")
             stamp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             stamp.runs[0].italic = True
 

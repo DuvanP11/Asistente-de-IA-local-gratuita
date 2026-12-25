@@ -1,10 +1,10 @@
 """
-Designer: diseño 3D conversacional dentro de Nova.
+Designer: diseño 3D conversacional dentro de Flux.
 
 Se añade sin tocar nada de lo que ya había. El paquete se importa perezosamente
-desde la fachada (`nova.api.facade.Nova.designer`), sus tools llevan prefijo
+desde la fachada (`nova.api.facade.Flux.designer`), sus tools llevan prefijo
 propio y todo cuelga de interruptores en `.env`. Si este paquete falla al
-importar, Nova arranca igual y lo único que se pierde es el diseño 3D.
+importar, Flux arranca igual y lo único que se pierde es el diseño 3D.
 
 Mapa del módulo — cada carpeta es una etapa del pliego:
 
@@ -16,11 +16,11 @@ Mapa del módulo — cada carpeta es una etapa del pliego:
     history.py       etapa 5 — proyectos que sobreviven a los reinicios
     tasks.py         etapa 6 — cola de trabajo pesado en segundo plano
     paths.py         etapa 7 — rutas validadas, nada se sobrescribe solo
-    facade.py        la cara que ve el resto de Nova
+    facade.py        la cara que ve el resto de Flux
     tools.py         las tools que ve el modelo
 
 Los backends que necesitan torch (`backends/`) NO corren en el intérprete de
-Nova: viven en `DESIGNER_PYTHON`, un venv aparte, y se les habla por HTTP o
+Flux: viven en `DESIGNER_PYTHON`, un venv aparte, y se les habla por HTTP o
 por subproceso.
 """
 

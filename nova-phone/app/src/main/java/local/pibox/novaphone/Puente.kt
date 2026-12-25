@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Lo que Nova decidió que hay que hacer. */
+/** Lo que Flux decidió que hay que hacer. */
 data class Orden(val accion: String, val params: JSONObject, val decir: String)
 
 /**

@@ -19,7 +19,7 @@ import java.util.Locale
 
 /**
  * La cara del asistente. La abre el gesto del sistema (botón de encendido) o
- * el botón de prueba: escucha, le pregunta a Nova, ejecuta y contesta hablando.
+ * el botón de prueba: escucha, le pregunta a Flux, ejecuta y contesta hablando.
  */
 class AsistenteActivity : Activity(), RecognitionListener {
 
@@ -32,7 +32,7 @@ class AsistenteActivity : Activity(), RecognitionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setTitle("Nova")
+        setTitle("Flux")
 
         val caja = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -70,7 +70,7 @@ class AsistenteActivity : Activity(), RecognitionListener {
         when {
             !Ajustes.configurado(this) -> {
                 titulo.text = "Falta configurarme"
-                detalle.text = "Abre Nova y pon la dirección del Mac y el token."
+                detalle.text = "Abre Flux y pon la dirección del Mac y el token."
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
             }
@@ -138,7 +138,7 @@ class AsistenteActivity : Activity(), RecognitionListener {
     override fun onEndOfSpeech() { titulo.text = "Pensando…" }
     override fun onEvent(tipo: Int, datos: Bundle?) {}
 
-    // ---------------------------------------------------------------- Nova
+    // ---------------------------------------------------------------- Flux
 
     private fun preguntarANova(texto: String) {
         val url = Ajustes.url(this)
@@ -152,7 +152,7 @@ class AsistenteActivity : Activity(), RecognitionListener {
                     terminarCon(propia.ifEmpty { orden.decir.ifEmpty { "Listo." } })
                 }
             } catch (e: Exception) {
-                runOnUiThread { terminarCon("No pude hablar con Nova: ${e.message}") }
+                runOnUiThread { terminarCon("No pude hablar con Flux: ${e.message}") }
             }
         }.start()
     }

@@ -50,7 +50,7 @@ _confirm_lock = threading.Lock()
 def set_confirm_callback(callback: Callable[[str, str], bool] | None) -> None:
     """Instala el canal por el que se pregunta antes de sobrescribir.
 
-    Es el mismo que usa `nova.computer.executor`: la UI de Nova, o la consola
+    Es el mismo que usa `nova.computer.executor`: la UI de Flux, o la consola
     si no hay UI. Sin canal, sobrescribir se **niega** — que es el
     comportamiento seguro y el que ya sigue el resto del proyecto.
     """
@@ -151,7 +151,7 @@ def export_path(raw: str | Path, *, overwrite: bool = False) -> Path:
     """Destino ELEGIDO POR EL USUARIO, fuera del workspace.
 
     Aquí sí puede ser el Escritorio o Documentos, pero pasa por las mismas
-    guardas que el resto de Nova: `check_path` decide si la zona es válida y
+    guardas que el resto de Flux: `check_path` decide si la zona es válida y
     la sobrescritura se confirma.
     """
     from nova.security import check_path, resolve_path, SecurityError
@@ -198,7 +198,7 @@ def is_inside_workspace(path: str | Path) -> bool:
 
 def track_temp(path: str | Path, purpose: str = "designer",
                ttl_seconds: int = 86400) -> None:
-    """Apunta un intermedio para que la limpieza de Nova lo barra luego.
+    """Apunta un intermedio para que la limpieza de Flux lo barra luego.
 
     Los `.png` que TripoSR usa como entrada, los `.blend` de trabajo y los
     volcados de escena son exactamente los «archivos temporales huérfanos»

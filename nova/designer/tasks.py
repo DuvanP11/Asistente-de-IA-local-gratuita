@@ -3,7 +3,7 @@ Cola de tareas del Designer: lo pesado nunca corre en el hilo que habla.
 
 Por qué hace falta. Generar cuatro conceptos con Stable Diffusion son 40–120 s
 en CPU; convertir una imagen en malla con TripoSR, otro tanto; un render con
-Cycles, minutos. Si eso ocurre en el hilo de la sesión de voz, Nova se queda
+Cycles, minutos. Si eso ocurre en el hilo de la sesión de voz, Flux se queda
 muda y el usuario cree que se colgó. Aquí se encola, se responde al momento
 («voy con ello») y el resultado llega cuando llega.
 
@@ -14,7 +14,7 @@ Decisiones:
   seguidas y además dejan sin CPU al audio en tiempo real de la conversación,
   que es el bug que ya se arregló una vez con la cámara.
 
-* **El estado vive en SQLite**, en la misma tabla `tasks` que ya usa Nova para
+* **El estado vive en SQLite**, en la misma tabla `tasks` que ya usa Flux para
   la recuperación de sesión. Así una tarea a medias aparece sola en el «tenías
   esto pendiente» del arranque siguiente, sin escribir nada nuevo para ello.
 
@@ -82,7 +82,7 @@ class Task:
         return self.status in (DONE, ERROR, CANCELED)
 
     def describe(self) -> str:
-        """Cómo lo cuenta Nova en voz alta."""
+        """Cómo lo cuenta Flux en voz alta."""
         estado = ESTADO_ES.get(self.status, self.status)
         if self.status == RUNNING:
             paso = f" — {self.step}" if self.step else ""

@@ -529,7 +529,7 @@ def register_person(name: str, images: list | Any) -> dict:
 def search_face(image: Any, database: Any = None, top_k: int = 3) -> dict:
     """`database` se acepta por compatibilidad con la firma del pliego.
 
-    La base es siempre la de Nova (`data/faces/` + SQLite). Si se pasa una
+    La base es siempre la de Flux (`data/faces/` + SQLite). Si se pasa una
     carpeta distinta, se indexa antes de buscar.
     """
     reconocedor = get_recognizer()

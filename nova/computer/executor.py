@@ -9,7 +9,7 @@ guardas de `nova.security`. Razones concretas:
 * Open Interpreter arrastra dependencias que chocan con las del proyecto.
 * Ejecuta lo que decide un modelo, y aquí la política de confirmación tiene
   que ser nuestra, no suya.
-* Si no está instalado, con el motor nativo Nova conserva la capacidad entera.
+* Si no está instalado, con el motor nativo Flux conserva la capacidad entera.
 
 Todo lo que se ejecuta pasa por tres filtros, en este orden:
   1. `sanitize_command` — normaliza y quita caracteres de control.
@@ -83,7 +83,7 @@ class ExecResult:
 
 
 class ComputerController:
-    """Puerta única de Nova hacia la shell, Python y el sistema de archivos."""
+    """Puerta única de Flux hacia la shell, Python y el sistema de archivos."""
 
     def __init__(self, confirm_callback: Callable[[str, str], bool] | None = None):
         from nova.settings import get_settings
@@ -137,7 +137,7 @@ class ComputerController:
                     blocked_reason=f"sin confirmación del usuario ({verdict.reason})")
 
         # cwd por defecto: el workspace, no el directorio actual del proceso.
-        # Así un comando relativo no toca por accidente el código de Nova.
+        # Así un comando relativo no toca por accidente el código de Flux.
         if cwd is None:
             work_dir = self._settings.workspace_dir
         else:
@@ -226,7 +226,7 @@ class ComputerController:
             _log.debug("kill: %r", exc)
 
     def kill_all(self) -> int:
-        """Mata todo lo que Nova haya lanzado. Para el cierre ordenado."""
+        """Mata todo lo que Flux haya lanzado. Para el cierre ordenado."""
         with self._lock:
             processes = list(self._processes)
         for process in processes:
@@ -242,7 +242,7 @@ class ComputerController:
                    keep_file: bool = False) -> ExecResult:
         """Ejecuta código Python en un proceso aparte.
 
-        Nunca con `exec()` en el proceso de Nova: un `sys.exit()`, un bucle
+        Nunca con `exec()` en el proceso de Flux: un `sys.exit()`, un bucle
         infinito o una fuga de memoria en el código generado se llevarían por
         delante al asistente entero. Un subproceso se puede matar.
         """
@@ -259,7 +259,7 @@ class ComputerController:
                 fh.write(code)
 
             # El intérprete del venv, no el del sistema: si no, el código
-            # generado no ve las dependencias que Nova sí tiene.
+            # generado no ve las dependencias que Flux sí tiene.
             python = sys.executable or "python3"
             result = self.run_shell(
                 f'{_q(python)} {_q(temp_path)}',
@@ -283,7 +283,7 @@ class ComputerController:
                     _log.debug("no pude borrar %s: %r", temp_path, exc)
 
     def install_package(self, package: str, confirmed: bool = False) -> ExecResult:
-        """Instala una dependencia en el venv de Nova (con confirmación)."""
+        """Instala una dependencia en el venv de Flux (con confirmación)."""
         import re
         # Solo nombre de paquete con extras y versión: nada de `; rm -rf`.
         if not re.fullmatch(r"[A-Za-z0-9._\-]+(\[[A-Za-z0-9,_\-]+\])?"
@@ -504,7 +504,7 @@ class ComputerController:
         from nova.brain.router import get_router
 
         system = (
-            f"Eres el módulo de control de un {_OS} para el asistente Nova. "
+            f"Eres el módulo de control de un {_OS} para el asistente Flux. "
             "Traduces la petición del usuario a UN comando de shell. "
             "Respondes SOLO con el comando, sin explicaciones, sin ```. "
             "Si la petición es destructiva o no se puede resolver con un "

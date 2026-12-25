@@ -1,5 +1,5 @@
 """
-Estado vivo de Nova con autoguardado y checkpoints.
+Estado vivo de Flux con autoguardado y checkpoints.
 
 Cómo funciona: el estado se mantiene en un diccionario en memoria (lecturas
 instantáneas, sin tocar disco) y un hilo de fondo lo vuelca a SQLite cada

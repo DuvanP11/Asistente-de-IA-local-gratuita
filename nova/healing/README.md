@@ -1,9 +1,9 @@
 # nova/healing — autodiagnóstico y reparación
 
-Nova mide su propio estado, diagnostica lo que falla, propone una
+Flux mide su propio estado, diagnostica lo que falla, propone una
 reparación, la prueba y la revierte si empeora las cosas.
 
-El paquete es **opcional**: si falla al importarse, Nova arranca igual y lo
+El paquete es **opcional**: si falla al importarse, Flux arranca igual y lo
 único que se pierde es saber cómo está. Igual que `nova/designer`.
 
 ## El ciclo
@@ -28,7 +28,7 @@ Cada flecha puede negarse a avanzar, y ahí está casi todo el valor.
 | `breaker.py` | Circuit breaker persistido |
 | `repair.py` | El orquestador del ciclo |
 | `sandbox.py` | Copia desechable del código para probar parches |
-| `selfmod.py` | Nova lee su código y **propone** parches probados |
+| `selfmod.py` | Flux lee su código y **propone** parches probados |
 | `audit.py` | JSONL por día en `logs/self_healing/` |
 
 ## Las tres decisiones que sostienen todo
@@ -83,14 +83,14 @@ En el navegador: `/health?token=…` del dashboard.
 - Una sonda **no escribe nada** y devuelve `UNKNOWN` si no puede medir.
   `UNKNOWN` no es `CRITICAL`: no medir no es medir mal.
 - No uses `importlib.util.find_spec()` en una sonda. Toma el lock del módulo
-  y, corriendo en el pool de hilos mientras Nova importa, provoca un
+  y, corriendo en el pool de hilos mientras Flux importa, provoca un
   `_DeadlockError`. Para comprobar un módulo: leer y `compile()`. Para un
   paquete: `importlib.metadata.distributions()`.
 - Una reparación declara en `planificar()` lo que va a tocar, y no toca nada
   más. Si su efecto se regenera solo, ponle `respaldar=False`.
 - Toda reparación de riesgo `HIGH` lleva `siempre_confirmar=True`.
 - En los tests, usa el fixture `temp_home`. Sin él, el test escribe en el
-  ledger y los backups reales de Nova.
+  ledger y los backups reales de Flux.
 
 ## Referencias
 

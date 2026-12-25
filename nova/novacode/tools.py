@@ -1,8 +1,8 @@
-"""Las herramientas del agente. Lo único que NovaCode sabe hacer.
+"""Las herramientas del agente. Lo único que FluxCode sabe hacer.
 
 El catálogo es cerrado a propósito, igual que en `nova/healing/catalog.py`:
 el modelo elige un nombre de esta tabla y unos argumentos, no escribe la
-acción. Si mañana hace falta que NovaCode sepa algo nuevo, se añade aquí y
+acción. Si mañana hace falta que FluxCode sepa algo nuevo, se añade aquí y
 se revisa aquí.
 
 Cada herramienta declara si **muta** algo. Esa bandera es la que decide si
@@ -835,7 +835,7 @@ class _PreviewHandler(BaseHTTPRequestHandler):
             nombre = entrada.name + ("/" if entrada.is_dir() else "")
             enlaces.append(f'<li><a href="{html.escape(base + entrada.name)}">'
                            f"{html.escape(nombre)}</a></li>")
-        datos = ("<!doctype html><meta charset=utf-8><title>NovaCode preview</title>"
+        datos = ("<!doctype html><meta charset=utf-8><title>FluxCode preview</title>"
                  + "<ul>" + "".join(enlaces) + "</ul>").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")

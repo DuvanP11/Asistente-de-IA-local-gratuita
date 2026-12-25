@@ -1,6 +1,6 @@
-# Preview web local de NovaCode
+# Preview web local de FluxCode
 
-NovaCode puede servir temporalmente un archivo o una carpeta del proyecto con
+FluxCode puede servir temporalmente un archivo o una carpeta del proyecto con
 la herramienta `preview` o el comando `/preview`.
 
 - Solo escucha en la interfaz loopback (`127.0.0.1`), con URL `localhost`.
@@ -13,4 +13,4 @@ la herramienta `preview` o el comando `/preview`.
 
 Esto **no** publica el proyecto. Los túneles públicos (por ejemplo,
 ngrok/cloudflared) están fuera de alcance y requieren autorización explícita
-del usuario y un proveedor instalado; NovaCode no los ejecuta automáticamente.
+del usuario y un proveedor instalado; FluxCode no los ejecuta automáticamente.

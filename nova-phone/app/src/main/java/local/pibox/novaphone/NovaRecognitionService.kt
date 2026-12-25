@@ -6,7 +6,7 @@ import android.speech.SpeechRecognizer
 
 /**
  * Obligatorio por metadata: un VoiceInteractionService debe declarar un
- * servicio de reconocimiento. Nova no reemplaza al dictado del sistema —usa el
+ * servicio de reconocimiento. Flux no reemplaza al dictado del sistema —usa el
  * de Android—, así que este solo existe para satisfacer al framework.
  */
 class NovaRecognitionService : RecognitionService() {

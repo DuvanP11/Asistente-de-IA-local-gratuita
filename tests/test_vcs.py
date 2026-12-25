@@ -2,7 +2,7 @@
 Pruebas de la capa Git.
 
 El foco está en las guardas, no en que `git commit` funcione: eso lo garantiza
-git. Lo que hay que demostrar es que Nova NO puede saltarse las cuatro reglas,
+git. Lo que hay que demostrar es que Flux NO puede saltarse las cuatro reglas,
 porque el riesgo de esta capa no es que un comando falle sino que se ejecute
 perfectamente sobre el repositorio equivocado.
 """
@@ -22,7 +22,7 @@ def _git(ruta, *args):
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    """Repo de usar y tirar, dentro de una zona que Nova tiene permitida."""
+    """Repo de usar y tirar, dentro de una zona que Flux tiene permitida."""
     import nova.security as security
 
     ruta = tmp_path / "proyecto"

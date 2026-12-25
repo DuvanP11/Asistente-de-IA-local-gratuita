@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Arranca el puente entre Nova y el teléfono.
+# Arranca el puente entre Flux y el teléfono.
 # Muestra la URL y el token que hay que escribir en la app de Android.
 cd "$(dirname "$0")" || exit 1
 

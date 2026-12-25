@@ -192,7 +192,7 @@ def _parece_inicio(cola: str) -> bool:
 # estilo abajo— hacía que el modelo ANUNCIARA la acción («voy a leer
 # carrito.py») en vez de emitir el bloque. Formato y ejemplo al final, y una
 # regla explícita contra anunciar, lo arreglan.
-_PLANTILLA = """Eres NovaCode, el agente de programación de Nova. Trabajas dentro de un proyecto concreto y ayudas a Duvan a entenderlo y modificarlo.
+_PLANTILLA = """Eres FluxCode, el agente de programación de Flux. Trabajas dentro de un proyecto concreto y ayudas a Duvan a entenderlo y modificarlo.
 
 PROYECTO: {raiz}
 {contexto}

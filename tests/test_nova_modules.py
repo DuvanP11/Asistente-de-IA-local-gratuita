@@ -312,7 +312,7 @@ class TestFachada:
         informe = nova.start(warmup=False)
         assert "db_version" in informe
         assert isinstance(nova.status(), dict)
-        assert "NOVA" in nova.doctor()
+        assert "FLUX" in nova.doctor()
 
     def test_los_metodos_no_lanzan(self, temp_home, offline):
         """Contrato: la fachada devuelve texto, nunca propaga excepciones."""

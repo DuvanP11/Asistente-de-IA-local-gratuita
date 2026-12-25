@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# Instala los backends del módulo Designer de Nova.
+# Instala los backends del módulo Designer de Flux.
 #
-# Lo que NO hace, y es deliberado: tocar el entorno de Nova. Todo lo pesado
+# Lo que NO hace, y es deliberado: tocar el entorno de Flux. Todo lo pesado
 # —torch, diffusers, TripoSR— va a ~/.nova-designer, en un intérprete propio.
-# El venv de Nova sigue siendo el que era; si mañana borras ~/.nova-designer,
-# Nova arranca igual y solo pierde el diseño 3D.
+# El venv de Flux sigue siendo el que era; si mañana borras ~/.nova-designer,
+# Flux arranca igual y solo pierde el diseño 3D.
 #
 # Es idempotente: puedes ejecutarlo varias veces y solo hace lo que falte.
 #
@@ -37,7 +37,7 @@ aviso() { echo -e "  ${AMARILLO}!${NC} $1"; }
 error() { echo -e "  ${ROJO}✗${NC} $1"; }
 
 echo -e "${AZUL}══════════════════════════════════════════════════════════${NC}"
-echo -e "${AZUL}  NOVA DESIGNER — instalación de backends${NC}"
+echo -e "${AZUL}  FLUX DESIGNER — instalación de backends${NC}"
 echo -e "${AZUL}══════════════════════════════════════════════════════════${NC}"
 echo -e "${GRIS}  Todo va a $BASE (fuera del proyecto)${NC}"
 

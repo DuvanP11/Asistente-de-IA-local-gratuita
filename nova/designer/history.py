@@ -1,11 +1,11 @@
 """
-Proyectos de diseño: lo que sobrevive a cerrar Nova.
+Proyectos de diseño: lo que sobrevive a cerrar Flux.
 
 Un **proyecto** es el objeto que se está diseñando — «el soporte para
 persianas» — con su brief, sus conceptos, su malla, su escena de Blender y el
-historial de órdenes. Deliberadamente NO es lo mismo que una sesión de Nova:
+historial de órdenes. Deliberadamente NO es lo mismo que una sesión de Flux:
 una sesión es un arranque del programa y dura horas; un diseño dura días y
-atraviesa varios arranques. Atarlos habría hecho que cerrar Nova perdiera el
+atraviesa varios arranques. Atarlos habría hecho que cerrar Flux perdiera el
 proyecto, que es justo lo que pedía evitar la etapa 5.
 
 Qué se guarda y qué no:
@@ -96,7 +96,7 @@ class Project:
         return (time.time() - self.updated_at) / 3600.0 if self.updated_at else 0.0
 
     def describe(self) -> str:
-        """Resumen en una frase, para que Nova lo diga al retomar."""
+        """Resumen en una frase, para que Flux lo diga al retomar."""
         partes = [f"«{self.name}»"]
         conceptos = len(self.concepts())
         if conceptos:
@@ -287,7 +287,7 @@ class ProjectStore:
 
         Si no hay uno marcado en esta ejecución, se toma el activo más
         reciente: es lo que hace que «gíralo 45 grados» siga funcionando tras
-        reiniciar Nova sin tener que decir de qué proyecto se habla.
+        reiniciar Flux sin tener que decir de qué proyecto se habla.
         """
         with self._lock:
             if self._current_id:

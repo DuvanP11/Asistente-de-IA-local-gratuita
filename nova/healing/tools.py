@@ -20,7 +20,7 @@ HEALING_TOOL_DECLARATIONS = [
     {
         "name": "nova_health",
         "description": (
-            "Estado de salud de la propia Nova y diagnóstico de sus fallos. "
+            "Estado de salud de la propia Flux y diagnóstico de sus fallos. "
             "Acciones: 'check' (mide todo y da el Health Score), 'diagnose' "
             "(qué está fallando, por qué, con qué confianza y qué lo "
             "arreglaría), 'report' (informe completo para revisar), "
@@ -81,7 +81,7 @@ def _ejecutar(name: str, args: dict) -> str:
         return historial()
 
     if accion in ("repair", "reparar", "arreglar"):
-        # confirmado=False siempre: Nova no puede autoconcederse permiso
+        # confirmado=False siempre: Flux no puede autoconcederse permiso
         # llamando a su propia tool. Lo que autoriza es el .env, y para lo
         # que no, hace falta una persona en la terminal.
         return healing.reparar_texto(str(args.get("firma") or ""),
@@ -107,7 +107,7 @@ def informe_completo() -> str:
     informe = healing.health()
     monitor = get_monitor()
 
-    lineas = ["═" * 58, "  NOVA — INFORME DE SISTEMA", "═" * 58, ""]
+    lineas = ["═" * 58, "  FLUX — INFORME DE SISTEMA", "═" * 58, ""]
     lineas.append(f"HEALTH SCORE: {informe.score}%   ({informe.estado})")
     lineas.append(f"Tendencia: {monitor.tendencia()} · "
                   f"{len(informe.checks)} sondas en {informe.duracion_ms:.0f} ms")

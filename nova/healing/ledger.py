@@ -1,4 +1,4 @@
-"""Memoria de incidentes: qué le pasó a Nova y qué funcionó aquella vez.
+"""Memoria de incidentes: qué le pasó a Flux y qué funcionó aquella vez.
 
 La idea, tomada de la base de fixes conocidos de `self-healing-agents`: la
 segunda vez que ocurre un fallo no hay que diagnosticarlo desde cero. Si

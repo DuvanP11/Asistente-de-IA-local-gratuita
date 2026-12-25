@@ -1,4 +1,4 @@
-"""Contexto de pantalla en macOS para Nova.
+"""Contexto de pantalla en macOS para Flux.
 
 Responde "¿dónde estoy?", "¿qué pestaña tengo abierta?", "¿qué app estoy
 usando?" SIN capturar imagen ni gastar tokens de visión.
@@ -130,7 +130,7 @@ def mac_context(detalle: str = "resumen") -> str:
     if len(ctx) == 1 and ctx.get("app_activa") == "desconocida":
         ctx["aviso"] = ("No pude leer el contexto. Probablemente falta el permiso "
                         "de Automatización: Ajustes → Privacidad y seguridad → "
-                        "Automatización, habilita Nova para System Events.")
+                        "Automatización, habilita Flux para System Events.")
 
     return json.dumps(ctx, ensure_ascii=False, indent=2)
 

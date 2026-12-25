@@ -20,7 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Configuración: dónde está Nova, permisos, rol de asistente y palabra clave. */
+/** Configuración: dónde está Flux, permisos, rol de asistente y palabra clave. */
 class MainActivity : Activity() {
 
     private lateinit var campoUrl: EditText
@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         caja.addView(TextView(this).apply {
             // Visible a propósito: es la forma rápida de saber si la instalación
             // quedó en la versión nueva o en la vieja.
-            text = "Nova en tu teléfono  ·  v$version"
+            text = "Flux en tu teléfono  ·  v$version"
             textSize = 24f
             setPadding(0, 0, 0, 8)
         })
@@ -187,7 +187,7 @@ class MainActivity : Activity() {
     /** Algunos fabricantes esconden el selector; se prueban las pantallas en orden. */
     private fun planB() {
         estado.setTextColor(Color.GRAY)
-        estado.text = "Busca «Asistente digital» o «Aplicación de asistencia» y elige Nova.\n" +
+        estado.text = "Busca «Asistente digital» o «Aplicación de asistencia» y elige Flux.\n" +
                 "Si ahí solo aparece Google, hay que ponerlo por cable desde el Mac (te digo cómo)."
         val intentos = listOf(
             "android.settings.MANAGE_DEFAULT_APPS_SETTINGS",
@@ -226,7 +226,7 @@ class MainActivity : Activity() {
             return
         }
         estado.setTextColor(Color.GRAY)
-        estado.text = "Busca «Nova» en la lista (a veces está en «Apps instaladas» " +
+        estado.text = "Busca «Flux» en la lista (a veces está en «Apps instaladas» " +
                 "o «Servicios descargados») y actívala."
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }

@@ -1,19 +1,19 @@
-# NovaCode
+# FluxCode
 
-El agente de programación de Nova, en la terminal. Como Claude Code, pero
+El agente de programación de Flux, en la terminal. Como Claude Code, pero
 sobre el modelo local.
 
 ```bash
-./novacode                      # sobre la carpeta actual
-./novacode ~/dev/mi-proyecto
-./novacode -p "¿dónde se valida el token?"    # una pregunta y sale
-./novacode -c                   # retoma la última sesión de este proyecto
-./novacode --auto               # sin preguntar (con el git limpio)
+./fluxcode                      # sobre la carpeta actual
+./fluxcode ~/dev/mi-proyecto
+./fluxcode -p "¿dónde se valida el token?"    # una pregunta y sale
+./fluxcode -c                   # retoma la última sesión de este proyecto
+./fluxcode --auto               # sin preguntar (con el git limpio)
 ```
 
 ## Por qué existe
 
-Nova ya sabía escribir código (`nova/workflows/code_loop.py`), buscarlo
+Flux ya sabía escribir código (`nova/workflows/code_loop.py`), buscarlo
 (`nova/code/index.py`), ejecutarlo con guardas (`nova/computer`) y manejar
 git (`nova/vcs`). Lo que faltaba era la **conversación** que ata todo eso:
 pedir algo en una frase, ver qué mira el agente, aprobar cada cambio con su

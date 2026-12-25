@@ -1,4 +1,4 @@
-"""Persistencia de Nova: SQLite para estado, checkpoints y sesiones."""
+"""Persistencia de Flux: SQLite para estado, checkpoints y sesiones."""
 
 from nova.persistence.db import get_db, Database
 from nova.persistence.state_store import get_state, StateStore

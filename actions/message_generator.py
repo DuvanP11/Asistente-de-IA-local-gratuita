@@ -1,5 +1,5 @@
 """
-ByteNova — generador de mensajes de prospección para LinkedIn.
+Fluxa — generador de mensajes de prospección para LinkedIn.
 
 Dado un prospecto (nombre, empresa, cargo), produce los 3 mensajes del plan de
 90 días, personalizados con Gemini:

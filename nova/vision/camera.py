@@ -9,7 +9,7 @@ Estructura: **dos hilos**, no uno.
                 reconocedor.
 
 Separarlos importa. El reconocimiento tarda ~150 ms; si se hiciera en el hilo
-de captura, el búfer del driver se llenaría de fotogramas viejos y Nova
+de captura, el búfer del driver se llenaría de fotogramas viejos y Flux
 acabaría reconociendo a quien estaba delante hace diez segundos. Con dos
 hilos, la captura siempre va al día y el análisis simplemente se salta los
 fotogramas que no le da tiempo a mirar.
@@ -236,7 +236,7 @@ class CameraStream:
                 self._last_error = (
                     f"la cámara {self._index} no se abre. En macOS, revisa "
                     f"Ajustes → Privacidad y seguridad → Cámara y autoriza la "
-                    f"aplicación desde la que lanzas Nova (Terminal, iTerm…)."
+                    f"aplicación desde la que lanzas Flux (Terminal, iTerm…)."
                 )
                 _log.warning(self._last_error)
                 return False
@@ -347,7 +347,7 @@ class CameraStream:
         Reconocer cuesta CPU varias veces por segundo, y esa CPU es la misma
         que necesita el audio en tiempo real de la conversación. Dejar la
         cámara encendida tras un simple "¿quién está delante?" hacía que la
-        sesión de voz se cortara y Nova se reconectara una y otra vez.
+        sesión de voz se cortara y Flux se reconectara una y otra vez.
         """
         limite = self._settings.camera_idle_timeout
         while not self._stop.wait(2.0):

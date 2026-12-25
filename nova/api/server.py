@@ -1,5 +1,5 @@
 """
-API HTTP local de Nova.
+API HTTP local de Flux.
 
 Expone las capacidades del paquete modular a otros programas del equipo.
 Se apaga por defecto (`ENABLE_API=false`): abrir un puerto es una decisión
@@ -11,7 +11,7 @@ que se toma a propósito, no algo que aparezca solo tras una actualización.
 * exige un token (cabecera `X-Nova-Token` o `?token=`) que se genera al
   arrancar si no se fijó uno, y se compara con `secrets.compare_digest` para
   no filtrar información por el tiempo de respuesta;
-* `/execute` pasa por las mismas guardas que el resto de Nova — comandos
+* `/execute` pasa por las mismas guardas que el resto de Flux — comandos
   destructivos bloqueados, sandbox de rutas, timeout;
 * las acciones que necesitarían confirmación se **rechazan**, no se ejecutan:
   al otro lado de HTTP no hay nadie a quien preguntar.
@@ -64,9 +64,9 @@ def build_app():
     from nova.api.facade import get_nova
 
     app = FastAPI(
-        title="Nova API local",
+        title="Flux API local",
         version="1.0.0",
-        description="Acceso local a las capacidades de Nova. Solo 127.0.0.1.",
+        description="Acceso local a las capacidades de Flux. Solo 127.0.0.1.",
         docs_url="/docs",
     )
 
@@ -142,8 +142,8 @@ def build_app():
         nova = get_nova()
 
         def _think():
-            # Se le da a la respuesta el contexto que Nova ya recuerda: sin
-            # esto, la API sería un modelo pelado y no "Nova".
+            # Se le da a la respuesta el contexto que Flux ya recuerda: sin
+            # esto, la API sería un modelo pelado y no "Flux".
             contexto = nova.memory_context(body.message, max_chars=800)
             sistema = body.system or ""
             if contexto:

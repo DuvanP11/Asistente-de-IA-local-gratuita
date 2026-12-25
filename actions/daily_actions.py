@@ -1,5 +1,5 @@
 """
-ByteNova — resumen de acciones del día para la voz de JARVIS.
+Fluxa — resumen de acciones del día para la voz de JARVIS.
 
 Envuelve web.portal_store.compute_actions() en un texto que JARVIS lee con su
 tono de mayordomo durante la rutina matinal, para que el señor sepa qué hacer
@@ -14,7 +14,7 @@ def daily_actions(parameters: dict | None = None, **_) -> str:
         from web.portal_store import compute_actions
         data = compute_actions()
     except Exception as exc:
-        return f"No pude consultar las acciones de ByteNova, señor. Detalle: {exc!r}"
+        return f"No pude consultar las acciones de Fluxa, señor. Detalle: {exc!r}"
 
     actions = data.get("actions", [])
 
@@ -32,7 +32,7 @@ def daily_actions(parameters: dict | None = None, **_) -> str:
         cola_msg = ""
 
     if not actions:
-        base = ("Sin acciones pendientes en ByteNova por ahora, señor. "
+        base = ("Sin acciones pendientes en Fluxa por ahora, señor. "
                 "En cuanto registre prospectos en el portal, le iré indicando los pasos del día.")
         return base + (f"\n- {cola_msg}" if cola_msg else "")
 
@@ -50,7 +50,7 @@ def daily_actions(parameters: dict | None = None, **_) -> str:
     if cola_msg:
         lines.append(cola_msg)
 
-    return ("Acciones de ByteNova para hoy, señor:\n"
+    return ("Acciones de Fluxa para hoy, señor:\n"
             + "\n".join(f"- {l}" for l in lines if l))
 
 

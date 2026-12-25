@@ -1,8 +1,8 @@
 """
 Sesiones recuperables: la respuesta a "¿deseas continuar la tarea anterior?".
 
-Modelo mental: una **sesión** es un arranque de Nova. Guarda su conversación,
-sus tareas y sus archivos temporales. Cuando Nova arranca:
+Modelo mental: una **sesión** es un arranque de Flux. Guarda su conversación,
+sus tareas y sus archivos temporales. Cuando Flux arranca:
 
 1. Busca la última sesión que quedó marcada `active` (o sea: que no cerró bien).
 2. Si es reciente (< SESSION_STALE_HOURS) y tiene algo que retomar, la ofrece.
@@ -50,7 +50,7 @@ class RecoverableSession:
         return bool(self.pending_tasks or self.last_messages)
 
     def describe(self) -> str:
-        """Frase corta para que Nova la diga en voz alta."""
+        """Frase corta para que Flux la diga en voz alta."""
         parts = []
         if self.pending_tasks:
             goal = self.pending_tasks[0].get("goal", "")

@@ -180,7 +180,7 @@ class TestSesiones:
     def test_recupera_aunque_ya_haya_sesion_nueva_abierta(self, temp_home):
         """Regresión: la sesión en curso tapaba a la recuperable.
 
-        Al arrancar, Nova abre su sesión ANTES de preguntar si hay algo que
+        Al arrancar, Flux abre su sesión ANTES de preguntar si hay algo que
         retomar. La nueva es siempre la de last_seen_at más reciente, así que
         si no se excluye en la consulta, la recuperación no se ofrece nunca.
         """

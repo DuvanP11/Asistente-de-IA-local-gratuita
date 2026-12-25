@@ -6,16 +6,16 @@ Orden de preferencia, y el porqué de cada paso:
 1. **Un WebUI que ya esté corriendo** (`SD_API`, por defecto el 7860 de
    AUTOMATIC1111). Si el usuario tiene su A1111 abierto con sus modelos, sus
    LoRAs y sus ajustes, esa instalación gana siempre: es la suya.
-2. **El servidor propio de Nova**, arrancado bajo demanda en el 7861 con el
+2. **El servidor propio de Flux**, arrancado bajo demanda en el 7861 con el
    intérprete del Designer. Es lo que hace que la etapa 1 funcione en un
    equipo recién instalado.
 3. **Nada**, y entonces se dice con claridad qué falta y cómo arreglarlo, en
    vez de un traceback.
 
 El servidor propio se arranca **perezosamente** — al primer concepto, no al
-importar el módulo ni al arrancar Nova. Levantarlo cuesta ~1 s y no carga el
+importar el módulo ni al arrancar Flux. Levantarlo cuesta ~1 s y no carga el
 modelo hasta que se le pide algo, pero aun así no se hace hasta que hace
-falta: Nova puede pasar una sesión entera sin generar una sola imagen.
+falta: Flux puede pasar una sesión entera sin generar una sola imagen.
 """
 
 from __future__ import annotations
@@ -136,7 +136,7 @@ def start_server(wait: float = 90.0) -> dict:
              "--port", str(s.designer_sd_port)],
             stdout=log_file, stderr=subprocess.STDOUT,
             # start_new_session: que no muera si alguien manda Ctrl-C al
-            # terminal de Nova, y que el cierre lo controle `stop_server`.
+            # terminal de Flux, y que el cierre lo controle `stop_server`.
             start_new_session=True,
         )
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mediciones reproducibles de la fase 0 de NovaCode.
+"""Mediciones reproducibles de la fase 0 de FluxCode.
 
 Además de las medidas locales, este script consulta Ollama directamente por
 HTTP. Las llamadas caras son opt-out mediante ``--skip-latency`` y
@@ -29,7 +29,7 @@ MODELOS_LATENCIA = ("qwen2.5-coder:7b", "qwen3:14b")
 MODELOS_PARSER = ("qwen2.5-coder:7b", "qwen3:14b", "llama3.1")
 MODELO_NO_GENERATIVO = "nomic-embed-text"
 TAREA_FIJA = (
-    "En un proyecto NovaCode, inspecciona nova/novacode/protocol.py y "
+    "En un proyecto FluxCode, inspecciona nova/novacode/protocol.py y "
     "nova/novacode/session.py, propone un cambio pequeño y seguro en "
     "nova/novacode/session.py, y termina indicando qué prueba focalizada "
     "ejecutarías. No hagas cambios reales. Responde de forma concisa."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detector de aplausos — arranca Nova (MARK XXXIX) al aplaudir.
+"""Detector de aplausos — arranca Flux al aplaudir.
 
 Alternativa al wake_listener.py original, que escucha la palabra "despierta"
 con Vosk. Este no necesita modelo de voz ni descargas: analiza la amplitud
@@ -21,8 +21,8 @@ continuas— no disparan nada.
 
 Uso:
   python3 clap_listener.py --calibrate   mide tu sala y sugiere el umbral
-  python3 clap_listener.py --test        muestra los aplausos SIN abrir Nova
-  python3 clap_listener.py               escucha y abre Nova al aplaudir
+  python3 clap_listener.py --test        muestra los aplausos SIN abrir Flux
+  python3 clap_listener.py               escucha y abre Flux al aplaudir
   python3 clap_listener.py --install     lo deja activo al iniciar sesión
   python3 clap_listener.py --uninstall   lo desactiva
 """
@@ -45,7 +45,7 @@ except ImportError:
 BASE_DIR = Path(__file__).resolve().parent
 LOG_PATH = BASE_DIR / "config" / "clap_listener.log"
 
-# Intérprete del venv — el del sistema no tiene las librerías de Nova.
+# Intérprete del venv — el del sistema no tiene las librerías de Flux.
 VENV_PY  = BASE_DIR / ".venv" / "bin" / "python"
 PYTHON   = str(VENV_PY if VENV_PY.exists() else sys.executable)
 NOVA     = BASE_DIR / "main.py"
@@ -95,7 +95,7 @@ def log(msg: str) -> None:
         pass
 
 
-# ── ¿Nova ya está abierta? ─────────────────────────────────────────────────
+# ── ¿Flux ya está abierta? ─────────────────────────────────────────────────
 def nova_corriendo() -> bool:
     """True si ya hay un proceso corriendo main.py.
 
@@ -114,12 +114,12 @@ def nova_corriendo() -> bool:
 
 def abrir_nova() -> None:
     if nova_corriendo():
-        log("Nova ya está abierta — no hago nada.")
+        log("Flux ya está abierta — no hago nada.")
         return
     if not NOVA.exists():
         log(f"ERROR: no existe {NOVA}")
         return
-    log("¡Aplauso doble detectado! Abriendo Nova...")
+    log("¡Aplauso doble detectado! Abriendo Flux...")
     try:
         subprocess.Popen(
             [PYTHON, str(NOVA)],
@@ -129,7 +129,7 @@ def abrir_nova() -> None:
             start_new_session=True,   # sobrevive si matas el listener
         )
     except Exception as exc:
-        log(f"ERROR al abrir Nova: {exc}")
+        log(f"ERROR al abrir Flux: {exc}")
 
 
 # ── Calibración ────────────────────────────────────────────────────────────
@@ -189,7 +189,7 @@ def calibrar(segundos: int = 6) -> int:
 
 # ── Bucle de escucha ───────────────────────────────────────────────────────
 def escuchar(solo_test: bool = False) -> int:
-    modo = "TEST (no abre Nova)" if solo_test else "activo"
+    modo = "TEST (no abre Flux)" if solo_test else "activo"
     log(f"Escuchando aplausos — modo {modo} · umbral={THRESHOLD} · Ctrl+C para salir")
 
     ultimo_golpe = 0.0      # timestamp del golpe anterior
@@ -346,10 +346,10 @@ def status() -> int:
     print("Detector  :", "activo (arranca al iniciar sesión)" if activo else "NO activo")
     print("Umbral    :", THRESHOLD)
     print("Intérprete:", PYTHON)
-    print("Nova      :", "abierta" if nova_corriendo() else "cerrada")
+    print("Flux      :", "abierta" if nova_corriendo() else "cerrada")
     if not (BASE_DIR / "config" / "api_keys.json").exists():
         print("\n⚠️  Falta config/api_keys.json con la key de Gemini —")
-        print("   al aplaudir, Nova va a arrancar y cerrarse sola.")
+        print("   al aplaudir, Flux va a arrancar y cerrarse sola.")
     return 0
 
 

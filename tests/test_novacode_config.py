@@ -1,4 +1,4 @@
-"""Configuración declarativa de NovaCode: mezcla por capas y validación.
+"""Configuración declarativa de FluxCode: mezcla por capas y validación.
 
 Ninguna prueba toca el `~/.config` real: `Path.home()` se redirige a un
 directorio temporal y cada archivo se escribe dentro de `tmp_path`. Tampoco

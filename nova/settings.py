@@ -1,5 +1,5 @@
 """
-Configuración central de Nova, leída de `.env` con valores por defecto seguros.
+Configuración central de Flux, leída de `.env` con valores por defecto seguros.
 
 Por qué existe: hoy la configuración vive repartida en `config/api_keys.json`,
 constantes dentro de `main.py` y rutas calculadas en cada módulo. Eso hace
@@ -64,7 +64,7 @@ def _load_dotenv(path: Path) -> dict[str, str]:
             if key:
                 data[key] = value
     except Exception as exc:  # nunca romper el arranque por un .env raro
-        print(f"[Nova/settings] .env ilegible ({exc!r}); se usan valores por defecto")
+        print(f"[Flux/settings] .env ilegible ({exc!r}); se usan valores por defecto")
     return data
 
 
@@ -104,7 +104,7 @@ class Settings:
     # Modelo dedicado a tareas de código. Aparte del general a propósito: un
     # 7B especializado programa mejor que un 14B generalista, y sobre todo
     # ocupa 4,7 GB en vez de 9,3. En 16 GB de RAM esa diferencia decide si
-    # Nova puede tener el modelo cargado mientras hace otra cosa.
+    # Flux puede tener el modelo cargado mientras hace otra cosa.
     # Vacío = usar `ollama_model` para todo, como antes.
     ollama_code_model: str = "qwen2.5-coder:7b"
     ollama_timeout: int = 120
@@ -142,7 +142,7 @@ class Settings:
     obsidian_vault: str = "~/Documents/Obsidian Vault"
     obsidian_subdir: str = "Nova"
     # Respalda el vault en su repo privado cuando la memoria cambia. Lo hace
-    # Nova y no launchd porque TCC bloquea a los agentes el acceso a
+    # Flux y no launchd porque TCC bloquea a los agentes el acceso a
     # ~/Documents; ver `_schedule_sync` en nova/memory/obsidian.py.
     obsidian_autosync: bool = True
     # Segundos de espera para agrupar cambios seguidos en un solo respaldo.
@@ -234,7 +234,7 @@ class Settings:
     enable_webgl_viewer: bool = False     # etapa 4 opcional; la captura no
 
     # Generador de imágenes. `designer_sd_api` es un WebUI del usuario
-    # (A1111/Forge/SD.Next); si no responde, Nova levanta el suyo en
+    # (A1111/Forge/SD.Next); si no responde, Flux levanta el suyo en
     # `designer_sd_port` con `designer_python`.
     designer_sd_api: str = "http://127.0.0.1:7860"
     designer_sd_port: int = 7861
@@ -242,7 +242,7 @@ class Settings:
     designer_sd_timeout: int = 900
     designer_autostart_sd: bool = True
 
-    # Intérprete aparte donde vive torch. NUNCA es el de Nova: esa separación
+    # Intérprete aparte donde vive torch. NUNCA es el de Flux: esa separación
     # es lo que impide que una actualización de PyTorch rompa el asistente.
     designer_python: str = "~/.nova-designer/designer-venv/bin/python"
     designer_triposr_dir: str = "~/.nova-designer/triposr"
@@ -253,7 +253,7 @@ class Settings:
     blender_path: str = ""                # vacío → se busca en los sitios de siempre
     # 8767 y no 8765: el 8765 ya lo usa `web/dashboard.py` (DEFAULT_PORT) y
     # también el callback de `setup_linkedin.py`. Poner ahí el puente haría
-    # que Nova se peleara consigo misma según qué arrancara primero.
+    # que Flux se peleara consigo misma según qué arrancara primero.
     blender_port: int = 8767
     blender_autostart: bool = True
 
@@ -296,9 +296,9 @@ class Settings:
 
     @property
     def obsidian_nova_dir(self) -> Path:
-        """Subcarpeta de Nova dentro del vault.
+        """Subcarpeta de Flux dentro del vault.
 
-        Va en su propia carpeta a propósito: el vault es del usuario y Nova no
+        Va en su propia carpeta a propósito: el vault es del usuario y Flux no
         tiene por qué ensuciar la raíz con sus notas.
         """
         return self.obsidian_vault_dir / self.obsidian_subdir
@@ -324,7 +324,7 @@ class Settings:
             try:
                 path.mkdir(parents=True, exist_ok=True)
             except Exception as exc:
-                print(f"[Nova/settings] no pude crear {path}: {exc!r}")
+                print(f"[Flux/settings] no pude crear {path}: {exc!r}")
 
     def as_dict(self) -> dict:
         """Volcado para logs y diagnóstico. Nunca incluye secretos."""
@@ -453,7 +453,7 @@ def load_settings(base_dir: Path | None = None) -> Settings:
     s.self_healing_auto_repair = _as_bool(get("SELF_HEALING_AUTO_REPAIR"),
                                           s.self_healing_auto_repair)
     # Un valor inválido cae a LOW, nunca a algo más permisivo: una errata
-    # en el .env no puede ser lo que autorice a Nova a tocar código.
+    # en el .env no puede ser lo que autorice a Flux a tocar código.
     _riesgo = str(get("AUTO_REPAIR_MAX_RISK", s.self_healing_auto_repair_max_risk)).strip().upper()
     s.self_healing_auto_repair_max_risk = (
         _riesgo if _riesgo in ("LOW", "MEDIUM", "HIGH", "CRITICAL") else "LOW")
@@ -504,7 +504,7 @@ def load_settings(base_dir: Path | None = None) -> Settings:
         s.llm_backend = "auto"
     if s.vector_backend not in ("auto", "chroma", "sqlite", "off"):
         s.vector_backend = "auto"
-    # Un presupuesto ridículo dejaría a Nova sin identidad en el prompt; uno
+    # Un presupuesto ridículo dejaría a Flux sin identidad en el prompt; uno
     # enorme empujaría fuera al prompt del sistema. Se acota a un rango sano.
     s.memory_prompt_budget = max(1000, min(20000, s.memory_prompt_budget))
 

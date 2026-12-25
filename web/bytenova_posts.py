@@ -1,4 +1,4 @@
-"""ByteNova — cola de posts para la publicación automática en redes.
+"""Fluxa — cola de posts para la publicación automática en redes.
 
 Persistencia en config/bytenova_posts.json. Cada post:
     {id, title, image, text, status (pending|published), published_at, url}

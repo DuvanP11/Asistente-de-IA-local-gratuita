@@ -1,4 +1,4 @@
-# Matriz de paridad: NovaCode vs. OpenCode
+# Matriz de paridad: FluxCode vs. OpenCode
 
 Referencia auditada: `anomalyco/opencode`, rama `dev`, versión 2.2.5, licencia MIT
 (clon de solo lectura en `/var/folders/vy/5v_v62m16j33rjpr_k0z818h0000gn/T/opencode/opencode-ref`).
@@ -17,7 +17,7 @@ uso real), `P1` (calidad y confianza), `P2` (diferenciación, puede esperar).
 
 ## 1. Resumen ejecutivo
 
-NovaCode ya resuelve el núcleo que hace útil a un agente de terminal: bucle
+FluxCode ya resuelve el núcleo que hace útil a un agente de terminal: bucle
 multi-paso, llamadas a herramientas con parser tolerante, reglas de permiso
 declarativas, configuración por JSON, lectura de proyecto, poda de contexto y
 persistencia de sesión. La fase 2 añade continuación con tope duro, `patch`,
@@ -29,24 +29,24 @@ Lo que **no** tiene, comparado con OpenCode, se concentra en tres bloques:
    comodines y se guardan con `/permitir`, pero no hay permisos por agente, ni
    `Unattended`, ni la respuesta `once|always|reject` integrada en la interfaz
    (hoy es `s/n/a` más `x` para EOF).
-2. **Contexto largo**: NovaCode recorta; OpenCode resume con plantilla
+2. **Contexto largo**: FluxCode recorta; OpenCode resume con plantilla
    estructurada, conserva una cola literal y puede precomputar el resumen.
-3. **Instrucciones ambientales**: NovaCode descubre `AGENTS.md`/`CLAUDE.md`
+3. **Instrucciones ambientales**: FluxCode descubre `AGENTS.md`/`CLAUDE.md`
    globales, de proyecto y jerárquicos, los carga completos hasta un tope y los
    recarga entre turnos; OpenCode además admite fuentes remotas.
 4. **Extensiones**: agentes/subagentes, skills, MCP, LSP y websearch no existen en
-   NovaCode.
+   FluxCode.
 
-La ventaja de NovaCode es la estabilidad: 177 pruebas del núcleo en menos de
+La ventaja de FluxCode es la estabilidad: 177 pruebas del núcleo en menos de
 un segundo, con modelo sustituido por guion fijo. Cualquier paridad debe
 conservar eso.
 
 ## 2. Matriz
 
-| # | Capacidad | OpenCode (fuente real) | NovaCode (fuente real) | Estado | Brecha concreta | Prioridad |
+| # | Capacidad | OpenCode (fuente real) | FluxCode (fuente real) | Estado | Brecha concreta | Prioridad |
 |---|---|---|---|---|---|---|
 | 1 | Bucle agente multi-paso | `packages/core/src/session/runner/step.ts` (319 l.), `llm.ts` (457 l.); continuación automática vía `Outcome.Completed{needsContinuation}` | `nova/novacode/agent.py` `turno()` con bloques de 12 y `limite_vueltas` configurable | Implementado (local) | En interactivo ofrece «sigo»; `--print`/`--auto` continúa hasta el tope duro | P1 |
-| 2 | Límite de pasos con mensaje de cierre | `session/runner/max-steps.ts`: `MAX_STEPS_PROMPT` prohíbe herramientas y exige resumen del trabajo hecho/pendiente | `agent.py` mensaje de texto al agotar vueltas | Parcial | OpenCode desactiva herramientas explícitamente; NovaCode solo avisa | P2 |
+| 2 | Límite de pasos con mensaje de cierre | `session/runner/max-steps.ts`: `MAX_STEPS_PROMPT` prohíbe herramientas y exige resumen del trabajo hecho/pendiente | `agent.py` mensaje de texto al agotar vueltas | Parcial | OpenCode desactiva herramientas explícitamente; FluxCode solo avisa | P2 |
 | 3 | Protocolo de herramientas | Tool calls nativas del proveedor, normalizadas en `packages/ai` | `nova/novacode/protocol.py`: texto `<tool>{...}</tool>` + tool calls nativas, parser indulgente (acepta `arguments`, args en la raíz, cercas markdown) | Implementado | Cubierto por pruebas; funcionalmente equivalente para modelos locales | — |
 | 4 | Catálogo de herramientas | 18 en `packages/core/src/tool/plugin/`: `artifact, edit, file-diff, glob, grep, image-generate, mcp-resource, opencode, patch, question, read, schedule, shell, skill, subagent, todo, webfetch, websearch, write` | `nova/novacode/tools.py` añade `patch`; `/skill` y `/agente` son comandos deterministas | Parcial | Faltan `todo`, `question`, web, adjuntos y servidores externos | P1 |
 | 5 | Herramientas que mutan | Marca por herramienta + reglas de permiso | Bandera `muta=True` en `editar`, `escribir`, `ejecutar` (`tools.py:499,522,568`) | Implementado | El mecanismo existe y desde la fase 1.2 la política también (fila 6) | — |
@@ -100,9 +100,9 @@ conservar eso.
 
 ## 4. Lo que NO se debe copiar
 
-- La arquitectura Effect/Context/Layer de TypeScript: reescribir NovaCode sobre
+- La arquitectura Effect/Context/Layer de TypeScript: reescribir FluxCode sobre
   ese modelo rompería 416 pruebas y no aporta nada a un agente Python local.
-- El bus de eventos y el servidor: NovaCode es un CLI, no un servicio.
+- El bus de eventos y el servidor: FluxCode es un CLI, no un servicio.
 - El catálogo de 18 herramientas completo: solo tiene sentido con los
   subagentes y el LSP que las consumen.
 
@@ -117,4 +117,4 @@ instrucciones y la semántica de `once/always/reject`.
 - `compaction.ts` leído: `Settings`, constantes de reserva y `SUMMARY_TEMPLATE` completo.
 - `instruction-discovery.ts`, `packages/schema/src/{config,permission,agent}.ts` leídos.
 - `session/runner/{step,llm,max-steps,retry}.ts` leídos (firma, `Outcome`, política de reintento).
-- NovaCode: `tools.py`, `agent.py`, `session.py`, `commands.py`, `cli.py`, `protocol.py` inspeccionados con `grep -n` sobre definiciones, no de memoria.
+- FluxCode: `tools.py`, `agent.py`, `session.py`, `commands.py`, `cli.py`, `protocol.py` inspeccionados con `grep -n` sobre definiciones, no de memoria.

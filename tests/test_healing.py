@@ -2,7 +2,7 @@
 
 Todos los tests que tocan la base o los logs usan `temp_home`: el ledger
 escribe en nova.db y la auditoría en logs/, y un test que use los de verdad
-le mete incidentes falsos a Nova en su historial real.
+le mete incidentes falsos a Flux en su historial real.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class TestScore:
         assert r.score == 50
 
     def test_un_critico_pesado_manda_sobre_la_media(self):
-        """Nova puede tener el 90% bien y aun así no poder pensar."""
+        """Flux puede tener el 90% bien y aun así no poder pensar."""
         checks = [Check(f"ok{i}", "x", OK, peso=1.0) for i in range(20)]
         checks.append(Check("modelo", "cerebro", CRIT, peso=3.0))
         r = HealthReport(checks=checks)
@@ -96,7 +96,7 @@ class TestSondas:
             assert check.duracion_ms < 5000, f"{s.name} tardó demasiado"
 
     def test_integridad_no_usa_el_sistema_de_importacion(self):
-        """find_spec toma locks y provoca deadlock con Nova importando.
+        """find_spec toma locks y provoca deadlock con Flux importando.
 
         Se mira el AST y no el texto: el propio comentario que explica por
         qué no se usa `find_spec` menciona `find_spec`.
@@ -230,7 +230,7 @@ class TestDiagnostico:
         assert regla.patron.search(msg).group(1) == "chromadb"
 
     def test_el_limite_de_sesion_es_ruido_no_averia(self, temp_home):
-        """Nova reconecta sola: 'repararlo' sería reparar lo que funciona."""
+        """Flux reconecta sola: 'repararlo' sería reparar lo que funciona."""
         from nova.healing.diagnosis import _REGLAS_LOG
         msg = "APIError('1011 The session duration limit was reached')"
         aciertos = [r for r in _REGLAS_LOG if r.patron.search(msg)]
@@ -319,7 +319,7 @@ class TestIntegracion:
         assert "nova_health" in nombres
 
     def test_el_paquete_es_opcional(self):
-        """Si healing falla al importar, Nova tiene que arrancar igual."""
+        """Si healing falla al importar, Flux tiene que arrancar igual."""
         from pathlib import Path
         fuente = (Path(__file__).resolve().parent.parent
                   / "nova" / "api" / "tools.py").read_text(encoding="utf-8")

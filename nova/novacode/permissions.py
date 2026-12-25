@@ -1,6 +1,6 @@
-"""Motor de permisos declarativos para NovaCode.
+"""Motor de permisos declarativos para FluxCode.
 
-Hoy NovaCode pregunta sí/no por cada herramienta que muta. Eso sirve para
+Hoy FluxCode pregunta sí/no por cada herramienta que muta. Eso sirve para
 una sesión vigilada, pero no para dejar al agente trabajar en `docs/**`
 sin interrupciones ni para prohibir `ejecutar` de forma permanente. La
 política se expresa como reglas ordenadas `{accion, recurso, efecto}` y se

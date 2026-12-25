@@ -1,6 +1,6 @@
-"""NovaCode: el agente de programación de Nova, en la terminal.
+"""FluxCode: el agente de programación de Flux, en la terminal.
 
-Nova ya sabía escribir código (`nova/workflows/code_loop.py`), buscarlo
+Flux ya sabía escribir código (`nova/workflows/code_loop.py`), buscarlo
 (`nova/code/index.py`), ejecutarlo con guardas (`nova/computer`) y manejar git
 (`nova/vcs`). Lo que no tenía era la **conversación** que ata todo eso: una
 sesión donde pedir algo en una frase, ver qué mira el agente, aprobar cada

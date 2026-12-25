@@ -1,6 +1,6 @@
-"""Que Nova sepa olvidar, y que lo olvidado no vuelva.
+"""Que Flux sepa olvidar, y que lo olvidado no vuelva.
 
-El bug que motiva estos tests: Nova solo tenía `save_memory`. Cuando le
+El bug que motiva estos tests: Flux solo tenía `save_memory`. Cuando le
 pedían olvidar un tema, guardaba «tema: olvidado» — y esa entrada salía en
 el prompt de arranque bajo "Active Projects / Goals", así que el tema se
 nombraba más, no menos. Veinte intentos, veinte recordatorios.
@@ -111,10 +111,10 @@ class TestNoEntraEnElPrompt:
 
 @pytest.fixture
 def bridge_aislado(temp_home, memoria_temporal, monkeypatch):
-    """`forget_topic` contra un Nova entero desechable.
+    """`forget_topic` contra un Flux entero desechable.
 
     `temp_home` reapunta los singletons a un tmp_path; falta el del Designer,
-    que no está en su lista. Sin esto el test le cierra a Nova los proyectos
+    que no está en su lista. Sin esto el test le cierra a Flux los proyectos
     de verdad y le borra entradas de su memoria semántica real.
     """
     import nova.memory.bridge as bridge

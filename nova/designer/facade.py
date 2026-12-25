@@ -1,7 +1,7 @@
 """
-La cara del Designer: lo único que el resto de Nova necesita conocer.
+La cara del Designer: lo único que el resto de Flux necesita conocer.
 
-Sigue el mismo contrato que `nova.api.facade.Nova`, porque quien la usa es la
+Sigue el mismo contrato que `nova.api.facade.Flux`, porque quien la usa es la
 misma clase de código — tools que hablan en voz alta y endpoints HTTP:
 
 * los métodos **devuelven texto o dicts**, no lanzan por errores previsibles;
@@ -11,7 +11,7 @@ misma clase de código — tools que hablan en voz alta y endpoints HTTP:
 
 El estado conversacional («el concepto 3», «esa pieza») vive en el proyecto,
 en SQLite, no en atributos de esta clase: así «gíralo 45 grados» sigue
-teniendo sentido después de reiniciar Nova.
+teniendo sentido después de reiniciar Flux.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ class Designer:
                 from nova.designer import paths
                 paths.ensure_dirs()
                 # Que la confirmación de sobrescritura salga por el mismo canal
-                # que el resto de Nova (la UI, o la consola).
+                # que el resto de Flux (la UI, o la consola).
                 try:
                     from nova.api.facade import get_nova
                     callback = getattr(get_nova(), "_confirm_callback", None)
@@ -88,7 +88,7 @@ class Designer:
                 "nova.designer.concept.service",
                 fromlist=["stop_server"]).stop_server()),
             # Blender NO se cierra a la fuerza: si el usuario lo tiene delante
-            # con su diseño, cerrárselo porque Nova se apaga sería una forma
+            # con su diseño, cerrárselo porque Flux se apaga sería una forma
             # rápida de perderle el respeto al asistente. Solo se cierra el
             # que abrimos nosotros, y `stop()` ya distingue ese caso.
             ("blender", lambda: self.bridge.stop(force=False)),
@@ -117,11 +117,11 @@ class Designer:
         return proyecto
 
     def resume_text(self) -> str:
-        """Frase para ofrecer retomar un diseño al arrancar Nova (etapa 5).
+        """Frase para ofrecer retomar un diseño al arrancar Flux (etapa 5).
 
         Devuelve "" si no hay nada que retomar. Igual que
         `integration.pending_recovery`, no pregunta por su cuenta: entrega el
-        texto para que Nova lo diga con su voz.
+        texto para que Flux lo diga con su voz.
         """
         try:
             if not self.settings.enable_designer:
@@ -318,7 +318,7 @@ class Designer:
 
         Es el método que atiende «gíralo 45 grados», «aluminio negro» o
         «exporta STL». Devuelve un dict con `say`, que es literalmente lo que
-        Nova debe decir.
+        Flux debe decir.
         """
         self.start()
         if not self.settings.enable_blender:
@@ -478,7 +478,7 @@ class Designer:
 
     def doctor(self) -> str:
         """Diagnóstico legible, en el estilo de `nova.doctor()`."""
-        lineas = ["═" * 58, "  NOVA DESIGNER — DIAGNÓSTICO", "═" * 58]
+        lineas = ["═" * 58, "  FLUX DESIGNER — DIAGNÓSTICO", "═" * 58]
         info = self.status()
 
         if not info.get("enabled"):

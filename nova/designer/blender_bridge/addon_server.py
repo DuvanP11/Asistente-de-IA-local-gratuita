@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Servidor que corre DENTRO de Blender. Nova le habla por HTTP local.
+Servidor que corre DENTRO de Blender. Flux le habla por HTTP local.
 
 Se arranca así (lo hace `client.py`, no el usuario):
 
@@ -14,7 +14,7 @@ Tres decisiones que explican todo el archivo:
    las órdenes en el hilo principal y deja el resultado. El handler espera con
    un `Event` y un timeout.
 
-2. **No se ejecuta código arbitrario.** Nova nunca manda Python a Blender:
+2. **No se ejecuta código arbitrario.** Flux nunca manda Python a Blender:
    manda `{"action": "camera_orbit", "params": {...}}` y aquí hay un
    diccionario de funciones. Un LLM que alucine `import os; os.system(...)` no
    tiene por dónde entrar. Es la etapa 7 del pliego, y es también la razón de
@@ -40,7 +40,7 @@ import traceback
 import bpy
 import mathutils
 
-# El catálogo vive en un archivo aparte que también lee el parser de Nova, para
+# El catálogo vive en un archivo aparte que también lee el parser de Flux, para
 # que ambos lados entiendan exactamente los mismos nombres. Blender no pone el
 # directorio del script en sys.path, así que se añade a mano.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,7 +81,7 @@ def log(message):
 # ══════════════════════════════════════════════════════════════════════
 
 def design_objects():
-    """Los objetos del diseño: malla, y nada de la infraestructura de Nova."""
+    """Los objetos del diseño: malla, y nada de la infraestructura de Flux."""
     return [o for o in bpy.context.scene.objects
             if o.type == "MESH" and o.name not in RESERVED]
 
@@ -119,7 +119,7 @@ def ensure_target():
 
 
 def ensure_camera():
-    """Cámara de Nova con seguimiento al objetivo. Idempotente."""
+    """Cámara de Flux con seguimiento al objetivo. Idempotente."""
     objetivo = ensure_target()
     camara = bpy.data.objects.get(CAM_NAME)
     if camara is None:
@@ -198,9 +198,9 @@ def select_only(objetos):
 def safe_path(raw, must_exist=False):
     """Valida una ruta antes de leer o escribir.
 
-    Nova ya valida con su propio `check_path` antes de mandar nada; esto es la
+    Flux ya valida con su propio `check_path` antes de mandar nada; esto es la
     segunda cerradura, por si algún día alguien habla con este puerto sin
-    pasar por Nova. Se rechaza lo obvio: rutas del sistema y saltos fuera de
+    pasar por Flux. Se rechaza lo obvio: rutas del sistema y saltos fuera de
     las zonas conocidas.
     """
     ruta = os.path.abspath(os.path.expanduser(str(raw)))
@@ -331,7 +331,7 @@ def setup_lighting(preset="estudio"):
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  Acciones — el catálogo cerrado que Nova puede pedir
+#  Acciones — el catálogo cerrado que Flux puede pedir
 # ══════════════════════════════════════════════════════════════════════
 
 def act_ping(params):
@@ -365,7 +365,7 @@ def act_scene_info(params):
 
 
 def act_clear_scene(params):
-    """Vacía el diseño sin tocar cámara ni luces de Nova."""
+    """Vacía el diseño sin tocar cámara ni luces de Flux."""
     borrados = 0
     for objeto in design_objects():
         bpy.data.objects.remove(objeto, do_unlink=True)
@@ -861,7 +861,7 @@ def act_open_blend(params):
 
 
 def act_shutdown(params):
-    """Cierre ordenado pedido por Nova."""
+    """Cierre ordenado pedido por Flux."""
     global _running
     _running = False
     if not bpy.app.background:

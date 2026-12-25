@@ -1,5 +1,5 @@
 """
-ByteNova portal — data store.
+Fluxa portal — data store.
 
 Single-file JSON persistence for the 90-day plan tracker:
 - Prospects moving through the sales funnel

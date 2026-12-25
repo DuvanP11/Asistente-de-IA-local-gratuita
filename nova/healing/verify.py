@@ -4,7 +4,7 @@ El §18 del pliego en una frase: «el error desapareció» no es prueba
 suficiente. Hay que demostrar que el error desapareció **y** que las
 funciones principales siguen en pie. Las dos mitades importan, y la segunda
 es la que se olvida: apagar el módulo que fallaba hace desaparecer el error
-y deja a Nova peor que antes.
+y deja a Flux peor que antes.
 
 De ahí la asimetría de esta batería. `sin_excepciones_nuevas` y
 `health_no_empeora` no comprueban el problema que se reparó: comprueban que
@@ -89,7 +89,7 @@ def _cronometrar(fn, nombre: str, critica: bool = True) -> Prueba:
 def _nova_arranca() -> tuple[bool, str]:
     """¿Compila lo imprescindible?
 
-    Compilar y no ejecutar: arrancar una segunda Nova para comprobar que
+    Compilar y no ejecutar: arrancar una segunda Flux para comprobar que
     arranca dejaría dos instancias peleándose por la base de datos y el
     micrófono. Compilar detecta lo que de verdad impide arrancar —un
     archivo roto o truncado— sin efectos secundarios.
@@ -114,7 +114,7 @@ def _modelo_responde() -> tuple[bool, str]:
     from nova.healing.probes import _api_gemini, _modelo_local
     estado_local = _modelo_local()[0]
     estado_gemini = _api_gemini()[0]
-    # Con uno de los dos, Nova puede trabajar. Sin ninguno, no.
+    # Con uno de los dos, Flux puede trabajar. Sin ninguno, no.
     if estado_local == "CRITICAL" and estado_gemini == "CRITICAL":
         return False, "ni el modelo local ni Gemini están disponibles"
     vivos = []
@@ -222,7 +222,7 @@ def comprobar(*, desde: float | None = None,
     desde = desde if desde is not None else time.time() - 300
     veredicto = Veredicto(health_before=health_before)
 
-    veredicto.pruebas.append(_cronometrar(_nova_arranca, "¿Nova arranca?"))
+    veredicto.pruebas.append(_cronometrar(_nova_arranca, "¿Flux arranca?"))
     veredicto.pruebas.append(_cronometrar(_modelo_responde, "¿El modelo responde?"))
     veredicto.pruebas.append(_cronometrar(_tools_funcionan, "¿Las tools funcionan?"))
     veredicto.pruebas.append(_cronometrar(_apis_responden, "¿Las APIs responden?",

@@ -1,4 +1,4 @@
-"""Configuración declarativa de NovaCode, por capas.
+"""Configuración declarativa de FluxCode, por capas.
 
 Hasta ahora la política del agente vivía en Python: el modelo y los límites en
 `nova/settings.py`, el resto en `argparse`. Eso obliga a editar código para
@@ -19,7 +19,7 @@ JSON y falla al arrancar, con la clave y la ruta en el mensaje. Una clave que
 este módulo todavía no entiende (`agents`, por ejemplo) solo genera un aviso:
 un archivo escrito para una versión futura no debe impedir usar la actual.
 
-Los nombres canónicos están en español porque es el idioma del resto de Nova;
+Los nombres canónicos están en español porque es el idioma del resto de Flux;
 se aceptan los alias en inglés de OpenCode para no romper la paridad de
 contratos. Cuando un mismo archivo trae las dos formas (objeto anidado y clave
 plana), gana la plana: es la más específica y la que un humano escribe cuando
@@ -40,7 +40,7 @@ _log = logging.getLogger(__name__)
 class ConfigInvalida(Exception):
     """El archivo de configuración existe pero no se puede interpretar.
 
-    Es distinto de que el archivo falte: sin archivos NovaCode arranca con los
+    Es distinto de que el archivo falte: sin archivos FluxCode arranca con los
     valores por defecto. Con un archivo roto, en cambio, seguir adelante en
     silencio aplicaría una política que el usuario no escribió, y eso es peor
     que no arrancar.

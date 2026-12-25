@@ -1,7 +1,7 @@
 """
-JARVIS mobile dashboard.
+Flux mobile dashboard.
 
-A tiny FastAPI server that exposes JARVIS data over HTTP so the señor can see
+A tiny FastAPI server that exposes Flux data over HTTP so the señor can see
 his calendar / plan / news on his phone via Tailscale (or any private network).
 
 Endpoints
@@ -22,7 +22,7 @@ A single token is generated on first launch and stored at
 Lifecycle
 ---------
 `start_dashboard_in_background()` spins up uvicorn in a daemon thread so the
-main JARVIS event loop is not blocked.
+main Flux event loop is not blocked.
 """
 
 from __future__ import annotations
@@ -37,12 +37,12 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-# These imports reuse JARVIS's existing tools — same code, same data.
+# These imports reuse Flux's existing tools — same code, same data.
 from actions.calendar_tool  import calendar_query
 from actions.plan_progress  import plan_progress
 from actions.news_headlines import news_headlines
 
-# ByteNova 90-day plan portal data layer.
+# Fluxa 90-day plan portal data layer.
 from web import portal_store
 
 logger = logging.getLogger("jarvis.dashboard")
@@ -77,7 +77,7 @@ TOKEN = _get_or_create_token()
 # ---------------------------------------------------------------------------
 # FastAPI app
 # ---------------------------------------------------------------------------
-app = FastAPI(title="JARVIS Dashboard", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Flux Dashboard", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 def _check_token(request: Request) -> None:
@@ -152,7 +152,7 @@ _DASHBOARD_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>JARVIS · Dashboard</title>
+<title>Flux · Dashboard</title>
 <style>
   :root {
     --bg:        #0b1020;
@@ -266,7 +266,7 @@ _DASHBOARD_HTML = """<!doctype html>
 
   <div class="card" style="text-align:center;">
     <a id="portal-link" href="#" style="color:var(--accent);text-decoration:none;font-size:14px;font-weight:600;">
-      🎯 Abrir Portal ByteNova (plan 90 días) →
+      🎯 Abrir Portal Fluxa (plan 90 días) →
     </a>
   </div>
 
@@ -311,7 +311,7 @@ _PHONE_HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1020">
-<title>JARVIS · Voz</title>
+<title>Flux · Voz</title>
 <style>
   :root {
     --bg: #0b1020; --panel: #121835; --text: #e6ecff; --text-dim: #9aa3c7;
@@ -380,7 +380,7 @@ _PHONE_HTML = r"""<!doctype html>
   <div class="log" id="log">
     <div style="color: var(--text-dim); font-size: 13px;">
       Mantén presionado el micrófono para hablar.<br>
-      Suelta para enviar a JARVIS.
+      Suelta para enviar a Flux.
     </div>
   </div>
   <div class="mic-wrap">
@@ -423,7 +423,7 @@ let pendingStopAfterStart = false;
 function kickAudioContextSync() {
   if (!audioCtx) {
     // DON'T force 16 kHz here. The mic is downsampled to 16 kHz in JS later.
-    // Forcing the AudioContext to 16 kHz means JARVIS's 24 kHz response gets
+    // Forcing the AudioContext to 16 kHz means Flux's 24 kHz response gets
     // resampled by the browser engine (poorly on mobile Chrome) → choppy audio.
     // Running the context at the device's native rate (usually 48 kHz) gives
     // the browser a high-quality resampler for both directions.
@@ -591,7 +591,7 @@ async function stopRecordingAndSend() {
   const i16 = float32ToInt16(ds);
 
   log('you', '🗣 ' + (i16.length / SAMPLE_RATE).toFixed(1) + ' s enviados');
-  $status.textContent = 'JARVIS pensando…';
+  $status.textContent = 'Flux pensando…';
 
   try {
     const r = await fetch('/api/speak?token=' + encodeURIComponent(TOKEN), {
@@ -606,7 +606,7 @@ async function stopRecordingAndSend() {
     }
     const buf = await r.arrayBuffer();
     if (buf.byteLength === 0) {
-      log('err', '⚠ JARVIS no respondió. Intenta de nuevo.');
+      log('err', '⚠ Flux no respondió. Intenta de nuevo.');
       $status.textContent = 'Sin respuesta';
     } else {
       await playPcm(buf, RESPONSE_SAMPLE_RATE);
@@ -637,7 +637,7 @@ async function playPcm(arrayBuffer, sampleRate) {
   src.connect(audioCtx.destination);
   $mic.classList.remove('idle');
   $mic.classList.add('playing');
-  $status.textContent = 'JARVIS hablando…';
+  $status.textContent = 'Flux hablando…';
   await new Promise(resolve => { src.onended = resolve; src.start(); });
 }
 
@@ -708,7 +708,7 @@ async def phone(request: Request) -> HTMLResponse:
             content=(
                 "<html><body style='font-family:sans-serif;background:#0b1020;"
                 "color:#e6ecff;padding:32px;'>"
-                "<h2>JARVIS · Voz</h2><p>Token inválido.</p></body></html>"
+                "<h2>Flux · Voz</h2><p>Token inválido.</p></body></html>"
             ),
             status_code=401,
         )
@@ -721,7 +721,7 @@ _PORTAL_HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>ByteNova · Portal</title>
+<title>Fluxa · Portal</title>
 <style>
   :root {
     --bg:#0b1020; --panel:#121835; --panel2:#0f1430; --text:#e6ecff;
@@ -849,7 +849,7 @@ _PORTAL_HTML = r"""<!doctype html>
 <body>
 <div class="wrap">
   <header>
-    <h1>BYTENOVA · PORTAL</h1>
+    <h1>FLUXA · PORTAL</h1>
     <div class="meta">
       <span class="big" id="planday">Día —</span>
       <span id="planweek">Semana —</span>
@@ -884,7 +884,7 @@ _PORTAL_HTML = r"""<!doctype html>
   </div>
 
   <div class="card">
-    <h2>📨 Bandeja ByteNova</h2>
+    <h2>📨 Bandeja Fluxa</h2>
     <div id="inbox"><div class="empty">Cargando…</div></div>
   </div>
 
@@ -968,7 +968,7 @@ function renderActions(d) {
   const a = d.actions || [];
   if (!a.length) {
     $('actions').innerHTML = '<div class="empty">Sin acciones pendientes. Añade ' +
-      'prospectos y registra tu ritual para que JARVIS te guíe cada día.</div>';
+      'prospectos y registra tu ritual para que Flux te guíe cada día.</div>';
     return;
   }
   $('actions').innerHTML = a.map(x => {
@@ -1067,7 +1067,7 @@ function openMessages(id) {
 
 async function generateMessages(id) {
   $('modal-sub').textContent = '';
-  $('modal-body').innerHTML = '<div class="empty">⏳ JARVIS está redactando los mensajes con IA…</div>';
+  $('modal-body').innerHTML = '<div class="empty">⏳ Flux está redactando los mensajes con IA…</div>';
   try {
     const r = await api('/api/portal/prospect/' + id + '/messages', { method:'POST' });
     const d = await r.json();
@@ -1172,7 +1172,7 @@ function renderInbox(d) {
   const msgs = d.messages || [];
   if (!msgs.length) {
     $('inbox').innerHTML = '<div class="empty">Sin correos recientes. Cuando alguien agende ' +
-      'por Calendly o te escriba a ByteNova, aparece aquí.</div>';
+      'por Calendly o te escriba a Fluxa, aparece aquí.</div>';
     return;
   }
   const opp   = msgs.filter(m => m.priority === 'oportunidad');
@@ -1259,7 +1259,7 @@ setInterval(refreshAll, 90000);
 
 
 # ---------------------------------------------------------------------------
-# ByteNova portal — 90-day plan funnel + ritual tracker
+# Fluxa portal — 90-day plan funnel + ritual tracker
 # ---------------------------------------------------------------------------
 @app.get("/api/portal/data")
 async def api_portal_data(request: Request) -> dict[str, Any]:
@@ -1455,7 +1455,7 @@ async def api_portal_update_post(post_id: str, request: Request):
 
 @app.get("/api/portal/precios")
 async def api_portal_precios(request: Request):
-    """Listado de precios interno de ByteNova. Privado: vive en config/
+    """Listado de precios interno de Fluxa. Privado: vive en config/
     (fuera de git) y el portal ya exige token."""
     _check_token(request)
     path = BASE_DIR / "config" / "bytenova_precios.json"
@@ -1470,7 +1470,7 @@ async def api_portal_precios(request: Request):
 
 @app.get("/api/portal/inbox")
 async def api_portal_inbox(request: Request):
-    """Recent ByteNova Gmail inbox, classified (Calendly bookings highlighted)."""
+    """Recent Fluxa Gmail inbox, classified (Calendly bookings highlighted)."""
     _check_token(request)
     from actions.gmail_inbox import get_inbox
     # Gmail API calls are blocking → run off the event loop.
@@ -1550,7 +1550,7 @@ def _render_social_card(n: int) -> bytes:
 
 @app.get("/api/portal/social/{card}")
 async def api_portal_social(card: int, request: Request):
-    """Download a ByteNova social card (1-8) as PNG."""
+    """Download a Fluxa social card (1-8) as PNG."""
     _check_token(request)
     if card < 1 or card > 8:
         return JSONResponse({"error": "card debe ser 1-8"}, status_code=400)
@@ -1588,14 +1588,14 @@ async def api_portal_onepager(request: Request, format: str = "pdf"):
         content=data,
         media_type=media,
         headers={
-            "Content-Disposition": f'attachment; filename="ByteNova-Servicios.{fmt}"',
+            "Content-Disposition": f'attachment; filename="Fluxa-Servicios.{fmt}"',
             "Cache-Control": "no-store",
         },
     )
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  SYSTEM HEALTH — autodiagnóstico de Nova
+#  SYSTEM HEALTH — autodiagnóstico de Flux
 # ══════════════════════════════════════════════════════════════════════
 #
 # La página se pinta en el cliente desde /api/health. Se hace así y no con
@@ -1646,7 +1646,7 @@ async def api_health_repair(request: Request) -> dict[str, Any]:
 
 _HEALTH_HTML = """<!doctype html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nova · System Health</title><style>
+<title>Flux · System Health</title><style>
 :root{--bg:#0b1020;--card:#141a2e;--fg:#e6ecff;--dim:#8a96b8;--line:#232b45;
 --ok:#37d67a;--warn:#f5a623;--crit:#f2536d;--unk:#5a6a90}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -1670,7 +1670,7 @@ td:last-child{text-align:right;color:var(--dim)}tr:last-child td{border-bottom:0
 .prob b{display:block;font-size:13px}.prob span{font-size:12px;color:var(--dim)}
 .err{color:var(--crit)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 </style></head><body>
-<h1>Nova · System Health</h1>
+<h1>Flux · System Health</h1>
 <div class="sub" id="sub">midiendo…</div>
 <div class="grid" id="grid"></div>
 <script>
@@ -1742,7 +1742,7 @@ async def health_page(request: Request) -> HTMLResponse:
         return HTMLResponse(
             content=("<html><body style='font-family:sans-serif;"
                      "background:#0b1020;color:#e6ecff;padding:32px;'>"
-                     "<h2>Nova · System Health</h2><p>Token inválido.</p>"
+                     "<h2>Flux · System Health</h2><p>Token inválido.</p>"
                      "</body></html>"),
             status_code=401)
     return HTMLResponse(content=_HEALTH_HTML)
@@ -1754,12 +1754,12 @@ async def portal(request: Request) -> HTMLResponse:
         return HTMLResponse(
             content=(
                 "<html><body style='font-family:sans-serif;background:#0b1020;"
-                "color:#e6ecff;padding:32px;'><h2>ByteNova · Portal</h2>"
+                "color:#e6ecff;padding:32px;'><h2>Fluxa · Portal</h2>"
                 "<p>Token inválido.</p></body></html>"
             ),
             status_code=401,
         )
-    # Served fresh from disk each request → edits don't need a JARVIS restart.
+    # Served fresh from disk each request → edits don't need a Flux restart.
     try:
         return HTMLResponse(content=_PORTAL_FILE.read_text(encoding="utf-8"))
     except Exception as exc:
@@ -1779,7 +1779,7 @@ async def index(request: Request) -> HTMLResponse:
             content=(
                 "<html><body style='font-family:sans-serif;background:#0b1020;"
                 "color:#e6ecff;padding:32px;'>"
-                "<h2>JARVIS Dashboard</h2>"
+                "<h2>Flux Dashboard</h2>"
                 "<p>Acceso denegado. Falta o es inválido el token.</p>"
                 "<p>El token está en <code>config/dashboard_token.json</code>"
                 " en tu PC.</p></body></html>"
@@ -1799,7 +1799,7 @@ async def healthz() -> dict[str, str]:
 # Phone push-to-talk bridge
 # ---------------------------------------------------------------------------
 # Accepts raw 16-bit PCM 16 kHz mono audio in the request body. Injects it
-# into the live JARVIS session and collects JARVIS's response audio (24 kHz
+# into the live Flux session and collects Flux's response audio (24 kHz
 # PCM 16-bit mono) for a short window, returning it as the response body.
 #
 # Caller (phone JS) is expected to:
@@ -1811,7 +1811,7 @@ async def healthz() -> dict[str, str]:
 import asyncio as _asyncio
 from fastapi import Response
 
-# How long to wait for JARVIS to respond after we feed it audio.
+# How long to wait for Flux to respond after we feed it audio.
 # Long bursts (~6 s) need real-time-paced upload to Gemini plus VAD silence
 # plus generation time, so 15 s was occasionally tight. 30 s is generous.
 _RESPONSE_TOTAL_TIMEOUT = 30.0  # max total seconds we hold the HTTP request
@@ -1819,7 +1819,7 @@ _RESPONSE_QUIET_TIMEOUT = 1.5   # if no chunk arrives in this many seconds, end
 
 
 async def _collect_response_audio(jarvis) -> bytes:
-    """Subscribe to JARVIS's response stream, accumulate chunks until the
+    """Subscribe to Flux's response stream, accumulate chunks until the
     response goes quiet (~1.5 s without chunks) or total timeout."""
     q = jarvis.subscribe_response_audio()
     parts: list[bytes] = []
@@ -1852,7 +1852,7 @@ async def api_speak(request: Request) -> Response:
     jarvis = get_instance()
     if jarvis is None or jarvis.session is None or jarvis._loop is None:
         return JSONResponse(
-            {"error": "JARVIS no está conectado. Despiértalo primero."},
+            {"error": "Flux no está conectado. Despiértalo primero."},
             status_code=503,
         )
 

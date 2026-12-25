@@ -84,7 +84,7 @@ def registrar(kind: str, **campos: Any) -> str:
         with _lock:
             # 'a' con una sola llamada write: en POSIX una escritura menor
             # que PIPE_BUF en modo append es atómica, así que dos procesos
-            # de Nova no se entrelazan las líneas.
+            # de Flux no se entrelazan las líneas.
             with ruta.open("a", encoding="utf-8") as fh:
                 fh.write(linea + "\n")
     except Exception as exc:

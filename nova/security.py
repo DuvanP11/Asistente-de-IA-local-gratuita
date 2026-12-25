@@ -1,8 +1,8 @@
 """
 Validación de rutas y saneamiento de comandos.
 
-Este módulo es la única puerta por la que Nova toca el disco o la shell.
-No pretende ser una cárcel criptográfica — Nova corre con los permisos del
+Este módulo es la única puerta por la que Flux toca el disco o la shell.
+No pretende ser una cárcel criptográfica — Flux corre con los permisos del
 usuario y podría saltárselo. Lo que evita es la clase de accidente real:
 un modelo que alucina `rm -rf /`, una ruta con `../../..` que se escapa del
 proyecto, o un `sudo` colado dentro de un script generado.
@@ -131,7 +131,7 @@ _PROTECTED_ROOTS = [
 
 
 def _allowed_roots() -> list[Path]:
-    """Zonas donde Nova puede trabajar sin pedir permiso."""
+    """Zonas donde Flux puede trabajar sin pedir permiso."""
     from nova.settings import get_settings
     s = get_settings()
     roots = [
@@ -182,7 +182,7 @@ def resolve_path(raw: str | Path, *, must_exist: bool = False) -> Path:
 
 def check_path(raw: str | Path, *, write: bool = False,
                must_exist: bool = False) -> Verdict:
-    """Decide si Nova puede leer/escribir una ruta."""
+    """Decide si Flux puede leer/escribir una ruta."""
     try:
         path = resolve_path(raw, must_exist=must_exist)
     except SecurityError as exc:

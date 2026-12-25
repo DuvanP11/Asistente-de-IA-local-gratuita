@@ -1,5 +1,5 @@
 """
-ByteNova — almacén de plantillas de mensajes.
+Fluxa — almacén de plantillas de mensajes.
 
 Guarda plantillas reutilizables por categoría: solicitudes y seguimientos de
 LinkedIn, publicaciones, correos, respuestas a clientes. El usuario las edita
@@ -108,7 +108,7 @@ _SEED: list[dict[str, str]] = [
                  "conciliaciones, reportes, alertas de fraude.\n\nNo te escribo para "
                  "venderte nada hoy. Si en [empresa] hay un proceso que sospechas que se "
                  "podría automatizar, te ofrezco 30 minutos para revisarlo, sin costo ni "
-                 f"compromiso.\n\n¿Te sirve? Mi agenda: {_CALENDLY}\n\nDuvan · ByteNova"),
+                 f"compromiso.\n\n¿Te sirve? Mi agenda: {_CALENDLY}\n\nDuvan · Fluxa"),
     },
     {
         "category": "correo",
@@ -117,7 +117,7 @@ _SEED: list[dict[str, str]] = [
                  "vimos: el proceso de [proceso] hoy depende de trabajo manual y es "
                  "automatizable en un Sprint de 2 semanas.\n\nTe adjunto una propuesta "
                  "corta de 1 página. Sin afán — revísala y me dices qué dudas te surgen.\n\n"
-                 "Un saludo,\nDuvan · ByteNova"),
+                 "Un saludo,\nDuvan · Fluxa"),
     },
     # --- Respuestas a cliente ---
     {

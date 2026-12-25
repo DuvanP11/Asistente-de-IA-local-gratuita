@@ -1,4 +1,4 @@
-"""La mascota de Nova en la terminal: `NovaPet` de nova_code_pet.html, portada.
+"""La mascota de Flux en la terminal: `NovaPet` de nova_code_pet.html, portada.
 
 El HTML dibuja en un <canvas>; aquí se dibuja exactamente lo mismo —mismas
 figuras, mismas medidas, mismos colores y degradados— en una rejilla de

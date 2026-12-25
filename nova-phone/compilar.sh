@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Compila el APK de Nova para el teléfono.
+# Compila el APK de Flux para el teléfono.
 #
 #   ./compilar.sh            -> app/build/outputs/apk/debug/app-debug.apk
 #

@@ -1,11 +1,11 @@
 """
-Nova — arquitectura modular local.
+Flux — arquitectura modular local.
 
-Este paquete AÑADE capacidades a Nova; no reemplaza nada de lo que ya existe.
+Este paquete AÑADE capacidades a Flux; no reemplaza nada de lo que ya existe.
 `main.py`, `ui.py`, `actions/`, `agent/`, `memory/` y `web/` siguen funcionando
 exactamente igual aunque este paquete no llegue a importarse.
 
-Regla de oro del paquete: **ningún import de nova/ puede tumbar a Nova**.
+Regla de oro del paquete: **ningún import de nova/ puede tumbar a Flux**.
 Por eso todo lo pesado (chromadb, playwright, open-interpreter, reportlab)
 se importa de forma perezosa dentro de las funciones que lo necesitan, y
 cualquier fallo degrada a un modo reducido en vez de propagar la excepción.
@@ -29,7 +29,7 @@ __all__ = ["get_nova", "settings", "__version__"]
 
 
 def get_nova():
-    """Devuelve la fachada única de Nova (singleton perezoso).
+    """Devuelve la fachada única de Flux (singleton perezoso).
 
     Se importa aquí dentro para que `import nova` sea instantáneo y no
     arrastre SQLite, logging ni nada más hasta que de verdad se use.

@@ -1,4 +1,4 @@
-# Línea base de rendimiento y verificación — NovaCode
+# Línea base de rendimiento y verificación — FluxCode
 
 Fecha de medición: 2026-11-02
 Entorno: macOS (darwin), Python 3.14.6, pytest 9.1.1, Ollama en `http://localhost:11434`.
@@ -12,12 +12,12 @@ mejora o regresión posterior se compara contra esta tabla.
 
 | Medición | Comando | Resultado |
 |---|---|---|
-| Suite de NovaCode | `.venv/bin/python -m pytest tests/test_novacode.py -q` | **58 passed** en 0.44 s (0.70 s en frío) |
+| Suite de FluxCode | `.venv/bin/python -m pytest tests/test_novacode.py -q` | **58 passed** en 0.44 s (0.70 s en frío) |
 | Suite completa del repo (fase 0 real) | `.venv/bin/python -m pytest tests -q` | **565 passed**, 13 warnings, **114.89 s** |
-| Núcleo NovaCode (4 archivos) | `.venv/bin/python -m pytest tests/test_novacode.py tests/test_novacode_config.py tests/test_novacode_permissions.py tests/test_novacode_permisos_wiring.py -q` | **177 passed** en 1.0 s |
+| Núcleo FluxCode (4 archivos) | `.venv/bin/python -m pytest tests/test_novacode.py tests/test_novacode_config.py tests/test_novacode_permissions.py tests/test_novacode_permisos_wiring.py -q` | **177 passed** en 1.0 s |
 | Fallos | — | 0 |
 
-Prueba más lenta de NovaCode: `tests/test_novacode.py::TestLanzador::test_avisa_si_no_encuentra_el_venv` (0.22 s).
+Prueba más lenta de FluxCode: `tests/test_novacode.py::TestLanzador::test_avisa_si_no_encuentra_el_venv` (0.22 s).
 
 Warnings conocidos (no bloquean): deprecación de `httpx` en `starlette.testclient`
 (afecta a `tests/test_healing.py`) y `FutureWarning` de `insightface`

@@ -2,7 +2,7 @@ package local.pibox.novaphone
 
 import android.content.Context
 
-/** Dónde vive Nova y con qué token se le habla. */
+/** Dónde vive Flux y con qué token se le habla. */
 object Ajustes {
     private const val ARCHIVO = "nova"
 
