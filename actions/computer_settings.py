@@ -194,7 +194,7 @@ def _focus_jarvis_window() -> bool:
             up = title.upper()
             # "FLUX" es el título actual; los otros quedan por compatibilidad
             # con instalaciones que aún no tengan el cambio de nombre aplicado.
-            if "FLUX" in up or "NOVA" in up or "JARVIS" in up or "MARK XXXIX" in up:
+            if "FLUX" in up or "NOVA" in up or "JARVIS" in up:
                 found.append(hwnd)
         except Exception:
             pass

@@ -1356,7 +1356,7 @@ class MainWindow(QMainWindow):
         lay.addStretch()
         lay.addWidget(_fl("Flux  ·  hecho por Fluxa  ·  fluxa-ia.com"))
         lay.addStretch()
-        lay.addWidget(_fl("© FATIHMAKES", C.PRI_DIM))
+        lay.addWidget(_fl("Créditos: CREDITOS.md", C.PRI_DIM))
         return w
 
     def _on_file_selected(self, path: str):

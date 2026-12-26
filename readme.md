@@ -3,12 +3,13 @@
 **Asistente personal de IA para el computador: conversa por voz, ve, recuerda, programa y se repara solo.**
 
 Flux funciona en Windows, macOS y Linux. Combina voz en tiempo real, modelos locales con Ollama, memoria a largo plazo
-en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una app para Android.
+en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una app para Android y **Flux Desktop**, una versión ligera para Windows.
 
 ## Qué hace
 
 | Módulo | Para qué sirve | Código |
 |---|---|---|
+| **Flux Desktop** | App de Windows ligera, con chat, FluxCode y memoria en Obsidian. Usa modelos gratuitos en la nube; Claude y Ollama son opcionales | [`desktop`](desktop/README.md) |
 | **FluxCode** | Agente de programación en la terminal con modelos locales. Lee el proyecto, propone cambios con su diff y pide permiso antes de aplicarlos | [`nova/novacode`](nova/novacode/README.md) |
 | **Memoria** | Guarda los recuerdos como notas de Obsidian que puedes editar, buscar o borrar | `nova/memory` |
 | **Autorreparación** | 23 sondas vigilan el sistema, diagnostican fallos y aplican reparaciones que se pueden revertir | [`nova/healing`](nova/healing/README.md) |
@@ -29,7 +30,19 @@ en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una
 Cada módulo de `nova/` está aislado: si uno falla, el asistente sigue funcionando sin él.
 La arquitectura completa está en [`README_FLUX.md`](README_FLUX.md).
 
-## Instalación
+## Flux Desktop (Windows)
+
+La forma más fácil de probar Flux si tu equipo tiene poca memoria: no descarga modelos. Necesitas Python 3.11 o posterior.
+
+```bat
+git clone https://github.com/DuvanP11/Asistente-de-IA-local-gratuita.git
+cd Asistente-de-IA-local-gratuita\desktop
+iniciar.bat
+```
+
+Al abrirla, agrega en **Ajustes** una clave gratuita de Gemini. Más detalles en [`desktop/README.md`](desktop/README.md).
+
+## Instalación del asistente completo
 
 Necesitas Python 3.11 o 3.12, un micrófono y una clave gratuita de Gemini para la voz. Ollama es opcional.
 
@@ -54,6 +67,4 @@ Desarrollo: Duvan Perilla · [github.com/DuvanP11](https://github.com/DuvanP11)
 
 ## Licencia y créditos
 
-Uso personal y no comercial. Parte del asistente (principalmente `actions/` y `main.py`) adapta código de
-[Mark XXXIX](https://github.com/FatihMakes/Mark-XXXIX), de FatihMakes, con licencia
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), con modificaciones.
+Uso personal y no comercial. Los créditos y licencias de terceros están en [`CREDITOS.md`](CREDITOS.md).

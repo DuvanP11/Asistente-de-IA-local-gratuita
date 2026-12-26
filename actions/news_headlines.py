@@ -25,7 +25,7 @@ _COLOMBIA_FEEDS: list[tuple[str, str]] = [
     ("Semana", "https://www.semana.com/rss/"),
 ]
 
-_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; JARVIS-Mark-XXXIX)"}
+_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; Flux)"}
 
 
 _TAG_RE = _re.compile(r"<[^>]+>")

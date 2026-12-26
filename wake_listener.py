@@ -1,8 +1,8 @@
 """
-Wake-word listener for J.A.R.V.I.S. — Mark XXXIX.
+Wake-word listener for Flux.
 
 Runs invisibly in the background. Listens for "Despierta" (and close variants),
-then launches Mark-XXXIX.bat. Pauses itself while Mark-XXXIX is running, so it
+then launches Flux.bat. Pauses itself while Flux is running, so it
 does not fight for the microphone.
 
 Detection is 100% offline via Vosk (no audio leaves the machine).
@@ -34,7 +34,7 @@ except Exception:
 
 BASE_DIR     = Path(__file__).resolve().parent
 MODEL_PATH   = BASE_DIR / "wake_model"
-LAUNCH_BAT   = BASE_DIR / "Mark-XXXIX.bat"
+LAUNCH_BAT   = BASE_DIR / "Flux.bat"
 LOG_PATH     = BASE_DIR / "wake_listener.log"
 
 SAMPLE_RATE  = 16000
@@ -111,12 +111,12 @@ def normalize(text: str) -> str:
 
 
 def is_jarvis_running() -> bool:
-    """True if a Mark-XXXIX python process is alive."""
+    """True if a Flux python process from this folder is alive."""
     for p in psutil.process_iter(attrs=["name", "cmdline"]):
         try:
             cmdline = p.info.get("cmdline") or []
             joined = " ".join(str(c) for c in cmdline).lower()
-            if "mark-xxxix" in joined and "main.py" in joined:
+            if str(BASE_DIR).lower() in joined and "main.py" in joined:
                 return True
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
@@ -135,7 +135,7 @@ def _find_jarvis_hwnd():
                 return True
             title = win32gui.GetWindowText(hwnd) or ""
             up = title.upper()
-            if "FLUX" in up or "NOVA" in up or "JARVIS" in up or "MARK XXXIX" in up:
+            if "FLUX" in up or "NOVA" in up or "JARVIS" in up:
                 found.append(hwnd)
         except Exception:
             pass
@@ -188,7 +188,7 @@ def _wait_and_focus_jarvis(timeout: float = 20.0) -> None:
 
 
 def launch_jarvis() -> None:
-    """Fire-and-forget launch of Mark-XXXIX.bat, then bring the GUI to front."""
+    """Fire-and-forget launch of Flux.bat, then bring the GUI to front."""
     try:
         # CREATE_NO_WINDOW = 0x08000000  → no flashing cmd window
         subprocess.Popen(
@@ -196,7 +196,7 @@ def launch_jarvis() -> None:
             cwd=str(BASE_DIR),
             creationflags=0x08000000,
         )
-        log("Launched Mark-XXXIX.bat")
+        log("Launched Flux.bat")
     except Exception as exc:
         log(f"Failed to launch: {exc!r}")
         return

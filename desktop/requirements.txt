@@ -1,0 +1,4 @@
+anthropic>=2.25,<3
+httpx>=0.28,<1
+keyring>=25
+pywebview>=6,<7

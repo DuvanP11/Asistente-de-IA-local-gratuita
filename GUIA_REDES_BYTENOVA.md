@@ -137,7 +137,7 @@ y `client_secret`.
 
 ### Paso 7 — Conectar (correr el script una vez)
 
-Abre una terminal en la carpeta `Mark-XXXIX` y ejecuta:
+Abre una terminal en la carpeta del proyecto y ejecuta:
 
 ```
 .venv\Scripts\python.exe setup_linkedin.py

@@ -5,7 +5,7 @@ Antes de correrlo:
   1. Crea la app en linkedin.com/developers (ver GUIA_REDES_BYTENOVA.md, Parte 3A).
   2. Pon client_id y client_secret en config/bytenova_social.json.
 
-Uso (desde la carpeta Mark-XXXIX):
+Uso (desde la carpeta del proyecto):
   .venv\\Scripts\\python.exe setup_linkedin.py
 """
 import json

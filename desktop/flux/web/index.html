@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es" data-tema="auto">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flux</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<aside id="lateral" aria-label="Conversaciones">
+  <div class="marca"><img src="/logo.svg" alt="" width="26" height="23"><b>Flux</b></div>
+  <button class="b b-lleno" id="nuevo">Nuevo chat</button>
+  <button class="b" id="nuevoCodigo">Abrir proyecto con FluxCode</button>
+  <label class="oculto" for="filtro">Buscar conversación</label>
+  <input id="filtro" type="search" placeholder="Buscar" autocomplete="off">
+  <nav id="lista"></nav>
+  <button class="b b-plano" id="abrirAjustes">Ajustes</button>
+</aside>
+<main>
+  <header><button class="b b-plano" id="menu" aria-label="Mostrar conversaciones" aria-expanded="false">☰</button>
+    <h1 id="titulo">Nuevo chat</h1><span id="proyecto" class="ficha" hidden></span></header>
+  <section id="hilo" aria-live="polite"></section>
+  <form id="redactar">
+    <label class="oculto" for="texto">Mensaje</label>
+    <textarea id="texto" rows="1" placeholder="Escribe a Flux"></textarea>
+    <div class="pie"><label class="oculto" for="proveedor">Modelo</label><select id="proveedor" class="estado"></select>
+      <button type="button" id="estado" class="estado"></button>
+      <button class="b b-lleno" id="enviar">Enviar</button>
+      <button type="button" class="b" id="detener" hidden>Detener</button></div>
+  </form>
+</main>
+<dialog id="ajustes" aria-labelledby="tAjustes">
+  <div class="cab"><h2 id="tAjustes">Ajustes</h2><button class="b b-plano" data-cerrar>Cerrar</button></div>
+  <h3>Modelos gratuitos</h3>
+  <p class="nota">Flux empieza por el primero que tenga clave y pasa al siguiente si se agota o falla. Con dos ya tienes relevo; no necesitas todos. Las claves quedan en el Administrador de credenciales de Windows.</p>
+  <div id="claves"></div>
+  <p class="nota aviso">En los planes gratuitos, el proveedor puede usar lo que escribes. Google lo usa para mejorar sus productos y Mistral puede entrenar con ello. No compartas datos de clientes, contraseñas ni información financiera.</p>
+  <h3>Claude (opcional, de pago)</h3>
+  <p class="nota">Anthropic cobra por uso a la cuenta de la clave; una suscripción de claude.ai no es lo mismo que una clave. Flux solo lo usa si lo eliges junto al mensaje. <a href="https://platform.claude.com/docs/en/about-claude/pricing">Ver precios</a></p>
+  <div id="claude"></div>
+  <h3>Ollama (opcional, en tu equipo)</h3><div id="ollama"></div>
+  <h3>Memoria</h3><div id="memoria"></div>
+  <h3><label for="tema">Apariencia</label></h3>
+  <select id="tema"><option value="auto">Como el sistema</option><option value="claro">Clara</option><option value="oscuro">Oscura</option></select>
+  <p class="nota" id="version"></p>
+</dialog>
+<dialog id="pregunta"><form method="dialog"><h2></h2><p></p><input type="text" autocomplete="off">
+  <div class="fila"><button class="b" value="no" formnovalidate>Cancelar</button><button class="b b-lleno" value="si">Aceptar</button></div></form></dialog>
+<script src="/app.js"></script>
+</body></html>
