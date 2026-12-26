@@ -1,0 +1,4 @@
+/* Celular y tablet */
+html{height:100%;-webkit-text-size-adjust:100%}body{height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#redactar{padding-bottom:max(14px,env(safe-area-inset-bottom))}aside{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+@media (pointer:coarse){input,textarea,select,#texto{font-size:16px}.b,.conv>button{min-height:44px}select.estado{min-height:44px;font-size:14px}.conv .quita{opacity:1;min-width:44px}summary{padding:6px 0}}

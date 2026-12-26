@@ -3,13 +3,13 @@
 **Asistente personal de IA para el computador: conversa por voz, ve, recuerda, programa y se repara solo.**
 
 Flux funciona en Windows, macOS y Linux. Combina voz en tiempo real, modelos locales con Ollama, memoria a largo plazo
-en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una app para Android y **Flux Desktop**, una versión ligera para Windows.
+en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una app para Android y una versión ligera para Windows, iPhone, iPad y Android.
 
 ## Qué hace
 
 | Módulo | Para qué sirve | Código |
 |---|---|---|
-| **Flux Desktop** | App de Windows ligera, con chat, FluxCode y memoria en Obsidian. Usa modelos gratuitos en la nube; Claude y Ollama son opcionales | [`desktop`](desktop/README.md) |
+| **Flux Desktop** | App ligera para Windows, con chat, FluxCode y memoria en Obsidian, y versión para celular y tablet. Usa modelos gratuitos en la nube; Claude y Ollama son opcionales | [`desktop`](desktop/README.md) |
 | **FluxCode** | Agente de programación en la terminal con modelos locales. Lee el proyecto, propone cambios con su diff y pide permiso antes de aplicarlos | [`nova/novacode`](nova/novacode/README.md) |
 | **Memoria** | Guarda los recuerdos como notas de Obsidian que puedes editar, buscar o borrar | `nova/memory` |
 | **Autorreparación** | 23 sondas vigilan el sistema, diagnostican fallos y aplican reparaciones que se pueden revertir | [`nova/healing`](nova/healing/README.md) |
@@ -30,17 +30,14 @@ en Obsidian y un agente de programación propio, **FluxCode**. Tiene además una
 Cada módulo de `nova/` está aislado: si uno falla, el asistente sigue funcionando sin él.
 La arquitectura completa está en [`README_FLUX.md`](README_FLUX.md).
 
-## Flux Desktop (Windows)
+## Descargar Flux
 
-La forma más fácil de probar Flux si tu equipo tiene poca memoria: no descarga modelos. Necesitas Python 3.11 o posterior.
+La forma más fácil de usar Flux. No descarga modelos ni necesita conocimientos técnicos.
 
-```bat
-git clone https://github.com/DuvanP11/Asistente-de-IA-local-gratuita.git
-cd Asistente-de-IA-local-gratuita\desktop
-iniciar.bat
-```
+- **Windows 10 u 11:** [descargar el instalador](https://github.com/DuvanP11/Asistente-de-IA-local-gratuita/releases/latest/download/Flux-Desktop-Setup.exe)
+- **iPhone, iPad y Android:** [abrir Flux](https://portafolio-alpha-lyart-26.vercel.app/flux/) y agregarlo a la pantalla de inicio
 
-Al abrirla, agrega en **Ajustes** una clave gratuita de Gemini. Más detalles en [`desktop/README.md`](desktop/README.md).
+La [guía paso a paso](desktop/GUIA.md) explica cómo conectar las IA gratuitas, Claude, Ollama y la memoria.
 
 ## Instalación del asistente completo
 

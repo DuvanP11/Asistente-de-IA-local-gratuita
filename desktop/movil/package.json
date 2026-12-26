@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Empaqueta el SDK de Claude para Flux en el celular",
+  "dependencies": {"@anthropic-ai/sdk": "^1.25.0"},
+  "devDependencies": {"esbuild": "^0.28.2"}
+}

@@ -403,3 +403,12 @@ def test_ollama_se_detecta_y_se_usa(datos):
     assert datos.mensajes(cid)[-1]["_modelo"] == "Ollama · qwen3:4b" and g.pedidos[-1][0] == "127.0.0.1"
     assert g.pedidos[-1][1]["reasoning_effort"] == "none"
     assert "elige Automático" in correr(a, datos)[1][-1]["v"] and len(g.pedidos) == 3
+
+
+def test_solo_claude_queda_elegido(app):
+    app.modelos.probar = lambda *_: ""
+    pedir(app, "POST", "/api/clave", {"proveedor": "claude", "clave": "c"})
+    assert app.datos.ajuste("proveedor", "auto") == "auto"  # ya hay una gratuita
+    pedir(app, "POST", "/api/clave", {"proveedor": "gemini", "clave": ""})
+    r, _ = pedir(app, "POST", "/api/clave", {"proveedor": "claude", "clave": "c"})
+    assert r.status == 200 and app.datos.ajuste("proveedor") == "claude/claude-opus-5-6"

@@ -13,10 +13,11 @@ no descarga ni carga modelos.
 
 ## Usar
 
-Doble clic en `iniciar.bat` (necesita Python 3.11 o posterior), o crea el ejecutable con `construir.bat` después de
-haber usado `iniciar.bat` una vez. En **Ajustes** agrega al menos una clave gratuita:
-[Gemini](https://aistudio.google.com/apikey), [Mistral](https://console.mistral.ai/api-keys), [Groq](https://console.groq.com/keys),
-[OpenRouter](https://openrouter.ai/settings/keys).
+- **Windows:** [descarga el instalador](https://github.com/DuvanP11/Asistente-de-IA-local-gratuita/releases/latest/download/Flux-Desktop-Setup.exe).
+- **iPhone, iPad y Android:** abre [Flux en el navegador](https://portafolio-alpha-lyart-26.vercel.app/flux/) y agrégalo a la pantalla de inicio.
+
+La [guía paso a paso](GUIA.md) explica cómo conectar las IA gratuitas, Claude, Ollama y la memoria. Desde el código fuente,
+en Windows, usa `iniciar.bat` (necesita Python 3.11 o posterior).
 
 En automático, para no pagar nunca, crea las claves en cuentas o proyectos **sin facturación activada**: Flux elige modelos con plan
 gratuito, pero quien cobra o no es la cuenta de la clave.
@@ -40,3 +41,6 @@ gratuito, pero quien cobra o no es la cuenta de la clave.
 ```
 
 Las pruebas usan proveedores simulados: no gastan cuota ni salen a internet.
+
+Para crear el instalador: `construir.bat` y después `recursos\instalador.iss` con Inno Setup 6. La versión móvil está en
+`movil/` y reutiliza la interfaz de `flux/web`: `npm install` dentro de `movil/` y luego `python movil/construir.py`.

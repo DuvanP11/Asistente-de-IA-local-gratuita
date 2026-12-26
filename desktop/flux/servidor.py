@@ -14,7 +14,7 @@ from . import __version__
 from .agente import Agente, Turno, resumen
 from .herramientas import Error, validar_proyecto
 from .memoria import Memoria
-from .proveedores import PROVEEDORES, Modelos
+from .proveedores import GRATIS, PROVEEDORES, Modelos
 
 WEB = Path(__file__).parent / "web"
 ARCHIVOS = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
@@ -204,6 +204,10 @@ class Manejador(BaseHTTPRequestHandler):
         if not clave and self.flux.datos.ajuste("proveedor", "auto").split("/")[0] == pid:
             self.flux.datos.fijar("proveedor", "auto")
         self.flux.modelos.reactivar(pid)
+        # quien solo conecta Claude quiere usar Claude: no dejar el selector en «Automático» sin nada gratis
+        if clave and pid == "claude" and self.flux.datos.ajuste("proveedor", "auto") == "auto" \
+                and not any(self.flux.llaves.leer(g) for g in GRATIS):
+            self.flux.datos.fijar("proveedor", "claude/claude-opus-5-6")
         return self.get_estado({})
 
     def post_proveedor(self, d):

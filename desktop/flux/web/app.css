@@ -39,7 +39,7 @@ details{border:1px solid var(--li);border-radius:8px;padding:6px 12px;font-size:
 summary{cursor:pointer;color:var(--sua);overflow-wrap:anywhere}summary b{color:var(--tx);font-weight:600}.fallo summary b{color:var(--mal)}
 .permiso{border:1px solid var(--ac);border-radius:10px;padding:14px 16px;background:var(--sup)}
 .permiso h2,.permiso p{margin:0 0 6px;font-size:15px}.mas{color:var(--ok)}.menos{color:var(--mal)}
-.recuerdo span{overflow-wrap:anywhere}a.b{text-decoration:none;color:var(--ac-tx)}
+.recuerdo span{overflow-wrap:anywhere}a.b{display:inline-block;text-decoration:none;color:var(--tx)}a.b-lleno{color:var(--ac-tx)}
 .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .aviso-hilo{color:var(--sua);font-size:13px}.error{color:var(--mal)}
 #redactar{max-width:788px;width:100%;margin:0 auto;padding:0 24px 18px}
@@ -47,6 +47,7 @@ summary{cursor:pointer;color:var(--sua);overflow-wrap:anywhere}summary b{color:v
 .pie{display:flex;align-items:center;gap:8px;margin-top:8px}
 .estado{border:0;background:none;color:var(--sua);font-size:13px;margin-right:auto;cursor:pointer;text-align:left;padding:4px}
 select.estado{width:auto;max-width:300px;margin-right:0;background:var(--f)}#estado{margin-right:auto}
+.gpaso{margin:0 0 8px;font-size:14px}.gpaso summary{display:flex;justify-content:space-between;gap:10px;padding:4px 0}.gestado{font-size:13px;white-space:nowrap}.gpaso ol{margin:8px 0;padding-left:22px}.gpaso li{margin:4px 0}.gpaso .clave{padding-bottom:4px}
 dialog{border:1px solid var(--li);border-radius:12px;background:var(--f);color:var(--tx);width:min(560px,92vw);max-height:88vh;padding:20px 24px}
 dialog::backdrop{background:rgb(0 0 0/.45)}#pregunta{width:min(420px,92vw)}
 .cab{display:flex;justify-content:space-between;align-items:center}dialog h2{font-size:18px;margin:0}dialog h3{font-size:15px;margin:22px 0 6px}

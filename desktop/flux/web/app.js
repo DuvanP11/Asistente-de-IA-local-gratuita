@@ -6,11 +6,13 @@ const el = (tag, props = {}, ...hijos) => {
   return n;
 };
 const hilo = $('#hilo');
+// En el celular no hay servidor: movil.js atiende las mismas peticiones dentro del navegador.
+const pedirHttp = window.fluxFetch || ((...a) => fetch(...a));
 let actual = null, proyecto = null, estado = null, viendo = 0;
 const vivos = new Map(); // id de conversación con un turno en curso
 
 async function api(ruta, datos) {
-  const r = await fetch('/api/' + ruta, datos && {
+  const r = await pedirHttp('/api/' + ruta, datos && {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || 'Algo falló');
@@ -98,12 +100,12 @@ function permiso(e, conv) {
   return caja;
 }
 function vacio() {
-  const hay = estado && (estado.elegido !== 'auto' || estado.modelos.some((m) => m.clave));
+  const hay = estado && conectada();
   const n = el('div', { className: 'vacio' },
-    el('h2', { textContent: !hay ? 'Conecta un modelo gratuito para empezar' : proyecto ? '¿Qué hacemos en ' + proyecto.split(/[\\/]/).pop() + '?' : '¿En qué te ayudo?' }),
-    el('p', { textContent: !hay ? 'La de Gemini es gratis y se crea con tu cuenta de Google. También puedes usar Claude u Ollama desde Ajustes.' : proyecto ? 'FluxCode puede leer esta carpeta y te pide permiso antes de cada cambio o comando. Lo que lea se envía al modelo que elijas.' : 'Pregunta, redacta o resume. Pídele que recuerde algo y lo tendrá en cuenta en los próximos chats.' }));
+    el('h2', { textContent: !hay ? 'Conecta una IA para empezar' : proyecto ? '¿Qué hacemos en ' + proyecto.split(/[\\/]/).pop() + '?' : '¿En qué te ayudo?' }),
+    el('p', { textContent: !hay ? 'La de Gemini es gratis y se crea con tu cuenta de Google. La guía te lleva paso a paso.' : proyecto ? 'FluxCode puede leer esta carpeta y te pide permiso antes de cada cambio o comando. Lo que lea se envía al modelo que elijas.' : 'Pregunta, redacta o resume. Pídele que recuerde algo y lo tendrá en cuenta en los próximos chats.' }));
   if (hay && !estado.memoria.instalado) n.append(faltaObsidian());
-  if (!hay) n.append(el('button', { className: 'b b-lleno', textContent: 'Agregar clave', onclick: abrirAjustes }));
+  if (!hay) n.append(el('button', { className: 'b b-lleno', textContent: 'Ver cómo conectarla', onclick: abrirGuia }));
   return n;
 }
 const faltaObsidian = () => el('div', { className: 'permiso' }, el('h2', { textContent: 'Falta Obsidian para que Flux tenga memoria' }),
@@ -169,7 +171,7 @@ async function enviar(texto) {
   const dibuja = () => { pintar = 0; if (nodo) { const s = abajo(); nodo.replaceChildren(markdown(parcial)); if (s && visible()) hilo.scrollTop = hilo.scrollHeight; } };
   $('#enviar').disabled = true;
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, texto, proyecto }) });
+    const r = await pedirHttp('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, texto, proyecto }) });
     if (!r.ok) throw new Error((await r.json()).error);
     $('#texto').value = ''; alto();
     pon(el('div', { className: 'yo', textContent: texto })); pon(espera); hilo.scrollTop = hilo.scrollHeight;
@@ -216,35 +218,96 @@ async function refrescar() {
   const conClave = estado.modelos.filter((x) => x.clave);
   $('#estado').textContent = estado.elegido !== 'auto' ? '' : !conClave.length ? 'Falta una clave gratuita' : conClave.every((x) => x.pausa) ? 'Modelos en pausa' : '';
 }
+const cajaClave = (m, titulo, texto, crear) => {
+  const campo = el('input', { type: 'password', autocomplete: 'off', placeholder: m.clave ? 'Pega otra clave para cambiarla' : 'Pega tu clave', ariaLabel: 'Clave de ' + m.nombre });
+  const err = el('div', { className: 'error', role: 'alert' }), guarda = el('button', { className: 'b', textContent: 'Guardar' });
+  const mandar = async (clave) => { guarda.disabled = true; err.textContent = ''; try { estado = await api('clave', { proveedor: m.id, clave }); pintarAjustes(); if ($('#guia').open) pintarGuia(); refrescar(); if (!actual) hilo.replaceChildren(vacio()); } catch (e) { err.textContent = e.message; guarda.disabled = false; } };
+  const f = el('form', { onsubmit: (e) => { e.preventDefault(); if (campo.value.trim()) mandar(campo.value); } }, campo, guarda);
+  if (m.clave) f.append(el('button', { type: 'button', className: 'b b-mal', textContent: 'Quitar', onclick: () => mandar('') }));
+  return el('div', { className: 'clave' }, el('p', {}, el('b', { textContent: titulo }), el('span', { className: 'ficha', textContent: texto })), f, err, el('a', { href: m.claves, textContent: crear }));
+};
 function pintarAjustes() {
-  const caja = (m, titulo, texto, crear) => {
-    const campo = el('input', { type: 'password', autocomplete: 'off', placeholder: m.clave ? 'Pega otra clave para cambiarla' : 'Pega tu clave', ariaLabel: 'Clave de ' + m.nombre });
-    const err = el('div', { className: 'error', role: 'alert' }), guarda = el('button', { className: 'b', textContent: 'Guardar' });
-    const mandar = async (clave) => { guarda.disabled = true; err.textContent = ''; try { estado = await api('clave', { proveedor: m.id, clave }); pintarAjustes(); refrescar(); if (!actual) hilo.replaceChildren(vacio()); } catch (e) { err.textContent = e.message; guarda.disabled = false; } };
-    const f = el('form', { onsubmit: (e) => { e.preventDefault(); if (campo.value.trim()) mandar(campo.value); } }, campo, guarda);
-    if (m.clave) f.append(el('button', { type: 'button', className: 'b b-mal', textContent: 'Quitar', onclick: () => mandar('') }));
-    return el('div', { className: 'clave' }, el('p', {}, el('b', { textContent: titulo }), el('span', { className: 'ficha', textContent: texto })), f, err, el('a', { href: m.claves, textContent: crear }));
-  };
-  $('#claves').replaceChildren(...estado.modelos.map((m, i) => caja(m, `${i + 1}. ${m.nombre}`, situacion(m), 'Crear clave gratuita')));
-  $('#claude').replaceChildren(caja({ id: 'claude', nombre: 'Claude', clave: estado.claude, claves: 'https://platform.claude.com/settings/keys' }, 'Clave de Claude', estado.claude ? 'Lista' : 'Sin clave', 'Crear clave en Claude Console'));
+  $('#claves').replaceChildren(...estado.modelos.map((m, i) => cajaClave(m, `${i + 1}. ${m.nombre}`, situacion(m), 'Crear clave gratuita')));
+  $('#claude').replaceChildren(cajaClave(datosClaude(), 'Clave de Claude', estado.claude ? 'Lista' : 'Sin clave', 'Crear clave en Claude Console'));
   const locales = estado.opciones.filter((o) => o.tipo === 'Ollama');
-  $('#ollama').replaceChildren(el('p', { className: 'nota', textContent: locales.length ? `Conectado: ${locales.map((o) => o.nombre).join(', ')}. Elige uno junto al mensaje.` : 'No veo modelos de Ollama. Instálalo, ábrelo y descarga un modelo; aparecerá solo junto al mensaje. No necesita clave.' }),
+  if (!estado.movil) $('#ollama').replaceChildren(el('p', { className: 'nota', textContent: locales.length ? `Conectado: ${locales.map((o) => o.nombre).join(', ')}. Elige uno junto al mensaje.` : 'No veo modelos de Ollama. Instálalo, ábrelo y descarga un modelo; aparecerá solo junto al mensaje. No necesita clave.' }),
     el('p', { className: 'nota', textContent: 'Los modelos descargados corren en tu equipo: son privados, pero gastan disco y RAM.' }),
     locales.length ? '' : el('a', { href: 'https://ollama.com/download', textContent: 'Descargar Ollama' }));
   pintarMemoria();
   $('#tema').value = estado.tema; $('#version').textContent = `Flux ${estado.version} · Hecho por Fluxa`;
 }
+const datosClaude = () => ({ id: 'claude', nombre: 'Claude', clave: estado.claude, claves: 'https://platform.claude.com/settings/keys' });
+
+/* ---- guía de conexión ---- */
+const PASOS = {
+  gemini: ['Abre Google AI Studio con el enlace de abajo y entra con tu cuenta de Google.', 'Crea una clave de API. Si te pide un proyecto, deja el que viene por defecto y no actives la facturación.', 'Copia la clave, pégala aquí y pulsa Guardar.'],
+  mistral: ['Crea una cuenta en la consola de Mistral y elige el plan gratuito Experiment. Pide verificar tu teléfono.', 'Entra en API Keys, crea una clave y cópiala.', 'Pégala aquí y pulsa Guardar.'],
+  groq: ['Entra en la consola de Groq con tu correo o cuenta de Google.', 'Crea una clave en API Keys y cópiala: solo se muestra una vez.', 'Pégala aquí y pulsa Guardar. Si su página da error, sáltala: no es necesaria.'],
+  openrouter: ['Crea una cuenta en OpenRouter. No hace falta comprar créditos.', 'Entra en Keys, crea una clave y cópiala: solo se muestra una vez.', 'Pégala aquí y pulsa Guardar.'],
+  claude: ['Crea una cuenta en Claude Console. Es distinta de la de claude.ai.', 'Agrega saldo en la sección de facturación. Se cobra por uso; ponte un límite de gasto.', 'Crea una clave en API Keys, cópiala, pégala aquí y pulsa Guardar.', 'Elige un modelo de Claude en el selector que está debajo del mensaje.'],
+};
+const pasos = (lista) => el('ol', {}, ...lista.map((x) => el('li', {}, ...[].concat(x))));
+const abiertos = new Set();
+function bloque(id, titulo, listo, ...contenido) {
+  const d = el('details', { className: 'gpaso', open: abiertos.has(id), ontoggle: () => abiertos[d.open ? 'add' : 'delete'](id) },
+    el('summary', {}, el('b', { textContent: titulo }), el('span', { className: 'gestado' + (listo ? ' mas' : ''), textContent: listo ? '✓ Conectada' : 'Sin conectar' })), ...contenido);
+  d.dataset.id = id;
+  return d;
+}
+function pintarGuia() {
+  const libres = estado.modelos, locales = estado.opciones.filter((o) => o.tipo === 'Ollama'), m = estado.memoria;
+  const gratis = (x, nota) => bloque(x.id, x.nombre + nota, x.clave, pasos(PASOS[x.id]), cajaClave(x, 'Clave de ' + x.nombre, situacion(x), 'Crear clave gratuita'));
+  $('#guiaPasos').replaceChildren(
+    el('h3', { textContent: '1. Conecta una IA' }),
+    el('p', { className: 'nota', textContent: 'Con una basta para empezar; Gemini es la más fácil. Si conectas otra gratuita, Flux cambia solo cuando la primera se agote.' }),
+    ...libres.map((x) => gratis(x, x.id === 'gemini' ? ' · gratis, recomendada' : ' · gratis, de respaldo')),
+    bloque('claude', 'Claude · de pago', estado.claude, pasos(PASOS.claude), cajaClave(datosClaude(), 'Clave de Claude', estado.claude ? 'Lista' : 'Sin clave', 'Crear clave en Claude Console')),
+    estado.movil ? '' : bloque('ollama', 'Ollama · gratis, en tu equipo', locales.length > 0,
+      pasos([[el('a', { href: 'https://ollama.com/download', textContent: 'Descarga Ollama' }), ', instálalo y ábrelo.'], ['Abre PowerShell y descarga un modelo pequeño (1,4 GB):', codigo('ollama pull qwen3:1.7b')], 'Vuelve aquí: Flux lo detecta solo. Recomendado con 16 GB de RAM; con 8 GB el equipo se pone lento.']),
+      ...locales.map((o) => el('button', { className: 'b', textContent: estado.elegido === o.valor ? 'En uso: ' + o.nombre : 'Usar ' + o.nombre, onclick: async () => { try { estado = await api('proveedor', { valor: o.valor }); pintarGuia(); refrescar(); if (!actual) hilo.replaceChildren(vacio()); } catch (e) { fallo(e); } } }))),
+    el('h3', { textContent: '2. Conecta la memoria' }),
+    el('p', { className: 'nota', textContent: estado.movil ? 'En el celular, Flux guarda los recuerdos en este dispositivo. No necesitas conectar nada.' : 'Es opcional para chatear. Flux guarda lo que le pidas recordar en una nota de Obsidian que puedes leer y editar.' }),
+    estado.movil ? pasos(['En un chat, escribe «recuerda que prefiero respuestas cortas» y permite la acción.', 'Para llevar los recuerdos a Obsidian, instala su app y usa «Copiar a Obsidian» en Ajustes, dentro de Memoria.', 'Los recuerdos del computador y los del celular son independientes.']) :
+    bloque('obsidian', 'Obsidian · gratis', m.instalado, ...(m.instalado
+      ? [el('p', { textContent: 'Flux usa la nota Flux/Memoria de la bóveda «' + m.boveda.split(/[\\/]/).pop() + '». Puedes cambiar de bóveda en Ajustes.' })]
+      : [pasos([[el('a', { href: m.descarga, textContent: 'Descarga Obsidian' }), ' e instálalo. No necesitas crear una cuenta.'], 'Vuelve aquí: Flux lo detecta en unos segundos y crea una bóveda si no tienes.', 'Pruébalo en un chat: escribe «recuerda que prefiero respuestas cortas» y permite la acción.'])])),
+    el('h3', { textContent: '3. Elige cuál usar' }),
+    el('p', { textContent: 'El selector está debajo del mensaje. «Automático» usa solo las gratuitas y cambia entre ellas; ' + (estado.movil ? 'Claude se usa únicamente si lo eliges.' : 'Claude y Ollama se usan únicamente si las eliges.') }),
+    el('p', { className: 'nota', textContent: 'Lo que escribes se envía a la IA que responde' + (estado.movil ? '' : ', salvo con modelos descargados en Ollama') + '. En los planes gratuitos el proveedor puede usarlo para mejorar o entrenar sus modelos: no compartas datos confidenciales.' }),
+    el('div', { className: 'fila' }, el('button', { className: 'b b-lleno', textContent: conectada() ? 'Empezar a chatear' : 'Conectar más tarde', onclick: () => $('#guia').close() })));
+}
+const conectada = () => estado.elegido !== 'auto' || estado.modelos.some((x) => x.clave);
+async function abrirGuia() {
+  await refrescar();
+  if (!conectada()) abiertos.add('gemini');
+  if (!estado.memoria.instalado) abiertos.add('obsidian');
+  pintarGuia(); if (!$('#guia').open) $('#guia').showModal();
+}
+// Con la guía abierta, notar cuando se instala Obsidian u Ollama sin borrar una clave a medio pegar.
+setInterval(async () => {
+  if (!$('#guia').open || [...document.querySelectorAll('#guia input')].some((i) => i.value)) return;
+  const antes = JSON.stringify([estado.memoria.instalado, estado.opciones]);
+  await refrescar();
+  if (antes !== JSON.stringify([estado.memoria.instalado, estado.opciones])) pintarGuia();
+}, 4000);
+
 function pintarMemoria() {
   const m = estado.memoria, caja = $('#memoria');
   if (!m.instalado) return caja.replaceChildren(faltaObsidian());
+  const filas = m.recuerdos.length ? m.recuerdos.map((r) => el('div', { className: 'recuerdo' }, el('span', { textContent: r }),
+    el('button', { className: 'b b-plano b-mal', textContent: 'Olvidar', onclick: async () => { estado.memoria = await api('olvidar', { texto: r }); pintarMemoria(); } }))) : [el('p', { className: 'nota', textContent: 'Flux no recuerda nada todavía. En un chat, escribe «recuerda que…».' })];
+  if (estado.movil) {
+    const nota = 'obsidian://new?file=' + encodeURIComponent('Flux/Memoria del celular') + '&overwrite=true&content=' + encodeURIComponent(m.recuerdos.map((r) => '- ' + r).join('\n'));
+    return caja.replaceChildren(el('p', { className: 'nota', textContent: 'Los recuerdos están en este dispositivo.' }), ...filas,
+      m.recuerdos.length ? el('a', { className: 'b', href: nota, textContent: 'Copiar a Obsidian' }) : '');
+  }
   const nombre = (r) => r.split(/[\\/]/).pop();
   const elige = el('select', { ariaLabel: 'Bóveda de Obsidian', onchange: async () => { try { estado.memoria = await api('boveda', { ruta: elige.value }); } catch (e) { fallo(e); } pintarMemoria(); } },
     ...[...new Set([m.boveda, ...m.bovedas])].map((r) => el('option', { value: r, textContent: nombre(r), title: r })));
   elige.value = m.boveda;
   caja.replaceChildren(el('p', { className: 'nota', textContent: 'Conectada con Obsidian. Los recuerdos están en la nota Flux/Memoria de esta bóveda:' }), elige,
     m.registrada ? '' : el('p', { className: 'nota', textContent: 'Para verla en Obsidian, elige «Abrir carpeta como bóveda» y selecciona ' + m.boveda }),
-    ...(m.recuerdos.length ? m.recuerdos.map((r) => el('div', { className: 'recuerdo' }, el('span', { textContent: r }),
-    el('button', { className: 'b b-plano b-mal', textContent: 'Olvidar', onclick: async () => { estado.memoria = await api('olvidar', { texto: r }); pintarMemoria(); } }))) : [el('p', { className: 'nota', textContent: 'Flux no recuerda nada todavía. En un chat, escribe «recuerda que…».' })]));
+    ...filas);
 }
 async function abrirAjustes() { await refrescar(); pintarAjustes(); $('#ajustes').showModal(); }
 
@@ -264,7 +327,8 @@ $('#nuevoCodigo').onclick = async () => {
 };
 $('#filtro').oninput = listar; $('#menu').onclick = () => menu(!document.body.classList.contains('con-menu'));
 $('#abrirAjustes').onclick = $('#estado').onclick = abrirAjustes;
-$('[data-cerrar]').onclick = () => $('#ajustes').close();
+document.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+$('#abrirGuia').onclick = abrirGuia;
 $('#proveedor').onchange = async (e) => { e.target.blur(); try { await api('proveedor', { valor: e.target.value }); } catch (x) { fallo(x); } refrescar(); };
 $('#proveedor').onpointerdown = () => refrescar();
 $('#tema').onchange = async (e) => { await api('tema', { tema: e.target.value }); refrescar(); };
@@ -276,4 +340,4 @@ setInterval(async () => {
   await refrescar();
   if (estado.memoria.instalado) { pintarMemoria(); if (!actual && $('.vacio')) hilo.replaceChildren(vacio()); }
 }, 5000);
-refrescar().then(() => nuevo()).then(listar);
+refrescar().then(() => nuevo()).then(listar).then(() => { if (!conectada()) abrirGuia(); });

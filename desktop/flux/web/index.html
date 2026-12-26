@@ -12,6 +12,7 @@
   <label class="oculto" for="filtro">Buscar conversación</label>
   <input id="filtro" type="search" placeholder="Buscar" autocomplete="off">
   <nav id="lista"></nav>
+  <button class="b b-plano" id="abrirGuia">Guía de conexión</button>
   <button class="b b-plano" id="abrirAjustes">Ajustes</button>
 </aside>
 <main>
@@ -41,6 +42,10 @@
   <h3><label for="tema">Apariencia</label></h3>
   <select id="tema"><option value="auto">Como el sistema</option><option value="claro">Clara</option><option value="oscuro">Oscura</option></select>
   <p class="nota" id="version"></p>
+</dialog>
+<dialog id="guia" aria-labelledby="tGuia">
+  <div class="cab"><h2 id="tGuia">Conecta Flux paso a paso</h2><button class="b b-plano" data-cerrar>Cerrar</button></div>
+  <div id="guiaPasos"></div>
 </dialog>
 <dialog id="pregunta"><form method="dialog"><h2></h2><p></p><input type="text" autocomplete="off">
   <div class="fila"><button class="b" value="no" formnovalidate>Cancelar</button><button class="b b-lleno" value="si">Aceptar</button></div></form></dialog>
