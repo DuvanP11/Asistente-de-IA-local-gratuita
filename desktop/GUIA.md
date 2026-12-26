@@ -7,20 +7,20 @@ iPad y Android. La misma guía aparece dentro de la app la primera vez que la ab
 
 ### En un computador con Windows 10 u 11
 
-1. Descarga **[Flux-Desktop-Setup.exe](https://github.com/DuvanP11/Asistente-de-IA-local-gratuita/releases/latest/download/Flux-Desktop-Setup.exe)**.
+1. Descarga **[Flux-Desktop-Setup.exe](https://fluxa-ia.com/flux/descargar)**.
 2. Ábrelo. Windows puede mostrar «Windows protegió su PC», porque el instalador todavía no tiene firma digital. Si lo
    descargaste desde este enlace, pulsa **Más información** y luego **Ejecutar de todas formas**.
 3. Sigue los pasos y abre Flux. No necesitas permisos de administrador.
 
 ### En iPhone o iPad
 
-1. Abre **[Flux](https://portafolio-alpha-lyart-26.vercel.app/flux/)** en **Safari**.
+1. Abre **[Flux](https://fluxa-ia.com/flux/)** en **Safari**.
 2. Toca **Compartir** y luego **Agregar a inicio**.
 3. Abre Flux desde el icono nuevo **antes** de conectar tus claves: lo que guardes en Safari no pasa al icono.
 
 ### En Android
 
-1. Abre **[Flux](https://portafolio-alpha-lyart-26.vercel.app/flux/)** en **Chrome**.
+1. Abre **[Flux](https://fluxa-ia.com/flux/)** en **Chrome**.
 2. Abre el menú de tres puntos y toca **Agregar a pantalla principal** o **Instalar app**.
 3. Abre Flux desde el icono nuevo.
 

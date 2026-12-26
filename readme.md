@@ -34,8 +34,8 @@ La arquitectura completa está en [`README_FLUX.md`](README_FLUX.md).
 
 La forma más fácil de usar Flux. No descarga modelos ni necesita conocimientos técnicos.
 
-- **Windows 10 u 11:** [descargar el instalador](https://github.com/DuvanP11/Asistente-de-IA-local-gratuita/releases/latest/download/Flux-Desktop-Setup.exe)
-- **iPhone, iPad y Android:** [abrir Flux](https://portafolio-alpha-lyart-26.vercel.app/flux/) y agregarlo a la pantalla de inicio
+- **Windows 10 u 11:** [descargar el instalador](https://fluxa-ia.com/flux/descargar)
+- **iPhone, iPad y Android:** [abrir Flux](https://fluxa-ia.com/flux/) y agregarlo a la pantalla de inicio
 
 La [guía paso a paso](desktop/GUIA.md) explica cómo conectar las IA gratuitas, Claude, Ollama y la memoria.
 

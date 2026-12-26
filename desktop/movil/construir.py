@@ -11,7 +11,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).parent
 WEB, FUENTE, DIST = AQUI.parent / "flux/web", AQUI / "fuente", AQUI / "dist"
-BASE = "/flux/"  # carpeta donde se publica
+BASE = "/flux/"  # se publica copiando dist a fluxa-ia/flux_movil
 PROVEEDORES = ("https://generativelanguage.googleapis.com https://api.mistral.ai https://api.groq.com "
                "https://openrouter.ai https://api.anthropic.com")
 CSP = (f"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; "

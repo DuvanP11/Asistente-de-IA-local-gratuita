@@ -13,8 +13,8 @@ no descarga ni carga modelos.
 
 ## Usar
 
-- **Windows:** [descarga el instalador](https://github.com/DuvanP11/Asistente-de-IA-local-gratuita/releases/latest/download/Flux-Desktop-Setup.exe).
-- **iPhone, iPad y Android:** abre [Flux en el navegador](https://portafolio-alpha-lyart-26.vercel.app/flux/) y agrégalo a la pantalla de inicio.
+- **Windows:** [descarga el instalador](https://fluxa-ia.com/flux/descargar).
+- **iPhone, iPad y Android:** abre [Flux en el navegador](https://fluxa-ia.com/flux/) y agrégalo a la pantalla de inicio.
 
 La [guía paso a paso](GUIA.md) explica cómo conectar las IA gratuitas, Claude, Ollama y la memoria. Desde el código fuente,
 en Windows, usa `iniciar.bat` (necesita Python 3.11 o posterior).
